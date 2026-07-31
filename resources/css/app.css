@@ -1,11 +1,441 @@
-@import 'tailwindcss';
+/* ==========================================================================
+   klatxt - Design-System
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+   Keine externen Ressourcen: keine Web-Fonts, kein CDN, keine Remote-Assets.
+   Fliesstext laeuft auf der Systemschrift-Grotesk, alles Strukturelle
+   (Metadaten, Thread-Positionen, Zaehler, Wortmarke) auf Monospace.
+   ========================================================================== */
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+:root {
+    /* Farbtokens */
+    --ink: #14171B;
+    --paper: #E7EAE4;
+    --surface: #FCFCFA;
+    --rule: #CBCFC6;
+    --muted: #666D63;
+    --agree: #2942C9;
+    --dissent: #7A2B5E;
+
+    /* Schriftfamilien - ausschliesslich Systemschriften */
+    --font-grotesk: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+
+    /* Rail: die eine Einheit, ueber die Verschachtelung ausgedrueckt wird.
+       Einrueckung passiert ueber Rails, nicht ueber Padding. */
+    --rail: 13px;
+
+    /* Mindestgroesse fuer alles Antippbare */
+    --touch: 44px;
+
+    /* Vertikaler Rhythmus */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+
+    /* Lesbreite */
+    --measure: 68ch;
+}
+
+/* --------------------------------------------------------------------------
+   Reset
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    /* Kein horizontales Scrollen bis hinunter zu 320px */
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-grotesk);
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: hidden;
+    /* Bewusst kein font-smoothing-Override: Systemschrift bleibt Systemschrift. */
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+blockquote,
+ul,
+ol {
+    margin: 0;
+}
+
+ul,
+ol {
+    padding-left: 0;
+    list-style: none;
+}
+
+img,
+svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+input,
+textarea,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+/* Sichtbarer Fokus - nie entfernen, nur gestalten. */
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Typografie
+   -------------------------------------------------------------------------- */
+
+.prose {
+    max-width: var(--measure);
+}
+
+.prose p + p {
+    margin-top: var(--space-md);
+}
+
+/* Struktur, Metadaten, Zaehler, Positionen: immer Monospace. */
+.mono,
+.meta,
+.position,
+.counter {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.meta {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+}
+
+/* Thread-Position im Format 1.1.2.1 */
+.position {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Wortmarke
+
+   Monospace, 0.22em Laufweite, "kla" in ink, "txt" in dissent.
+   Immer klein geschrieben.
+   -------------------------------------------------------------------------- */
+
+.wordmark {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: lowercase;
+    color: var(--ink);
+    /* Die Laufweite haengt rechts nach; optisch ausgleichen. */
+    margin-right: -0.22em;
+    user-select: none;
+}
+
+.wordmark__dissent {
+    color: var(--dissent);
+}
+
+/* --------------------------------------------------------------------------
+   Grundgeruest
+   -------------------------------------------------------------------------- */
+
+.shell {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 var(--space-md);
+}
+
+.masthead {
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+}
+
+.masthead__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: var(--touch);
+    padding: var(--space-sm) var(--space-md);
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: var(--space-md);
+}
+
+/* --------------------------------------------------------------------------
+   Rails - Verschachtelung
+
+   Jede Ebene ruecken wir um genau eine Rail ein. Die Rail selbst ist
+   sichtbar: eine 1px-Linie, an der der Strang entlanglaeuft. Die Einrueckung
+   entsteht aus dem Rail-Abstand, nicht aus Padding am Inhalt.
+   -------------------------------------------------------------------------- */
+
+.rail {
+    border-left: 1px solid var(--rule);
+    margin-left: var(--rail);
+    padding-left: var(--rail);
+}
+
+/* Ab einer bestimmten Tiefe nicht weiter einruecken, sonst bleibt bei 320px
+   nichts uebrig. Die Position (1.1.2.1.3.2) traegt die Tiefe dann allein. */
+.rail--flat {
+    border-left: 1px solid var(--rule);
+    margin-left: 0;
+    padding-left: var(--rail);
+}
+
+/* --------------------------------------------------------------------------
+   Widerspruchsbalken
+
+   Ersetzt den Like-Zaehler. Zeigt das Verhaeltnis von Zustimmung zu
+   Widerspruch als geteilten Balken - nicht eine Summe, sondern eine Spannung.
+   -------------------------------------------------------------------------- */
+
+.bar {
+    display: flex;
+    width: 100%;
+    height: 6px;
+    background: var(--rule);
+    overflow: hidden;
+}
+
+.bar__agree {
+    background: var(--agree);
+}
+
+.bar__dissent {
+    background: var(--dissent);
+}
+
+/* Ohne eine einzige Stimme bleibt der Balken neutral und leer. */
+.bar--empty {
+    background: var(--rule);
+    opacity: 0.5;
+}
+
+.bar-legend {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bar-legend__agree {
+    color: var(--agree);
+}
+
+.bar-legend__dissent {
+    color: var(--dissent);
+}
+
+/* --------------------------------------------------------------------------
+   Aktionen
+
+   Touch-Ziele mindestens 44px. Aktionen gehoeren in die Daumenzone,
+   also an das untere Ende eines Beitrags, nicht an den Kopf.
+   -------------------------------------------------------------------------- */
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: var(--touch);
+    min-width: var(--touch);
+    padding: 0 var(--space-md);
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+}
+
+.action[aria-pressed="true"].action--agree {
+    border-color: var(--agree);
+    color: var(--agree);
+}
+
+.action[aria-pressed="true"].action--dissent {
+    border-color: var(--dissent);
+    color: var(--dissent);
+}
+
+/* --------------------------------------------------------------------------
+   Formulare
+   -------------------------------------------------------------------------- */
+
+.field {
+    display: block;
+    margin-bottom: var(--space-md);
+}
+
+.field__label {
+    display: block;
+    margin-bottom: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.field__input,
+.field__textarea {
+    display: block;
+    width: 100%;
+    min-height: var(--touch);
+    padding: var(--space-sm);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+}
+
+.field__textarea {
+    min-height: calc(var(--touch) * 4);
+    resize: vertical;
+    font-family: var(--font-grotesk);
+    line-height: 1.55;
+}
+
+/* Zeichenzaehler zur Laengenvorgabe */
+.field__count {
+    margin-top: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+.field__count--over {
+    color: var(--dissent);
+}
+
+.field__error {
+    margin-top: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--dissent);
+}
+
+/* --------------------------------------------------------------------------
+   Roher Text
+
+   URLs erscheinen als Text, nie als Link. Lange Zeichenketten duerfen das
+   Layout bei 320px nicht sprengen.
+   -------------------------------------------------------------------------- */
+
+.body-text {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Sortierung
+   -------------------------------------------------------------------------- */
+
+.sortbar {
+    display: flex;
+    gap: var(--space-xs);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: var(--space-sm) 0;
+}
+
+.sortbar::-webkit-scrollbar {
+    display: none;
+}
+
+.sortbar__option {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-md);
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    border: 1px solid transparent;
+}
+
+.sortbar__option[aria-current="true"] {
+    color: var(--ink);
+    border-color: var(--rule);
+    background: var(--surface);
+}
+
+/* --------------------------------------------------------------------------
+   Barrierefreiheit
+   -------------------------------------------------------------------------- */
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
