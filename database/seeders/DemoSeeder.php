@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\Comment;
 use App\Models\Rating;
 use App\Models\Thread;
 use App\Models\User;
 use App\Services\CommentService;
 use App\Services\RatingService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Demo-Inhalte zur Beurteilung von Typografie, Rails und Widerspruchsbalken.
@@ -27,10 +31,7 @@ class DemoSeeder extends Seeder
         $leute = collect([
             'anke reuter', 'jonas veit', 'mira sandhoff', 'tobias klee',
             'nadia bergmann', 'sven ott', 'lea kirchner', 'paul mensing',
-        ])->map(fn (string $name) => User::factory()->create([
-            'name' => $name,
-            'email' => str_replace(' ', '.', $name).'@example.test',
-        ]));
+        ])->map(fn (string $name) => $this->konto($name));
 
         $themen = [
             [
@@ -87,18 +88,28 @@ class DemoSeeder extends Seeder
                 'created_at' => now()->subDays(random_int(1, 14)),
             ]);
 
-            $this->stimmenVerteilen($ratings, $leute, $thread, $thema['stimmen']);
+            $this->stimmenVerteilen($ratings, $thread, $thema['stimmen']);
             $this->antwortenAnlegen($comments, $ratings, $leute, $thread, $thema['antworten'], null);
         }
     }
 
-    private function antwortenAnlegen($comments, $ratings, $leute, Thread $thread, array $antworten, $parent): void
-    {
+    /**
+     * @param  Collection<int, User>  $leute
+     * @param  array<int, array{0: string, 1: string, 2: array{0: int, 1: int}, 3: array<int, mixed>}>  $antworten
+     */
+    private function antwortenAnlegen(
+        CommentService $comments,
+        RatingService $ratings,
+        Collection $leute,
+        Thread $thread,
+        array $antworten,
+        ?Comment $parent,
+    ): void {
         foreach ($antworten as [$name, $text, $stimmen, $kinder]) {
             $autor = $leute->firstWhere('name', $name) ?? $leute->random();
 
             $comment = $comments->create($thread, $autor, $text, $parent);
-            $this->stimmenVerteilen($ratings, $leute, $comment, $stimmen);
+            $this->stimmenVerteilen($ratings, $comment, $stimmen);
 
             if ($kinder !== []) {
                 $this->antwortenAnlegen($comments, $ratings, $leute, $thread, $kinder, $comment);
@@ -108,18 +119,23 @@ class DemoSeeder extends Seeder
 
     /**
      * Erzeugt so viele echte Stimmzeilen, wie fuer die Zahlen noetig sind.
-     * Weil nur acht Demo-Konten existieren, werden bei Bedarf weitere
-     * angelegt - die Zaehler sollen aus echten Stimmen entstehen, nicht
-     * per Hand gesetzt werden.
+     * Die Zaehler sollen aus echten Stimmen entstehen, nicht per Hand
+     * gesetzt werden - sonst testet die Demo etwas anderes als die App tut.
+     *
+     * @param  array{0: int, 1: int}  $stimmen
      */
-    private function stimmenVerteilen($ratings, $leute, $rateable, array $stimmen): void
+    private function stimmenVerteilen(RatingService $ratings, Model $rateable, array $stimmen): void
     {
         [$zustimmung, $widerspruch] = $stimmen;
         $benoetigt = $zustimmung + $widerspruch;
 
-        $stimmberechtigte = User::query()->take($benoetigt)->get();
+        $stimmberechtigte = User::query()->orderBy('id')->take($benoetigt)->get();
+
+        // Reicht der Bestand nicht, weitere Demo-Konten anlegen.
+        $lfd = User::query()->count();
         while ($stimmberechtigte->count() < $benoetigt) {
-            $stimmberechtigte->push(User::factory()->create());
+            $lfd++;
+            $stimmberechtigte->push($this->konto("stimme {$lfd}"));
         }
 
         foreach ($stimmberechtigte as $i => $person) {
@@ -129,5 +145,24 @@ class DemoSeeder extends Seeder
                 $i < $zustimmung ? Rating::AGREE : Rating::DISSENT
             );
         }
+    }
+
+    /**
+     * Legt ein Demo-Konto ohne Faker an - der Seeder soll auch auf einem
+     * Server mit "composer install --no-dev" laufen.
+     */
+    private function konto(string $name): User
+    {
+        $email = str_replace(' ', '.', $name).'@example.test';
+
+        return User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                // Zufaellig und nirgends notiert: an diesen Konten soll sich
+                // niemand anmelden koennen.
+                'password' => Hash::make(bin2hex(random_bytes(16))),
+            ]
+        );
     }
 }
