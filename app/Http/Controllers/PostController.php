@@ -81,6 +81,22 @@ class PostController extends Controller
         ]);
     }
 
+    /**
+     * Die alte Beitragsadresse /beitrag/{id}.
+     *
+     * Bleibt dauerhaft bestehen. Bei einer Plattform ohne klickbare Links ist
+     * eine kopierte URL das einzige Verbreitungsmittel, das es gibt - eine
+     * davon ins Leere laufen zu lassen, kostet mehr als diese Methode.
+     */
+    public function legacy(Post $post): RedirectResponse
+    {
+        // Ein Entwurf hatte nie eine oeffentliche Adresse, auf die man
+        // weiterleiten koennte.
+        abort_if($post->slug === null, 404);
+
+        return redirect($post->canonicalUrl(), 301);
+    }
+
     public function create(): View
     {
         return view('posts.form', [

@@ -14,7 +14,6 @@ use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
-use App\Models\Post;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,11 +50,7 @@ Route::get('/sitemap-{teil}.xml', [SitemapController::class, 'part'])
  * Links ist eine kopierte URL das einzige Verbreitungsmittel, das es gibt -
  * eine davon ins Leere laufen zu lassen, kostet mehr als diese vier Zeilen.
  */
-Route::get('/beitrag/{post:id}', function (Post $post) {
-    abort_if($post->slug === null, 404);
-
-    return redirect($post->canonicalUrl(), 301);
-})->name('posts.legacy');
+Route::get('/beitrag/{post:id}', [PostController::class, 'legacy'])->name('posts.legacy');
 
 /*
  * Anmeldung und Registrierung.
