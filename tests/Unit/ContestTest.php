@@ -59,19 +59,6 @@ it('hebt nur die staerkste stufe farbig hervor', function (): void {
         ->and(Contest::isStronglyContested(90, 10))->toBeFalse();
 });
 
-it('nennt im aria-label beide anteile in prozent', function (): void {
-    // Eine Sprachausgabe kann einen Balken sonst nur als "Bild" ansagen.
-    // Die Zahl der Bewertungen steht mit im Label: 100 Prozent Zustimmung bei
-    // einer Stimme klingt vorgelesen sonst wie ein Ergebnis.
-    expect(Contest::ariaLabel(30, 70))
-        ->toBe('30 Prozent Zustimmung, 70 Prozent Widerspruch bei 100 Bewertungen - tendenz erkennbar');
-
-    expect(Contest::ariaLabel(1, 0))
-        ->toBe('100 Prozent Zustimmung, 0 Prozent Widerspruch bei 1 Bewertung - weitgehend einmütig');
-
-    expect(Contest::ariaLabel(0, 0))->toBe('Noch keine Stimmen');
-});
-
 it('leitet equal aus dem verhaeltnis ab, statt es abstimmen zu lassen', function (): void {
     // equal ist der dritte Bewertungswert - aber keiner, den jemand abgibt.
     // Wer "unentschieden" waehlen koennte, gaebe eine Stimme ohne Richtung ab;
@@ -94,8 +81,13 @@ it('leitet equal aus dem verhaeltnis ab, statt es abstimmen zu lassen', function
 it('nennt den widerspruch als satz, mit anteil und anzahl', function (): void {
     // Der zitierfaehige Satz unter der These. Aus der Sicht des Widerspruchs
     // formuliert, weil der Balken Umstrittenheit misst und nicht Beliebtheit.
-    expect(Contest::statement(38, 62))->toBe('62 % Widerspruch bei 100 Bewertungen');
-    expect(Contest::statement(0, 1))->toBe('100 % Widerspruch bei 1 Bewertung');
+    expect(Contest::statement(38, 62))->toBe('62 % widerspruch bei 100 bewertungen — umstritten');
+
+    // Einzahl, nicht "1 bewertungen".
+    expect(Contest::statement(0, 1))->toBe('100 % widerspruch bei 1 bewertung — weitgehend einmütig');
+
+    // Der interessanteste Wert des Produkts, ausgeschrieben.
+    expect(Contest::statement(50, 50))->toBe('50 % widerspruch bei 100 bewertungen — stark umstritten');
 
     // Ohne Stimmen keine Zahl - eine Null zu behaupten, wo keine Meinung
     // vorliegt, waere eine erfundene Zahl.

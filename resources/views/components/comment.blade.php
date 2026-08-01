@@ -99,15 +99,19 @@
             <x-interaction-counter type="LikeAction" :count="$comment->agree_count"/>
             <x-interaction-counter type="DislikeAction" :count="$comment->dissent_count"/>
 
+            {{-- Dieselbe Reihenfolge wie am Beitrag: Skala, Bewertungen,
+                 Satz. Beim Kommentar steht der Block unter dem Text, weil
+                 die Antwort selbst hier die Hauptsache ist - der Balken ist
+                 die Reaktion darauf. --}}
             <div style="margin-top: var(--space-sm)">
-                <x-contest-bar :agree="$comment->agree_count" :dissent="$comment->dissent_count"/>
+                <x-contest-bar :agree="$comment->agree_count" :dissent="$comment->dissent_count">
+                    <x-vote-buttons
+                        :votable="$comment"
+                        :route="route('votes.comment', $comment)"
+                        :eigene="$eigeneStimme"
+                    />
+                </x-contest-bar>
             </div>
-
-            <x-vote-buttons
-                :votable="$comment"
-                :route="route('votes.comment', $comment)"
-                :eigene="$eigeneStimme"
-            />
         @endif
 
         @if ($canReply && $post && ! $deleted)

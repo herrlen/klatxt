@@ -140,38 +140,14 @@ final class Contest
 
         $total = $agree + $dissent;
 
+        // Durchgehend klein, wie alles Sichtbare bei klatxt. Die Bausteine
+        // stehen in lang/de/klatxt.php, damit der Satz an einer Stelle
+        // formuliert wird und nicht an dreien.
         return sprintf(
-            '%d %% Widerspruch bei %d %s',
+            '%d %% %s bei %s — %s',
             round(100 - $share),
-            $total,
-            $total === 1 ? 'Bewertung' : 'Bewertungen',
-        );
-    }
-
-    /**
-     * Der Text fuer aria-label. Nennt beide Anteile in Prozent, wie in der
-     * Spezifikation verlangt - eine Sprachausgabe kann einen Balken sonst
-     * nur als "Bild" ansagen.
-     */
-    public static function ariaLabel(int $agree, int $dissent): string
-    {
-        $share = self::agreeShare($agree, $dissent);
-
-        if ($share === null) {
-            return 'Noch keine Stimmen';
-        }
-
-        $total = $agree + $dissent;
-
-        // Der Anteil allein sagt nichts ueber das Gewicht: 100 Prozent
-        // Zustimmung bei einer Stimme klingt vorgelesen wie ein Ergebnis.
-        // Deshalb steht die Zahl der Bewertungen mit im Label.
-        return sprintf(
-            '%d Prozent Zustimmung, %d Prozent Widerspruch bei %d %s - %s',
-            round($share),
-            round(100 - $share),
-            $total,
-            $total === 1 ? 'Bewertung' : 'Bewertungen',
+            __('klatxt.vote.dislike'),
+            trans_choice('klatxt.vote.ratings', $total, ['count' => $total]),
             self::label($agree, $dissent),
         );
     }

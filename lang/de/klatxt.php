@@ -45,6 +45,15 @@ return [
         // steht hier kein Knopftext, sondern eine Zustandsbeschreibung.
         'equal' => 'ausgeglichen',
 
+        // Die Zähleinheit unter dem Balken. Als Auswahlform, damit "1
+        // bewertung" nicht im Plural steht.
+        'ratings' => '{1} :count bewertung|[2,*] :count bewertungen',
+
+        // Steht unter einem Balken ohne Stimmen. Kein "0 % Widerspruch":
+        // eine Null zu behaupten, wo keine Meinung vorliegt, wäre eine
+        // erfundene Zahl (E7).
+        'none_yet' => 'noch keine bewertungen.',
+
         'withdraw' => 'zurücknehmen',
         'liked' => 'zustimmung vermerkt.',
         'disliked' => 'widerspruch vermerkt.',

@@ -1,5 +1,4 @@
 @php
-    use App\Support\Contest;
     use App\Support\Schema;
     use App\Support\Seo;
 
@@ -8,11 +7,6 @@
     $darfAntworten = auth()->check()
         && auth()->user()->hasVerifiedEmail()
         && ! $post->isDraft();
-
-    // Der Balken als Satz. Er steht gleich unter der These, weil das die
-    // zitierfähige Aussage der Seite ist: ein reiner CSS-Balken ist für eine
-    // Sprachausgabe wie für ein Sprachmodell ein leeres Kästchen.
-    $stand = Contest::statement($post->agree_count, $post->dissent_count);
 
     $stationen = [['name' => 'klatxt', 'url' => url('/')]];
 
@@ -99,30 +93,34 @@
 
         <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $post->title }}</h1>
 
-        {{-- Die zitierfähige Aussage, direkt unter der These und noch vor dem
-             Fließtext. Dieselbe Zahl, die der Balken zeigt. --}}
-        @if ($stand)
-            <p class="contest-statement">{{ $stand }}</p>
-        @endif
+        {{--
+            Skala, Bewertungen, Satz - in dieser Reihenfolge und noch vor dem
+            Fließtext.
 
-        <x-body-text :text="$post->body" itemprop="text"/>
+            Der Balken steht oben, weil er das Signaturelement ist: man sieht
+            die Spannung, bevor man die Position liest. Der Satz darunter ist
+            zugleich das Textäquivalent für die Sprachausgabe (E6) und die
+            zitierfähige Aussage für Antwortmaschinen (F7) - und deshalb muss
+            er weit oben im Dokument stehen, nicht am Ende der Karte.
+        --}}
+        <div style="margin-bottom: var(--space-lg)">
+            <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count">
+                {{-- Bewerten, ohne etwas schreiben zu müssen. --}}
+                @unless ($post->isDraft())
+                    <x-vote-buttons
+                        :votable="$post"
+                        :route="route('votes.post', $post)"
+                        :eigene="$eigeneBeitragsstimme"
+                    />
+                @endunless
+            </x-contest-bar>
+        </div>
 
         <x-interaction-counter type="LikeAction" :count="$post->agree_count"/>
         <x-interaction-counter type="DislikeAction" :count="$post->dissent_count"/>
         <x-interaction-counter type="ReplyAction" :count="$post->comment_count"/>
 
-        <div style="margin-top: var(--space-md)">
-            <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count"/>
-        </div>
-
-        {{-- Bewerten, ohne etwas schreiben zu müssen. --}}
-        @unless ($post->isDraft())
-            <x-vote-buttons
-                :votable="$post"
-                :route="route('votes.post', $post)"
-                :eigene="$eigeneBeitragsstimme"
-            />
-        @endunless
+        <x-body-text :text="$post->body" itemprop="text"/>
 
         @if ($darfAntworten)
             <div class="actions">

@@ -6,7 +6,7 @@
     $agree = (int) $agree;
     $dissent = (int) $dissent;
     $share = Contest::agreeShare($agree, $dissent);
-    $label = Contest::label($agree, $dissent);
+    $satz = Contest::statement($agree, $dissent);
 @endphp
 
 {{--
@@ -16,13 +16,21 @@
     sieht sichtbar anders aus als einer mit 100 zu 0, auch wenn beide
     hundert Stimmen haben.
 
-    Die Einordnung darunter kommt aus App\Support\Contest - Schwellenwerte
-    gehören nicht ins Template.
+    Reihenfolge von oben nach unten: Skala, Bewertungen, Satz. Der Satz steht
+    unter den Zahlen, weil er sie zusammenfasst - und weil genau er das ist,
+    was zitiert wird.
+
+    Der Balken selbst ist für die Sprachausgabe ausgeblendet. Früher trug er
+    ein aria-label mit denselben Angaben; jetzt steht der Satz sichtbar
+    darunter und gilt für alle. Zwei Ansagen desselben Sachverhalts sind eine
+    zu viel.
+
+    Die Schwellen und Formulierungen kommen aus App\Support\Contest -
+    Grenzwerte gehören nicht ins Template.
 --}}
 <div {{ $attributes->merge(['class' => 'contest-bar']) }}>
     <div class="{{ $compact ? 'item__bar' : 'bar' }} @if ($share === null) bar--empty @endif"
-         role="img"
-         aria-label="{{ Contest::ariaLabel($agree, $dissent) }}">
+         aria-hidden="true">
         @if ($share !== null)
             <span class="bar__agree" style="width: {{ $share }}%"></span>
             <span class="bar__dissent" style="width: {{ 100 - $share }}%"></span>
@@ -36,17 +44,25 @@
         @if ($share !== null)
             {{-- Symbol und Position tragen die Bedeutung mit, damit
                  Zustimmung und Widerspruch nicht allein an der Farbe
-                 hängen. --}}
+                 hängen. Vorgelesen wird stattdessen der Satz darunter. --}}
             <p class="bar-legend" aria-hidden="true">
                 <span class="bar-legend__agree">&#9650; {{ $agree }}</span>
                 <span class="bar-legend__dissent">{{ $dissent }} &#9660;</span>
             </p>
 
+            {{ $slot }}
+
+            {{-- Textäquivalent des Balkens (E6) und zitierfähige Aussage
+                 für Antwortmaschinen (F7) in einem Satz. Echter Text im
+                 ersten HTML, kein aria-label und kein Nachladen. --}}
             <p @class([
-                   'contest-label',
-                   'contest-label--contested' => Contest::isStronglyContested($agree, $dissent),
-               ])
-               aria-hidden="true">{{ $label }}</p>
+                   'contest-statement',
+                   'contest-statement--contested' => Contest::isStronglyContested($agree, $dissent),
+               ])>{{ $satz }}</p>
+        @else
+            {{ $slot }}
+
+            <p class="contest-statement">{{ __('klatxt.vote.none_yet') }}</p>
         @endif
     @endunless
 </div>

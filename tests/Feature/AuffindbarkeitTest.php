@@ -413,11 +413,11 @@ it('stellt die zitierfaehige aussage weit oben ins dokument', function (): void 
 
     // Ein reiner CSS-Balken ist fuer eine Suchmaschine wie fuer eine
     // Sprachausgabe ein leeres Kaestchen.
-    expect($html)->toContain('62 % Widerspruch bei 100 Bewertungen');
+    expect($html)->toContain('62 % widerspruch bei 100 bewertungen — umstritten');
 
     // Vor dem Fliesstext, nicht irgendwo auf der Seite: was zitiert werden
     // soll, muss weit oben im Dokument stehen.
-    $satz = strpos($html, '62 % Widerspruch');
+    $satz = strpos($html, '62 % widerspruch');
     $fliesstext = strpos($html, 'class="body-text prose"');
 
     expect($satz)->toBeLessThan($fliesstext);

@@ -300,35 +300,28 @@ select {
     color: var(--dissent);
 }
 
-/* Die Einordnung unter dem Balken. Abgeleitet aus der Abweichung von
-   50 Prozent - die Logik dazu steht in App\Support\Contest. */
-.contest-label {
+/* Der Balken als Satz - Anteil, Anzahl und Einordnung in einer Zeile.
+
+   Drei Anforderungen treffen sich hier. Eine Sprachausgabe kann einen reinen
+   CSS-Balken nur als "Bild" ansagen; eine Suchmaschine oder ein Sprachmodell
+   sieht ihn ueberhaupt nicht; und ein Leser will die Zahl, nicht nur die
+   Flaeche. Alle drei bekommen denselben Text.
+
+   Er steht unter den Bewertungen, weil er sie zusammenfasst - und weit oben
+   im Dokument, weil genau er zitiert wird. */
+.contest-statement {
     display: block;
     margin-top: var(--space-xs);
-    font-size: var(--size-meta);
+    font-size: var(--size-secondary);
     letter-spacing: var(--track-meta);
     color: var(--muted);
 }
 
 /* Nur der strittigste Fall wird farbig hervorgehoben. Bekaeme jede Stufe
    eine eigene Farbe, waere keine mehr auffaellig. */
-.contest-label--contested {
+.contest-statement--contested {
     color: var(--dissent);
     font-weight: var(--weight-strong);
-}
-
-/* Der Balken als Satz, direkt unter der These.
-
-   Zwei Anforderungen treffen sich hier in einer Zeile: eine Sprachausgabe
-   kann einen reinen CSS-Balken nur als "Bild" ansagen, und eine Suchmaschine
-   oder ein Sprachmodell sieht ihn ueberhaupt nicht. Beide brauchen den Wert
-   als Sprache - und zwar weit oben im Dokument, weil das die zitierfaehige
-   Aussage der Seite ist. */
-.contest-statement {
-    margin-bottom: var(--space-md);
-    font-size: var(--size-secondary);
-    letter-spacing: var(--track-meta);
-    color: var(--muted);
 }
 
 /* --------------------------------------------------------------------------
