@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Models\Vote;
+use App\Support\Controversy;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Zustimmung und Widerspruch.
+ *
+ * Bewertungen sind stumm: es geht keine Benachrichtigung an die bewertete
+ * Person. Und es gibt keinen Punktestand pro Konto - die Zahlen haengen am
+ * Beitrag, nicht an der Person.
+ */
+class VoteService
+{
+    /**
+     * Setzt, wechselt oder entfernt eine Stimme.
+     *
+     * Dieselbe Richtung erneut zu waehlen nimmt die Stimme zurueck.
+     * Rueckgabe ist die gueltige Richtung oder null, wenn keine bleibt.
+     */
+    public function cast(User $user, Model $votable, string $value): ?string
+    {
+        if (! in_array($value, [Vote::AGREE, Vote::DISSENT], true)) {
+            throw new InvalidArgumentException("Unbekannte Richtung: {$value}");
+        }
+
+        return DB::transaction(function () use ($user, $votable, $value): ?string {
+            $existing = Vote::query()
+                ->where('user_id', $user->id)
+                ->where('votable_type', $votable->getMorphClass())
+                ->where('votable_id', $votable->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            $result = $value;
+
+            if ($existing === null) {
+                Vote::create([
+                    'user_id' => $user->id,
+                    'votable_type' => $votable->getMorphClass(),
+                    'votable_id' => $votable->getKey(),
+                    'value' => $value,
+                ]);
+            } elseif ($existing->value === $value) {
+                $existing->delete();
+                $result = null;
+            } else {
+                $existing->update(['value' => $value]);
+            }
+
+            $this->refreshCounts($votable);
+
+            return $result;
+        });
+    }
+
+    /**
+     * Zaehlt die Stimmen neu aus und schreibt sie samt Umstritten-Wert
+     * zurueck. Bewusst neu gezaehlt statt hoch- und runtergezaehlt: beim
+     * Richtungswechsel muessten sonst zwei Zaehler gleichzeitig stimmen.
+     */
+    public function refreshCounts(Model $votable): void
+    {
+        $counts = Vote::query()
+            ->where('votable_type', $votable->getMorphClass())
+            ->where('votable_id', $votable->getKey())
+            ->selectRaw('
+                SUM(CASE WHEN value = ? THEN 1 ELSE 0 END) AS agree,
+                SUM(CASE WHEN value = ? THEN 1 ELSE 0 END) AS dissent
+            ', [Vote::AGREE, Vote::DISSENT])
+            ->first();
+
+        $agree = (int) ($counts->agree ?? 0);
+        $dissent = (int) ($counts->dissent ?? 0);
+
+        $votable->forceFill([
+            'agree_count' => $agree,
+            'dissent_count' => $dissent,
+            'controversy' => Controversy::score($agree, $dissent),
+        ])->save();
+    }
+
+    /** Die Richtung, die dieses Konto gewaehlt hat - oder null. */
+    public function valueOf(User $user, Model $votable): ?string
+    {
+        return Vote::query()
+            ->where('user_id', $user->id)
+            ->where('votable_type', $votable->getMorphClass())
+            ->where('votable_id', $votable->getKey())
+            ->value('value');
+    }
+}

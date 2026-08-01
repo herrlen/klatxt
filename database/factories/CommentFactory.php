@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Comment;
-use App\Models\Thread;
+use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -23,7 +23,7 @@ class CommentFactory extends Factory
     public function definition(): array
     {
         return [
-            'thread_id' => Thread::factory(),
+            'post_id' => Post::factory(),
             'parent_id' => null,
             'user_id' => User::factory(),
             'body' => $this->faker->realTextBetween(50, 600),

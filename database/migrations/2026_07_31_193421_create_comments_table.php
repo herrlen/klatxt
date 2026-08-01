@@ -12,20 +12,31 @@ return new class extends Migration
     {
         Schema::create('comments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('thread_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('post_id')->constrained()->cascadeOnDelete();
             $table->foreignId('parent_id')->nullable()
                 ->constrained('comments')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // Nullable aus demselben Grund wie bei posts: die Loeschung
+            // eines Kontos anonymisiert seine Kommentare, statt sie zu
+            // entfernen - sonst zerfaellt jeder Diskussionsstrang, an dem
+            // das Konto beteiligt war. Zweck: Zuordnung des Kommentars zum
+            // Konto. Loeschfrist: sofort mit der Kontoloeschung.
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+
             $table->text('body');
 
             // Sortierbarer Pfad mit nullgefuellten Segmenten: 0001.0001.0002.
             // Als reine Anzeigeform ("1.1.2") waere die Sortierung falsch,
             // weil "1.10" alphabetisch vor "1.9" laege. Die sichtbare
-            // Position leitet das Model aus diesem Pfad ab.
+            // Thread-Position leitet das Model aus diesem Pfad ab.
             $table->string('path', 191);
 
-            // Tiefe der Verschachtelung, 1 = direkte Antwort auf den Thread.
+            // Tiefe der Verschachtelung, 1 = direkte Antwort auf den Beitrag.
             $table->unsignedSmallInteger('depth')->default(1);
+
+            // Haltung zur Entscheidung (zustimmung/widerspruch/nachfrage).
+            // Gehoert zum Haltungs-Umschalter, der hinter einem Config-Flag
+            // liegt und standardmaessig aus ist - deshalb nullable.
+            $table->enum('stance', ['agree', 'dissent', 'question'])->nullable();
 
             $table->unsignedInteger('agree_count')->default(0);
             $table->unsignedInteger('dissent_count')->default(0);
@@ -33,9 +44,10 @@ return new class extends Migration
 
             $table->timestamps();
 
-            // Sortierung innerhalb eines Threads laeuft ueber den Pfad.
-            $table->index(['thread_id', 'path']);
-            $table->index(['thread_id', 'controversy']);
+            // Sortierung innerhalb eines Beitrags laeuft ueber den Pfad.
+            $table->index(['post_id', 'path']);
+            $table->index(['post_id', 'controversy']);
+            $table->index(['user_id', 'created_at']);
         });
     }
 

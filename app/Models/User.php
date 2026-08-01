@@ -1,32 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\PasswordResetLink;
+use App\Notifications\VerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+/**
+ * Double-Opt-in ueber MustVerifyEmail: ohne bestaetigte Adresse gibt es
+ * kein Schreibrecht. Lesen darf jedes Konto sofort - eine Plattform, die
+ * einen erst nach dem Klick in einer Mail hineinlaesst, verliert Leute an
+ * einer Stelle, an der nichts zu schuetzen ist.
+ */
+class User extends Authenticatable implements MustVerifyEmailContract
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * Kein Feld fuer Profilbild oder Avatar, kein Punktestand, kein Karma -
+     * das sind Produktentscheidungen, keine Auslassungen.
      *
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'pseudonym',
         'email',
         'password',
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
-     *
      * @var list<string>
      */
     protected $hidden = [
@@ -35,8 +45,6 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -45,5 +53,59 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    public function votes(): HasMany
+    {
+        return $this->hasMany(Vote::class);
+    }
+
+    public function consents(): HasMany
+    {
+        return $this->hasMany(Consent::class);
+    }
+
+    /** Der Monat des Beitritts - genauer wird es auf Profilen nicht. */
+    public function joinedAt(): string
+    {
+        return $this->created_at->format('m/Y');
+    }
+
+    /**
+     * Profile laufen ueber das Pseudonym, nicht ueber die ID. Eine
+     * fortlaufende ID in der URL verraet, wie viele Konten es gibt und in
+     * welcher Reihenfolge sie entstanden sind.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'pseudonym';
+    }
+
+    /**
+     * Beide Mails ersetzen die englischen Laravel-Vorlagen. Die
+     * Standardtexte wuerden sonst als erste Nachricht der Plattform
+     * ankommen - auf Englisch und in fremder Tonlage.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new PasswordResetLink($token));
     }
 }

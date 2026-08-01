@@ -78,11 +78,17 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    /*
+     * Deutsch ist der Vorgabewert, nicht nur der .env-Wert. Eine
+     * vergessene Zeile in der .env wuerde sonst eine deutschsprachige
+     * Plattform englische Fehlermeldungen ausgeben lassen - und das faellt
+     * erst auf, wenn jemand ein Formular falsch ausfuellt.
+     */
+    'locale' => env('APP_LOCALE', 'de'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'de'),
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => env('APP_FAKER_LOCALE', 'de_DE'),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions;
+
+use App\Models\Comment;
+use App\Models\DeletionLogEntry;
+use App\Models\Post;
+use App\Models\User;
+use App\Models\Vote;
+use App\Services\VoteService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Kontoloeschung nach Art. 17 DSGVO.
+ *
+ * Die eine Entscheidung, die hier steckt: Beitraege und Kommentare werden
+ * anonymisiert, nicht geloescht. Wuerden sie mitgehen, zerfiele jeder
+ * Strang, an dem das Konto beteiligt war - Antworten anderer Leute wuerden
+ * sinnlos, obwohl die ihre Beitraege behalten wollen. Das stuetzt sich auf
+ * das berechtigte Interesse an der Integritaet oeffentlicher Diskussionen
+ * (Art. 6 Abs. 1 lit. f) und muss in der Datenschutzerklaerung stehen und
+ * vor dem Loeschen sichtbar sein - beides ist der Preis dafuer.
+ *
+ * Anonymisierung heisst hier wirklich Anonymisierung: user_id wird null und
+ * das Pseudonym wird nirgends aufgehoben. Ein Feld "author_label" mit dem
+ * alten Namen waere eine Loeschung, die den Namen behaelt - also keine.
+ *
+ * Stimmen gehen dagegen mit. Eine Stimme ist reine Meinungsaeusserung ohne
+ * eigenen Textwert; sie anonymisiert stehen zu lassen hiesse, die Wirkung
+ * der Person auf fremde Beitraege dauerhaft zu konservieren. Die Zaehler
+ * der betroffenen Beitraege werden danach neu ausgezaehlt, damit sie nicht
+ * auseinanderlaufen.
+ */
+class DeleteUserAccount
+{
+    public function __construct(private readonly VoteService $votes) {}
+
+    /**
+     * Gibt die anonyme Vorgangsnummer zurueck, mit der die betroffene
+     * Person auf den Vorgang verweisen kann, ohne dass wir sie
+     * identifizieren koennen.
+     */
+    public function __invoke(User $user): string
+    {
+        return DB::transaction(function () use ($user): string {
+            // Vor dem Loeschen merken, welche Objekte ihre Zaehler neu
+            // brauchen - danach sind die Stimmen weg.
+            $affected = $user->votes()
+                ->get(['votable_type', 'votable_id'])
+                ->map(fn (Vote $vote): array => [$vote->votable_type, $vote->votable_id])
+                ->unique(fn (array $pair): string => $pair[0].':'.$pair[1]);
+
+            $counts = [
+                'posts_anonymised' => $user->posts()->count(),
+                'comments_anonymised' => $user->comments()->count(),
+                'votes_deleted' => $user->votes()->count(),
+                'consents_deleted' => $user->consents()->count(),
+            ];
+
+            $user->votes()->delete();
+
+            // Nicht ueber die Beziehung, sondern direkt: ein Massenupdate
+            // ohne Model-Events. Die Texte sollen unveraendert bleiben,
+            // nur der Personenbezug faellt weg.
+            Post::query()->where('user_id', $user->id)->update(['user_id' => null]);
+            Comment::query()->where('user_id', $user->id)->update(['user_id' => null]);
+
+            // Einwilligungen und Sitzungen haengen am Konto und gehen mit
+            // ihm (consents ueber cascadeOnDelete).
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+
+            $user->delete();
+
+            $reference = (string) Str::uuid();
+
+            DeletionLogEntry::create([
+                'reference' => $reference,
+                ...$counts,
+                'deleted_at' => now(),
+            ]);
+
+            // Erst nach dem Loeschen neu auszaehlen, sonst zaehlen wir die
+            // gerade entfernten Stimmen noch mit.
+            $affected->each(function (array $pair): void {
+                $votable = $pair[0]::find($pair[1]);
+
+                if ($votable !== null) {
+                    $this->votes->refreshCounts($votable);
+                }
+            });
+
+            return $reference;
+        });
+    }
+}

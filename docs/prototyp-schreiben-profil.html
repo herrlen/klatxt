@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>klatxt — Prototyp: Schreiben & Profil</title>
+<style>
+:root{
+  --ink:#14171B;
+  --paper:#E7EAE4;
+  --surface:#FCFCFA;
+  --rule:#CBCFC6;
+  --muted:#666D63;
+  --agree:#2942C9;
+  --dissent:#7A2B5E;
+
+  --grotesk: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --rail:13px;
+  --tap:44px;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--grotesk);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+
+/* ---------- Prototyp-Gerüst (kein Produkt) ---------- */
+.proto{
+  max-width:430px;margin:0 auto;padding:14px 12px 0;
+}
+.mark{
+  font-family:var(--mono);font-size:15px;letter-spacing:.22em;
+  text-transform:lowercase;font-weight:500;color:var(--ink);margin-bottom:4px;
+}
+.mark b{color:var(--dissent);font-weight:500}
+.proto-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px;
+}
+.proto-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.proto-nav button{
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+  background:transparent;border:1px solid var(--rule);color:var(--muted);
+  padding:8px 10px;cursor:pointer;border-radius:0;
+}
+.proto-nav button[aria-current="true"]{
+  background:var(--ink);border-color:var(--ink);color:var(--surface);
+}
+.proto-nav button:focus-visible{outline:2px solid var(--agree);outline-offset:2px}
+
+.frame{
+  max-width:430px;margin:0 auto 40px;background:var(--surface);
+  border:1px solid var(--rule);min-height:760px;position:relative;
+  display:flex;flex-direction:column;
+}
+.screen{display:none;flex-direction:column;flex:1}
+.screen.is-on{display:flex}
+
+/* ---------- Kopfzeile ---------- */
+.appbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding:0 12px;height:52px;
+  border-bottom:1px solid var(--rule);
+  position:sticky;top:0;background:var(--surface);z-index:5;
+}
+.appbar h1{
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  text-transform:lowercase;font-weight:500;margin:0;color:var(--ink);
+}
+.bare{
+  background:none;border:0;padding:0 6px;min-height:var(--tap);
+  font-family:var(--mono);font-size:12px;color:var(--muted);cursor:pointer;
+}
+.bare:focus-visible{outline:2px solid var(--agree);outline-offset:1px}
+
+.body{flex:1;padding:16px 14px 96px}
+
+/* ---------- Formular ---------- */
+.field{margin-bottom:22px}
+.flabel{
+  display:flex;align-items:baseline;justify-content:space-between;
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:7px;
+}
+.counter{font-family:var(--mono);font-size:10px;color:var(--muted);opacity:0;transition:opacity .18s}
+.counter.is-on{opacity:1}
+.counter.is-over{color:var(--dissent)}
+
+.tin, .tarea{
+  width:100%;background:transparent;border:0;
+  border-bottom:1px solid var(--rule);
+  padding:8px 0;border-radius:0;
+}
+.tin:focus, .tarea:focus{outline:0;border-bottom-color:var(--ink)}
+.tin{font-size:21px;line-height:1.3;letter-spacing:-.01em;font-weight:500}
+.tin::placeholder,.tarea::placeholder{color:var(--rule)}
+.tarea{font-size:16px;line-height:1.62;min-height:230px;resize:vertical;border-bottom:0}
+.tarea-wrap{border-bottom:1px solid var(--rule)}
+.tarea-wrap:focus-within{border-bottom-color:var(--ink)}
+
+/* Mindestlängen-Rail: füllt sich bis 200 Zeichen, verschwindet danach */
+.minrail{height:2px;background:var(--paper);margin-top:2px;position:relative}
+.minrail i{display:block;height:2px;background:var(--dissent);width:0;transition:width .12s linear}
+.minnote{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  margin-top:7px;display:flex;justify-content:space-between;gap:10px;
+}
+.minrail.is-done{background:transparent}
+.minrail.is-done i{background:transparent}
+
+/* Themenwahl: genau eins, kuratiert */
+.themen{display:flex;flex-wrap:wrap;gap:6px}
+.thema{
+  font-family:var(--mono);font-size:11px;letter-spacing:.04em;
+  border:1px solid var(--rule);background:transparent;color:var(--muted);
+  padding:0 11px;min-height:var(--tap);cursor:pointer;
+}
+.thema[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--paper)}
+.thema:focus-visible{outline:2px solid var(--agree);outline-offset:1px}
+
+.hint{
+  font-size:13px;line-height:1.5;color:var(--muted);
+  border-left:1px solid var(--rule);padding-left:var(--rail);margin:0 0 22px;
+}
+.hint b{color:var(--ink);font-weight:600}
+
+/* ---------- Daumenzone ---------- */
+.dock{
+  position:sticky;bottom:0;background:var(--surface);
+  border-top:1px solid var(--rule);padding:10px 14px 14px;
+  display:flex;align-items:center;gap:10px;
+}
+.dock .grow{flex:1;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.4}
+.primary{
+  min-height:var(--tap);padding:0 20px;border:0;border-radius:0;
+  background:var(--ink);color:var(--surface);
+  font-family:var(--mono);font-size:12px;letter-spacing:.1em;cursor:pointer;
+}
+.primary[disabled]{background:var(--rule);color:var(--surface);cursor:not-allowed}
+.primary:focus-visible{outline:2px solid var(--agree);outline-offset:2px}
+
+/* ---------- Antwortkontext (Kommentar) ---------- */
+.parent{
+  border-left:1px solid var(--rule);padding-left:var(--rail);margin-bottom:20px;
+}
+.pos{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+.parent p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}
+.parent .who{font-family:var(--mono);font-size:11px;color:var(--ink)}
+.newpos{
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+}
+.newpos b{color:var(--ink);font-weight:500}
+
+/* Haltung */
+.stance{display:flex;gap:6px}
+.stance button{
+  flex:1;min-height:var(--tap);border:1px solid var(--rule);background:transparent;
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);cursor:pointer;
+}
+.stance button[aria-pressed="true"]{color:var(--surface)}
+.stance .st-a[aria-pressed="true"]{background:var(--agree);border-color:var(--agree)}
+.stance .st-d[aria-pressed="true"]{background:var(--dissent);border-color:var(--dissent)}
+.stance .st-n[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+.stance button:focus-visible{outline:2px solid var(--agree);outline-offset:1px}
+
+/* ---------- Profil ---------- */
+.phead{padding:22px 14px 16px;border-bottom:1px solid var(--rule)}
+.pname{font-family:var(--mono);font-size:24px;letter-spacing:-.01em;margin:0}
+.pmeta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px}
+.pnum{display:flex;gap:26px;margin-top:16px}
+.pnum div{min-width:0}
+.pnum b{display:block;font-family:var(--mono);font-size:19px;font-weight:500}
+.pnum span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* Widerspruchsbalken */
+.wb{margin-top:20px}
+.wb-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.wb-bar{height:8px;display:flex;position:relative;background:var(--paper)}
+.wb-bar i{display:block;height:8px}
+.wb-a{background:var(--agree)}
+.wb-d{background:var(--dissent)}
+.wb-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink)}
+.wb-legend{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-top:6px}
+.wb-legend .l{color:var(--agree)}
+.wb-legend .r{color:var(--dissent)}
+.wb-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+
+/* Reiter */
+.tabs{display:flex;border-bottom:1px solid var(--rule);position:sticky;top:52px;background:var(--surface);z-index:4}
+.tabs button{
+  flex:1;min-height:var(--tap);background:none;border:0;border-bottom:2px solid transparent;
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);cursor:pointer;
+}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--agree);outline-offset:-2px}
+.tabpanel{display:none;padding:4px 14px 96px}
+.tabpanel.is-on{display:block}
+
+.item{padding:16px 0;border-bottom:1px solid var(--rule)}
+.item:last-child{border-bottom:0}
+.item .top{display:flex;gap:10px;align-items:baseline;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.06em}
+.item h3{font-size:16px;line-height:1.35;margin:6px 0 0;font-weight:600;letter-spacing:-.01em}
+.item p{font-size:14px;line-height:1.55;color:var(--muted);margin:6px 0 0}
+.item .mini{height:4px;display:flex;margin-top:10px;background:var(--paper)}
+.item .mini i{display:block;height:4px}
+
+.rowlist{margin:0;padding:0;list-style:none}
+.rowlist li{border-bottom:1px solid var(--rule)}
+.rowlist button, .rowlist a{
+  display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;
+  min-height:var(--tap);background:none;border:0;text-align:left;cursor:pointer;
+  padding:12px 0;text-decoration:none;color:inherit;
+}
+.rowlist .k{font-size:15px}
+.rowlist .v{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.rowlist .danger{color:var(--dissent)}
+.rowlist button:focus-visible{outline:2px solid var(--agree);outline-offset:-2px}
+
+.sect{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:26px 0 4px}
+.empty{border-left:1px solid var(--rule);padding-left:var(--rail);margin-top:22px;color:var(--muted);font-size:14px;line-height:1.55}
+.empty b{display:block;color:var(--ink);font-weight:600;margin-bottom:3px}
+
+.decision{
+  max-width:430px;margin:0 auto 60px;padding:14px;border:1px dashed var(--rule);
+  font-size:13px;line-height:1.55;color:var(--muted);
+}
+.decision b{color:var(--ink)}
+.decision ul{margin:8px 0 0;padding-left:18px}
+.decision li{margin-bottom:6px}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="proto">
+  <div class="mark">kla<b>txt</b></div>
+  <div class="proto-label">prototyp — sprint schreiben &amp; profil</div>
+  <nav class="proto-nav" id="nav">
+    <button data-go="s1" aria-current="true">1 · beitrag schreiben</button>
+    <button data-go="s2">2 · kommentar</button>
+    <button data-go="s3">3 · profil (fremd)</button>
+    <button data-go="s4">4 · eigenes profil</button>
+  </nav>
+</div>
+
+<div class="frame">
+
+<!-- ============ 1. BEITRAG SCHREIBEN ============ -->
+<section class="screen is-on" id="s1">
+  <header class="appbar">
+    <button class="bare">abbrechen</button>
+    <h1>neuer beitrag</h1>
+    <button class="bare">entwurf</button>
+  </header>
+
+  <div class="body">
+    <div class="field">
+      <div class="flabel"><span>Titel</span><span class="counter" id="c-titel">0/120</span></div>
+      <input class="tin" id="titel" maxlength="130" placeholder="Die These in einem Satz">
+    </div>
+
+    <div class="field">
+      <div class="flabel"><span>Thema — genau eines</span></div>
+      <div class="themen" id="themen">
+        <button class="thema" aria-pressed="false">Arbeit</button>
+        <button class="thema" aria-pressed="false">Bildung</button>
+        <button class="thema" aria-pressed="false">Digitales</button>
+        <button class="thema" aria-pressed="false">Klima</button>
+        <button class="thema" aria-pressed="false">Medien</button>
+        <button class="thema" aria-pressed="false">Recht</button>
+        <button class="thema" aria-pressed="false">Stadt</button>
+        <button class="thema" aria-pressed="false">Wissenschaft</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="flabel"><span>Position</span><span class="counter" id="c-text">0/5000</span></div>
+      <div class="tarea-wrap">
+        <textarea class="tarea" id="text" maxlength="5200" placeholder="Was behauptest du — und woran lässt sich das prüfen?"></textarea>
+      </div>
+      <div class="minrail" id="minrail"><i></i></div>
+      <div class="minnote">
+        <span id="minlabel">Mindestlänge 200 Zeichen</span>
+        <span id="minleft">200</span>
+      </div>
+    </div>
+
+    <p class="hint">
+      <b>Adressen bleiben roher Text.</b> klatxt macht daraus keinen Link — sichtbar und kopierbar, aber nicht anklickbar.
+    </p>
+  </div>
+
+  <div class="dock">
+    <span class="grow" id="dockstate">Thema fehlt · noch 200 Zeichen</span>
+    <button class="primary" id="publish" disabled>veröffentlichen</button>
+  </div>
+</section>
+
+<!-- ============ 2. KOMMENTAR SCHREIBEN ============ -->
+<section class="screen" id="s2">
+  <header class="appbar">
+    <button class="bare">zurück</button>
+    <h1>antwort</h1>
+    <button class="bare">&nbsp;</button>
+  </header>
+
+  <div class="body">
+    <div class="parent">
+      <div class="pos">1.1.2 · <span class="who">hallenbad</span> · vor 4 Std.</div>
+      <p>Die Zahl aus dem Gutachten bezieht sich auf 2019. Seitdem sind zwei der drei Standorte geschlossen — die Rechnung trägt heute nicht mehr.</p>
+    </div>
+
+    <div class="newpos">Deine Antwort steht dann an <b>1.1.2.1</b></div>
+
+    <div class="field">
+      <div class="flabel"><span>Haltung — zur Entscheidung</span></div>
+      <div class="stance" id="stance">
+        <button class="st-a" aria-pressed="false">zustimmung</button>
+        <button class="st-d" aria-pressed="false">widerspruch</button>
+        <button class="st-n" aria-pressed="false">nachfrage</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="flabel"><span>Kommentar</span><span class="counter" id="c-komm">0/2000</span></div>
+      <div class="tarea-wrap">
+        <textarea class="tarea" id="komm" maxlength="2100" style="min-height:170px" placeholder="Antworte auf das Argument, nicht auf die Person."></textarea>
+      </div>
+    </div>
+
+    <p class="hint">
+      Kurze Zustimmung ist erlaubt — ab <b>2 Zeichen</b>. Die 200-Zeichen-Regel gilt nur für Beiträge.
+    </p>
+  </div>
+
+  <div class="dock">
+    <span class="grow" id="dockstate2">Position 1.1.2.1</span>
+    <button class="primary" id="send" disabled>antworten</button>
+  </div>
+</section>
+
+<!-- ============ 3. FREMDES PROFIL ============ -->
+<section class="screen" id="s3">
+  <header class="appbar">
+    <button class="bare">zurück</button>
+    <h1>profil</h1>
+    <button class="bare" id="more3">···</button>
+  </header>
+
+  <div class="phead">
+    <h2 class="pname">hallenbad</h2>
+    <div class="pmeta">dabei seit 03/2026 · Themen: Stadt, Recht</div>
+
+    <div class="pnum">
+      <div><b>14</b><span>Beiträge</span></div>
+      <div><b>203</b><span>Kommentare</span></div>
+      <div><b>6</b><span>meistdiskutiert</span></div>
+    </div>
+
+    <div class="wb">
+      <div class="wb-top"><span>Widerspruchsschnitt</span><span>über 14 Beiträge</span></div>
+      <div class="wb-bar"><i class="wb-a" style="width:47%"></i><i class="wb-d" style="width:53%"></i><span class="wb-mid"></span></div>
+      <div class="wb-legend"><span class="l">47 Zustimmung</span><span class="r">Widerspruch 53</span></div>
+      <p class="wb-note">Kein Punktestand und keine Rangliste — nur, wie strittig die Beiträge dieses Kontos ausfallen. Nahe 50/50 heißt: hier wird gestritten.</p>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" data-tabs="t3">
+    <button role="tab" aria-selected="true" data-panel="t3a">beiträge</button>
+    <button role="tab" aria-selected="false" data-panel="t3b">kommentare</button>
+  </div>
+
+  <div class="tabpanel is-on" id="t3a">
+    <article class="item">
+      <div class="top"><span>Stadt</span><span>12.07.2026</span><span>84 Kommentare</span></div>
+      <h3>Anwohnerparken zu subventionieren ist eine Umverteilung nach oben</h3>
+      <p>Wer 12 Quadratmeter öffentliche Fläche für 30 Euro im Jahr mietet, zahlt weniger als ein Kellerabteil kostet …</p>
+      <div class="mini"><i class="wb-a" style="width:41%"></i><i class="wb-d" style="width:59%"></i></div>
+    </article>
+    <article class="item">
+      <div class="top"><span>Recht</span><span>28.06.2026</span><span>31 Kommentare</span></div>
+      <h3>Bußgeldkataloge wirken nur, wenn die Kontrolldichte stimmt</h3>
+      <p>Die Erhöhung von 2021 hat die Verstöße nicht messbar gesenkt. Das liegt nicht an der Höhe …</p>
+      <div class="mini"><i class="wb-a" style="width:68%"></i><i class="wb-d" style="width:32%"></i></div>
+    </article>
+    <article class="item">
+      <div class="top"><span>Stadt</span><span>09.06.2026</span><span>7 Kommentare</span></div>
+      <h3>Der Radentscheid scheitert nicht am Geld, sondern am Personal</h3>
+      <p>Drei unbesetzte Planstellen im Tiefbauamt erklären mehr Verzögerung als jede Haushaltssperre …</p>
+      <div class="mini"><i class="wb-a" style="width:52%"></i><i class="wb-d" style="width:48%"></i></div>
+    </article>
+  </div>
+
+  <div class="tabpanel" id="t3b">
+    <article class="item">
+      <div class="top"><span>1.1.2</span><span>vor 4 Std.</span></div>
+      <p>Die Zahl aus dem Gutachten bezieht sich auf 2019. Seitdem sind zwei der drei Standorte geschlossen …</p>
+    </article>
+    <article class="item">
+      <div class="top"><span>3.2</span><span>gestern</span></div>
+      <p>Das ist kein Gegenargument, das ist dieselbe Behauptung in anderer Reihenfolge. Woher stammt die Grundannahme?</p>
+    </article>
+    <article class="item">
+      <div class="top"><span>1.4.1.1</span><span>24.07.2026</span></div>
+      <p>Einverstanden — mit einer Einschränkung: der Effekt gilt nur für Städte über 200.000 Einwohner.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 4. EIGENES PROFIL ============ -->
+<section class="screen" id="s4">
+  <header class="appbar">
+    <button class="bare">zurück</button>
+    <h1>mein konto</h1>
+    <button class="bare">&nbsp;</button>
+  </header>
+
+  <div class="phead">
+    <h2 class="pname">seitenblick</h2>
+    <div class="pmeta">dabei seit 01/2026 · nur du siehst diese Ansicht</div>
+
+    <div class="pnum">
+      <div><b>9</b><span>Beiträge</span></div>
+      <div><b>146</b><span>Kommentare</span></div>
+      <div><b>2</b><span>Entwürfe</span></div>
+    </div>
+
+    <div class="wb">
+      <div class="wb-top"><span>Widerspruchsschnitt</span><span>über 9 Beiträge</span></div>
+      <div class="wb-bar"><i class="wb-a" style="width:71%"></i><i class="wb-d" style="width:29%"></i><span class="wb-mid"></span></div>
+      <div class="wb-legend"><span class="l">71 Zustimmung</span><span class="r">Widerspruch 29</span></div>
+      <p class="wb-note">Deine Beiträge stoßen selten auf Widerspruch. Das ist kein gutes und kein schlechtes Zeichen — es heißt nur, dass sie bisher wenig strittig waren.</p>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" data-tabs="t4">
+    <button role="tab" aria-selected="true" data-panel="t4a">beiträge</button>
+    <button role="tab" aria-selected="false" data-panel="t4b">entwürfe</button>
+    <button role="tab" aria-selected="false" data-panel="t4c">konto</button>
+  </div>
+
+  <div class="tabpanel is-on" id="t4a">
+    <article class="item">
+      <div class="top"><span>Digitales</span><span>21.07.2026</span><span>52 Kommentare</span></div>
+      <h3>Cookie-Banner erfüllen den Zweck der DSGVO nicht, sie ersetzen ihn</h3>
+      <p>Einwilligung, die man 40-mal am Tag wegklickt, ist keine Entscheidung mehr …</p>
+      <div class="mini"><i class="wb-a" style="width:74%"></i><i class="wb-d" style="width:26%"></i></div>
+    </article>
+    <article class="item">
+      <div class="top"><span>Arbeit</span><span>04.07.2026</span><span>19 Kommentare</span></div>
+      <h3>Vorschuss auf Reichweite ist eine Wette, die nur eine Seite verliert</h3>
+      <p>Historische Kennzahlen sagen nichts über die Wirkung für ein konkretes Produkt …</p>
+      <div class="mini"><i class="wb-a" style="width:49%"></i><i class="wb-d" style="width:51%"></i></div>
+    </article>
+  </div>
+
+  <div class="tabpanel" id="t4b">
+    <article class="item">
+      <div class="top"><span>ohne Thema</span><span>zuletzt bearbeitet vor 2 Tagen</span></div>
+      <h3>Warum Plattformbewertungen keine Qualität messen</h3>
+      <p>412 von mindestens 200 Zeichen — bereit zum Veröffentlichen.</p>
+    </article>
+    <article class="item">
+      <div class="top"><span>Medien</span><span>zuletzt bearbeitet am 19.07.2026</span></div>
+      <h3>Reichweite ist die falsche Währung für</h3>
+      <p>88 von mindestens 200 Zeichen — noch 112 bis zur Mindestlänge.</p>
+    </article>
+  </div>
+
+  <div class="tabpanel" id="t4c">
+    <div class="sect">Konto</div>
+    <ul class="rowlist">
+      <li><button><span class="k">Pseudonym ändern</span><span class="v">seitenblick</span></button></li>
+      <li><button><span class="k">E-Mail</span><span class="v">l···@···.de</span></button></li>
+      <li><button><span class="k">Passwort ändern</span><span class="v">›</span></button></li>
+    </ul>
+
+    <div class="sect">Abonnierte Themen</div>
+    <ul class="rowlist">
+      <li><button><span class="k">Digitales, Arbeit, Medien</span><span class="v">3 ›</span></button></li>
+      <li><button><span class="k">Beobachtete Diskussionen</span><span class="v">11 ›</span></button></li>
+    </ul>
+    <p class="empty" style="margin-top:14px">
+      klatxt kennt kein Folgen von Personen. Abonnieren lassen sich nur Themen und einzelne Diskussionen.
+    </p>
+
+    <div class="sect">Benachrichtigungen</div>
+    <ul class="rowlist">
+      <li><button><span class="k">Antworten auf meine Beiträge</span><span class="v">an</span></button></li>
+      <li><button><span class="k">Antworten auf meine Kommentare</span><span class="v">an</span></button></li>
+      <li><button><span class="k">Neues im abonnierten Thema</span><span class="v">aus</span></button></li>
+    </ul>
+    <p class="empty" style="margin-top:14px">
+      Über Bewertungen benachrichtigt klatxt nicht. Wer erfahren will, wie ein Beitrag ankommt, ruft ihn auf.
+    </p>
+
+    <div class="sect">Daten</div>
+    <ul class="rowlist">
+      <li><button><span class="k">Alle Beiträge exportieren</span><span class="v">.json ›</span></button></li>
+      <li><button><span class="k danger">Konto löschen</span><span class="v">›</span></button></li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<div class="decision">
+  <b>Zwei offene Entscheidungen im Prototyp</b>
+  <ul>
+    <li><b>Widerspruchsschnitt im Profil.</b> Ersetzt das Karma, ohne Rangliste — 50/50 bleibt der interessante Wert. Trotzdem ist es eine Kennzahl an einer Person. Raus, wenn dir das zu nah am Punktestand ist.</li>
+    <li><b>Haltung beim Kommentar</b> (Zustimmung / Widerspruch / Nachfrage). Speist den Widerspruchsbalken direkt aus dem Schreiben statt nur aus Bewertungen — verlangt aber eine Festlegung vor dem Formulieren.</li>
+  </ul>
+</div>
+
+<script>
+(function(){
+  // Screen-Wechsel
+  var nav = document.getElementById('nav');
+  nav.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-go]'); if(!b) return;
+    nav.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-current','false'); });
+    b.setAttribute('aria-current','true');
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('is-on'); });
+    document.getElementById(b.dataset.go).classList.add('is-on');
+    window.scrollTo(0,0);
+  });
+
+  // Zähler erscheint erst ab 80 % des Limits
+  function counter(inputId, outId, max){
+    var el = document.getElementById(inputId), out = document.getElementById(outId);
+    function upd(){
+      var n = [].concat(Array.from(el.value)).length; // grobe Zeichenzählung
+      out.textContent = n + '/' + max;
+      out.classList.toggle('is-on', n >= max*0.8);
+      out.classList.toggle('is-over', n > max);
+    }
+    el.addEventListener('input', upd); upd();
+    return el;
+  }
+
+  // --- Screen 1
+  var titel = counter('titel','c-titel',120);
+  var text  = counter('text','c-text',5000);
+  var themen = document.getElementById('themen');
+  var chosen = null;
+  themen.addEventListener('click', function(e){
+    var b = e.target.closest('.thema'); if(!b) return;
+    themen.querySelectorAll('.thema').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+    b.setAttribute('aria-pressed','true'); chosen = b.textContent; state1();
+  });
+
+  var minrail = document.getElementById('minrail'),
+      minfill = minrail.querySelector('i'),
+      minlabel = document.getElementById('minlabel'),
+      minleft = document.getElementById('minleft'),
+      dock = document.getElementById('dockstate'),
+      publish = document.getElementById('publish');
+
+  function state1(){
+    var t = titel.value.trim().length, n = text.value.trim().length;
+    var left = Math.max(0, 200 - n);
+
+    minfill.style.width = Math.min(100, n/200*100) + '%';
+    minrail.classList.toggle('is-done', n >= 200);
+    minlabel.textContent = n >= 200 ? 'Mindestlänge erreicht' : 'Mindestlänge 200 Zeichen';
+    minleft.textContent = n >= 200 ? '✓' : left;
+
+    var missing = [];
+    if(t < 15) missing.push('Titel zu kurz');
+    if(!chosen) missing.push('Thema fehlt');
+    if(left > 0) missing.push('noch ' + left + ' Zeichen');
+    if(t > 120) missing.push('Titel zu lang');
+    if(n > 5000) missing.push('Text zu lang');
+
+    dock.textContent = missing.length ? missing.join(' · ') : 'Thema ' + chosen + ' · bereit';
+    publish.disabled = missing.length > 0;
+  }
+  titel.addEventListener('input', state1);
+  text.addEventListener('input', state1);
+  state1();
+
+  // --- Screen 2
+  var komm = counter('komm','c-komm',2000);
+  var stance = document.getElementById('stance'), st = null;
+  stance.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var on = b.getAttribute('aria-pressed') === 'true';
+    stance.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+    b.setAttribute('aria-pressed', on ? 'false' : 'true');
+    st = on ? null : b.textContent; state2();
+  });
+  var send = document.getElementById('send'), dock2 = document.getElementById('dockstate2');
+  function state2(){
+    var n = komm.value.trim().length;
+    send.disabled = n < 2 || n > 2000;
+    dock2.textContent = 'Position 1.1.2.1' + (st ? ' · ' + st : '');
+  }
+  komm.addEventListener('input', state2); state2();
+
+  // --- Reiter
+  document.querySelectorAll('[role="tablist"]').forEach(function(tl){
+    tl.addEventListener('click', function(e){
+      var b = e.target.closest('[role="tab"]'); if(!b) return;
+      tl.querySelectorAll('[role="tab"]').forEach(function(x){
+        x.setAttribute('aria-selected','false');
+        document.getElementById(x.dataset.panel).classList.remove('is-on');
+      });
+      b.setAttribute('aria-selected','true');
+      document.getElementById(b.dataset.panel).classList.add('is-on');
+    });
+  });
+})();
+</script>
+</body>
+</html>

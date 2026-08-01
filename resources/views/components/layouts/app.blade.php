@@ -19,18 +19,52 @@
 <body>
 <header class="masthead">
     <div class="masthead__inner">
-        <a href="{{ route('threads.index') }}" style="text-decoration: none">
+        <a href="{{ route('posts.index') }}" class="plain">
             <x-wordmark/>
         </a>
-        <nav class="meta">
+        <nav class="meta" aria-label="Konto">
             @auth
-                <span>{{ auth()->user()->name }}</span>
+                <a href="{{ route('account.show') }}" class="plain">{{ auth()->user()->pseudonym }}</a>
+            @else
+                <a href="{{ route('login') }}" class="plain">{{ __('klatxt.auth.login') }}</a>
             @endauth
         </nav>
     </div>
 </header>
 
 <main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">
+    {{-- Die Bestaetigung einer Kontoloeschung. Sie erscheint auf der
+         Startseite, weil das Konto in dem Moment schon weg ist und es
+         keine Kontoseite mehr gibt, auf der sie stehen koennte. --}}
+    @if (session('deletion_reference'))
+        <div class="notice" role="status">
+            <p class="notice__title">konto geloescht</p>
+            <p>
+                vorgangsnummer
+                <span class="mono">{{ session('deletion_reference') }}</span>.
+                notiere sie, falls du dich auf die loeschung beziehen willst -
+                wir koennen sie dir nicht mehr zuordnen.
+            </p>
+        </div>
+    @endif
+
+    @auth
+        {{-- Solange die Adresse nicht bestaetigt ist, bleibt das Konto stumm.
+             Der Hinweis steht auf jeder Seite, nicht nur einmal nach der
+             Registrierung - sonst geht er im ersten Klick unter. --}}
+        @if (! auth()->user()->hasVerifiedEmail() && ! request()->routeIs('verification.*'))
+            <div class="notice notice--warning" role="status">
+                <p>
+                    deine adresse ist noch nicht bestaetigt - bis dahin kannst du
+                    lesen, aber nicht schreiben.
+                    <a href="{{ route('verification.notice') }}" class="plain">
+                        jetzt bestaetigen
+                    </a>
+                </p>
+            </div>
+        @endif
+    @endauth
+
     {{ $slot }}
 </main>
 </body>

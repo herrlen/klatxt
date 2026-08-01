@@ -1,24 +1,81 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Session\PseudonymousSessionHandler;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        $this->registerSessionHandler();
+        $this->registerRateLimiters();
+        $this->registerPasswordRules();
+    }
+
+    /**
+     * Der eigene Session-Handler ersetzt den Laravel-Standard, damit in der
+     * sessions-Tabelle keine Klartext-IP und kein User-Agent landen. Ein
+     * eigener Treibername waere die einfachere Loesung, wuerde aber
+     * bedeuten, dass ein vergessenes SESSION_DRIVER=database still auf den
+     * Standardhandler zurueckfaellt. Deshalb ueberschreiben wir "database"
+     * selbst - es gibt keinen Weg daran vorbei.
+     */
+    private function registerSessionHandler(): void
+    {
+        Session::extend('database', function ($app): PseudonymousSessionHandler {
+            return new PseudonymousSessionHandler(
+                $app['db']->connection(config('session.connection')),
+                config('session.table', 'sessions'),
+                config('session.lifetime'),
+                $app,
+            );
+        });
+    }
+
+    /**
+     * Grenzen gegen Ausprobieren von Passwoertern und gegen das Anlegen von
+     * Konten am Fliessband. Beide greifen an der IP, nicht am Konto: wer
+     * fremde Passwoerter durchprobiert, kennt das Konto ja bereits, und ein
+     * kontobezogenes Limit waere ein Weg, fremde Konten auszusperren.
+     */
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(3)->by($request->ip()));
+
+        // Der Versand von Verifizierungs- und Reset-Mails ist ein Weg, eine
+        // fremde Adresse zuzumuellen - deshalb enger gefasst.
+        RateLimiter::for('mail', fn (Request $request) => Limit::perHour(6)->by($request->ip()));
+    }
+
+    /**
+     * Laenge schlaegt Zeichenklassen. Das NIST rueckt seit SP 800-63B von
+     * erzwungenen Sonderzeichen ab, weil sie zu "Passwort1!" fuehren; die
+     * Pruefung gegen bekannt geleakte Passwoerter bringt mehr.
+     *
+     * uncompromised() fragt die Have-I-Been-Pwned-API per k-Anonymity ab -
+     * es wandern nur die ersten fuenf Zeichen des SHA-1 nach draussen, nie
+     * das Passwort. Das ist trotzdem ein externer Request und gehoert
+     * deshalb ins Verzeichnis der Verarbeitungstaetigkeiten. Bis das
+     * geklaert ist, bleibt die Pruefung aus.
+     */
+    private function registerPasswordRules(): void
+    {
+        Password::defaults(fn () => Password::min(10));
     }
 }

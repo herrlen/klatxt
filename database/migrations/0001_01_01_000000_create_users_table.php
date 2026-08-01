@@ -13,7 +13,13 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+
+            // Pseudonym statt Klarname, eindeutig. Es gibt bewusst kein
+            // Feld fuer ein Profilbild oder einen Avatar - an der Stelle,
+            // wo andere Plattformen ein Bild setzen, steht bei klatxt die
+            // Thread-Position.
+            $table->string('pseudonym', 40)->unique();
+
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
@@ -30,8 +36,17 @@ return new class extends Migration
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();
-            $table->string('ip_address', 45)->nullable();
-            $table->text('user_agent')->nullable();
+
+            // Abweichung vom Laravel-Standard: dort stehen hier
+            // ip_address im Klartext und der volle User-Agent. Beides ist
+            // personenbezogen und wird von Laravel selbst nirgends
+            // ausgewertet - es liegt nur herum. Wir speichern stattdessen
+            // den gepfefferten Hash, mit dem sich ein Sitzungsdiebstahl
+            // (Sitzung wechselt die Herkunft) weiterhin erkennen laesst.
+            // Zweck: Missbrauchserkennung. Loeschfrist: mit der Sitzung,
+            // spaetestens nach SESSION_LIFETIME.
+            $table->string('ip_hash', 64)->nullable();
+
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });

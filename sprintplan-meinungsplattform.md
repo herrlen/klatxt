@@ -1,0 +1,492 @@
+# Sprintplanung: Meinungsplattform (Laravel + Mittwald)
+
+**Stack:** Laravel 11 · PHP 8.3 · MySQL · Livewire · Mittwald (AgenturServer/proSpace)
+**Team:** 1 Entwickler (du), Teilzeit
+**Sprintlänge:** 2 Wochen
+**Angenommene Kapazität:** ~30 h/Sprint, geplant auf 22 h (75 %) — Rest ist Puffer
+**Ziel:** öffentlich nutzbarer MVP nach Sprint 6, DSGVO- und DSA-konform ab Tag 1
+
+> **Rechtlicher Hinweis:** Ich bin kein Anwalt. Die Rechtsposten unten sind der technische und organisatorische Umsetzungsrahmen, nicht die Rechtsberatung. Datenschutzerklärung, AGB und Community-Richtlinien vor Launch von einem Fachanwalt für IT-Recht prüfen lassen — bei nutzergenerierten Inhalten ist das keine optionale Ausgabe.
+
+---
+
+## Sprint 0 — Fundament: Hosting, Repo, Rechtsrahmen
+
+**Sprintziel:** Eine leere Laravel-App läuft per Git-Deploy auf Staging und Produktion, und der datenschutzrechtliche Papierkram existiert, bevor der erste Datensatz entsteht.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Mittwald-Projekt anlegen, PHP 8.3 aktivieren, MySQL-DB + eigener DB-User | 1 h |
+| P0 | SSH-Key hinterlegen, `mw` CLI lokal installieren, Verbindung testen | 1 h |
+| P0 | Domain verbinden, Let's Encrypt SSL, HTTPS-Redirect erzwingen | 1 h |
+| P0 | Git-Repo (privat), Laravel 11 lokal via Sail/Herd, `.env` **nie** im Repo | 2 h |
+| P0 | Deploy-Skript: `git pull` → `composer install --no-dev` → `migrate --force` → `optimize` | 3 h |
+| P0 | Easy Staging einrichten, separate DB + separate `.env` | 2 h |
+| P0 | AVV mit Mittwald abschließen (Art. 28 DSGVO) — über mStudio verfügbar | 0,5 h |
+| P0 | Verzeichnis von Verarbeitungstätigkeiten (VVT, Art. 30) als Dokument anlegen | 2 h |
+| P0 | TOM-Dokument (Art. 32): Verschlüsselung, Zugriffskontrolle, Backup, Löschkonzept | 2 h |
+| P1 | `CLAUDE.md` im Repo mit Projektregeln (siehe Prompt unten) | 1,5 h |
+| P1 | Fonts lokal einbinden — **kein** Google-Fonts-CDN | 1 h |
+| P2 | Pint + Larastan + Pest als Dev-Dependencies, GitHub Action für Tests | 3 h |
+
+**Warum lokale Fonts P1 sind:** Das LG München I hat am 20.01.2022 (3 O 17493/20) Schadensersatz zugesprochen, weil eine Website Google Fonts dynamisch nachlud und dabei die IP-Adresse des Besuchers in die USA übertrug. Danach folgte eine Abmahnwelle. Alles, was extern nachgeladen wird — Fonts, CDN-Skripte, Karten, eingebettete Videos — ist ein Datenschutzvorgang. Selbst hosten ist billiger als jede Diskussion darüber.
+
+**Definition of Done:** Push auf `main` landet automatisch auf Staging. VVT und TOM existieren als versionierte Dateien. Keine externen Requests im Netzwerk-Tab.
+
+### Claude-Code-Prompt (Sprint 0)
+
+```
+Wir starten ein neues Laravel-11-Projekt: eine Meinungsplattform mit
+threaded Kommentaren, gehostet bei Mittwald (Managed Hosting, PHP 8.3,
+MySQL, SSH + Git, kein Docker in Produktion).
+
+Erstelle mir zuerst eine CLAUDE.md im Projektroot, die folgende
+verbindlichen Projektregeln festhält:
+
+- Datenschutz by Design: keine externen Ressourcen (Fonts, CDNs,
+  Analytics, Maps) ohne explizite Freigabe. Alles selbst hosten.
+- Datenminimierung: Wir speichern nur, was funktional zwingend ist.
+  Jede neue Spalte mit personenbezogenem Bezug braucht in der
+  Migration einen Kommentar mit Zweck und Löschfrist.
+- IP-Adressen nur für Security-Zwecke, gehasht, max. 7 Tage Retention.
+- Jede Migration braucht eine funktionierende down()-Methode.
+- Tests mit Pest, Feature-Tests für alles was HTTP-Requests annimmt.
+- Code-Style: Laravel Pint, Standard-Preset. Larastan Level 6.
+- Keine Business-Logik in Controllern — Actions oder Service-Klassen.
+- Antworte immer auf Deutsch, Code und Kommentare auf Englisch.
+
+Danach: erstelle ein Deploy-Shellskript deploy.sh für Mittwald, das
+über SSH ausgeführt wird und folgende Schritte macht: Wartungsmodus an,
+git pull, composer install --no-dev --optimize-autoloader,
+php artisan migrate --force, config/route/view cache neu bauen,
+Wartungsmodus aus. Mit sauberem Fehlerabbruch (set -euo pipefail) und
+Rollback-Hinweis im Kommentarkopf.
+
+Stelle mir Fragen, wenn dir Angaben zur Verzeichnisstruktur bei
+Mittwald fehlen — rate nicht.
+```
+
+---
+
+## Sprint 1 — Accounts: Auth mit Betroffenenrechten von Anfang an
+
+**Sprintziel:** Nutzer können sich pseudonym registrieren, einloggen, ihre Daten exportieren und ihr Konto löschen.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Laravel Breeze (Livewire-Stack), Registrierung mit Pseudonym + E-Mail | 3 h |
+| P0 | Double-Opt-in für E-Mail-Verifizierung | 2 h |
+| P0 | Consent-Log: Zeitpunkt + Versionsnummer der akzeptierten AGB/DSE speichern | 2 h |
+| P0 | **Auskunft (Art. 15) + Datenexport (Art. 20)** als JSON-Download im Profil | 4 h |
+| P0 | **Kontolöschung (Art. 17)** mit definiertem Verhalten für Inhalte | 4 h |
+| P0 | Passwort-Hashing auf Argon2id, Rate-Limiting auf Login/Registrierung | 2 h |
+| P1 | E-Mail-Versand über Mittwald-SMTP statt externem Dienst | 2 h |
+| P2 | Optionale 2FA (TOTP) | 3 h |
+
+**Die eine Entscheidung, die du jetzt treffen musst:** Was passiert bei Kontolöschung mit den Kommentaren? Wenn du sie mitlöschst, zerfallen Diskussionsthreads. Der gangbare Weg ist Anonymisierung — Autorenbezug wird entfernt, der Beitragstext bleibt als `[gelöscht]`-Autor stehen. Das ist zulässig, wenn du es auf ein berechtigtes Interesse an der Integrität öffentlicher Diskussionen stützt (Art. 6 Abs. 1 lit. f) **und** es in der Datenschutzerklärung sowie bei der Löschung transparent machst. Wichtig: echte Anonymisierung, nicht nur `user_id = null` bei erhaltenem Klarnamen-Feld.
+
+Betroffenenrechte nachträglich einzubauen ist teurer als sie mitzubauen. Deshalb stehen sie in Sprint 1 und nicht in Sprint 6.
+
+**Definition of Done:** Ein Testnutzer kann sich registrieren, exportieren und löschen. Feature-Tests decken alle drei Wege ab. Löschung ist im VVT dokumentiert.
+
+### Claude-Code-Prompt (Sprint 1)
+
+```
+Sprint 1: Auth-System mit eingebauten Betroffenenrechten.
+
+Lies zuerst CLAUDE.md.
+
+Aufgaben:
+1. Laravel Breeze mit Livewire-Stack installieren und auf Deutsch
+   lokalisieren.
+2. Registrierung anpassen: Feld "Pseudonym" (uniq, 3-30 Zeichen,
+   Slug-fähig) statt Klarname. Kein Vor-/Nachname, keine Adresse,
+   kein Geburtsdatum. Nur Pseudonym, E-Mail, Passwort.
+3. Migration für eine Tabelle consents: user_id, document_type
+   (terms|privacy), document_version, accepted_at, ip_hash.
+   IP als SHA-256 mit App-Pepper, nicht im Klartext.
+4. Argon2id als Hashing-Treiber konfigurieren.
+5. Eine Action ExportUserData, die alle personenbezogenen Daten eines
+   Nutzers als strukturiertes JSON zurückgibt (Art. 20 DSGVO),
+   erreichbar über eine authentifizierte Route im Profilbereich.
+6. Eine Action DeleteUserAccount, die: Nutzerdatensatz löscht,
+   Sessions invalidiert, Kommentare/Beiträge NICHT löscht sondern
+   anonymisiert (author_id auf null + author_label "[gelöscht]"),
+   und den Vorgang in einer deletion_log-Tabelle protokolliert
+   (nur Zeitstempel und anonyme Vorgangs-ID, kein Personenbezug).
+   Vor dem Löschen: Passwortbestätigung und Hinweistext, dass
+   Beiträge anonymisiert erhalten bleiben.
+7. Rate-Limiting: Login 5 Versuche/Minute pro IP, Registrierung
+   3/Stunde pro IP.
+8. Pest-Feature-Tests für Registrierung, Verifizierung, Export,
+   Löschung inkl. Anonymisierungsverhalten.
+
+Arbeite die Punkte einzeln ab und zeige mir nach jedem Punkt die
+Diffs, bevor du weitermachst.
+```
+
+---
+
+## Sprint 2 — Kerninhalt: Beiträge und verschachtelte Kommentare
+
+**Sprintziel:** Nutzer können einen Meinungsbeitrag veröffentlichen und darauf verschachtelt antworten.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Migration `posts`: title, body, author_id, published_at, soft deletes | 2 h |
+| P0 | Migration `comments`: post_id, parent_id, **path** (Materialized Path), depth | 3 h |
+| P0 | Beitrag erstellen/bearbeiten/löschen mit Policies | 4 h |
+| P0 | Kommentar-Thread-Rendering, Antworten bis Tiefe 8, danach „weiter"-Link | 5 h |
+| P0 | Input-Sanitizing: Markdown-Subset, HTML-Purifier, keine Bilder-Uploads im MVP | 3 h |
+| P1 | Rate-Limiting pro Nutzer: X Beiträge/Tag, Y Kommentare/Stunde | 2 h |
+| P2 | Bearbeitungs-Historie (Transparenz „bearbeitet am") | 2 h |
+
+**Zur Datenstruktur:** `parent_id` allein zwingt dich zu rekursiven Queries, die ab Tiefe 5 spürbar langsam werden. Mit einer zusätzlichen `path`-Spalte (`0001.0007.0023`) holst du einen kompletten Thread mit einem einzigen `WHERE path LIKE '0001%' ORDER BY path` — sortiert und in der richtigen Reihenfolge. Der Preis ist Schreibaufwand beim Anlegen. Bei einer Kommentarplattform ist Lesen 50× häufiger als Schreiben, der Tausch lohnt sich.
+
+**Kein Bild-Upload im MVP:** Sobald Nutzer Dateien hochladen können, brauchst du Virenscanning, Missbrauchserkennung und ein Verfahren für rechtswidrige Bildinhalte. Das ist ein eigener Sprint, kein Nebenfeature.
+
+**Definition of Done:** 100 Kommentare in einem Thread rendern unter 300 ms. XSS-Testfälle schlagen fehl. Policies verhindern Fremdbearbeitung.
+
+### Claude-Code-Prompt (Sprint 2)
+
+```
+Sprint 2: Beiträge und verschachtelte Kommentare.
+
+Lies CLAUDE.md.
+
+1. Migrations + Eloquent-Models für:
+   - posts: id, author_id (nullable, für Anonymisierung),
+     author_label, title, body, published_at, timestamps, softDeletes
+   - comments: id, post_id, parent_id (nullable), author_id (nullable),
+     author_label, body, path (string 255, indexed), depth (tinyint),
+     timestamps, softDeletes
+   Jede Spalte mit personenbezogenem Bezug bekommt einen
+   Migrations-Kommentar mit Zweck und Löschfrist (siehe CLAUDE.md).
+
+2. Implementiere Materialized Path für comments: beim Anlegen wird
+   path aus dem parent-path + zero-padded Sequenz gebildet.
+   Eine Methode Post::threadedComments() lädt den gesamten Thread mit
+   EINER Query (WHERE path LIKE, ORDER BY path) und baut den Baum in
+   PHP zusammen. Kein N+1, keine rekursiven Queries.
+
+3. Livewire-Komponenten: PostShow (Beitrag + Thread), CommentForm
+   (Antworten, inline unter dem Zielkommentar), PostForm.
+   Rendering-Tiefe max 8, tiefere Ebenen als "Weitere Antworten
+   anzeigen"-Link auf eine eigene Ansicht.
+
+4. Sanitizing: erlaubtes Markdown-Subset = Absätze, fett, kursiv,
+   Links, Blockquote, Listen, Code. Keine Bilder, keine iframes,
+   kein rohes HTML. Nutze league/commonmark mit restriktiver
+   Konfiguration plus HTMLPurifier als zweite Stufe. Links bekommen
+   rel="nofollow ugc noopener" und target="_blank".
+
+5. Policies für Post und Comment: nur Autor darf bearbeiten/löschen,
+   Bearbeiten nur innerhalb 15 Minuten nach Erstellung.
+
+6. Rate-Limiting: 10 Beiträge/Tag, 60 Kommentare/Stunde pro Nutzer.
+
+7. Pest-Tests: Thread-Aufbau bei 3 Ebenen, Query-Count-Assertion
+   (max 3 Queries für einen 100-Kommentar-Thread), XSS-Payloads
+   (script-Tag, onerror, javascript:-URL, data:-URL) werden
+   neutralisiert.
+
+Punkt für Punkt, Diffs zeigen.
+```
+
+---
+
+## Sprint 3 — Bewertung und Sortierung
+
+**Sprintziel:** Beiträge und Kommentare sind bewertbar, das Frontend hat eine nachvollziehbare Sortierung.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Migration `votes` polymorph (votable_type, votable_id, user_id, value) | 2 h |
+| P0 | Voting-UI mit optimistischem Update, ein Vote pro Nutzer pro Objekt | 4 h |
+| P0 | Score-Denormalisierung auf posts/comments (Counter-Spalten) | 3 h |
+| P0 | Feed-Sortierung: Neu, Top (Zeitraum), Aktiv — **deterministisch, kein Profiling** | 4 h |
+| P1 | Kommentarsortierung innerhalb eines Threads (Top/Neu/Alt) | 3 h |
+| P2 | Pagination bzw. Cursor-Pagination im Feed | 2 h |
+
+**Bewusste Entscheidung gegen den personalisierten Algorithmus:** Ein Feed, der auf Basis von individuellem Verhalten sortiert, ist eine automatisierte Profilbildung. Das zieht Informationspflichten nach Art. 13 Abs. 2 lit. f DSGVO, DSA-Transparenzpflichten zum Empfehlungssystem (Art. 27) und ein deutlich komplexeres VVT nach sich. Eine rein zeit- und score-basierte Sortierung, die für alle Nutzer identisch ist, kostet dich beim MVP praktisch keine Nutzerqualität und spart dir eine ganze Compliance-Ebene.
+
+**Definition of Done:** Doppelvotes sind auf DB-Ebene unmöglich (Unique-Index). Feed-Sortierung ist für alle Nutzer identisch und nachvollziehbar dokumentiert.
+
+### Claude-Code-Prompt (Sprint 3)
+
+```
+Sprint 3: Voting und Sortierung.
+
+Lies CLAUDE.md.
+
+1. Migration votes: user_id, votable_type, votable_id, value
+   (tinyint, nur -1 oder 1), timestamps. Unique-Index über
+   (user_id, votable_type, votable_id) — Doppelvotes müssen auf
+   DB-Ebene unmöglich sein.
+
+2. Counter-Spalten score und vote_count auf posts und comments.
+   Aktualisierung über ein Model-Observer oder eine Action, in einer
+   DB-Transaktion. Kein Live-COUNT() beim Rendern.
+
+3. Livewire-Voting-Komponente: Klick togglet/wechselt den Vote,
+   optimistisches UI-Update, Rollback bei Fehler. Nur für
+   authentifizierte Nutzer, für Gäste ein Login-Hinweis.
+
+4. Feed-Sortierungen als benannte Query-Scopes:
+   - newest: published_at desc
+   - top: score desc, gefiltert auf Zeitraum (24h/7d/30d/all)
+   - active: letzte Kommentaraktivität desc
+   WICHTIG: keine nutzerindividuelle Personalisierung, kein
+   Verhaltens-Tracking, keine Profilbildung. Alle Nutzer sehen bei
+   gleicher Sortierung das gleiche Ergebnis. Das ist eine bewusste
+   Datenschutzentscheidung — bitte nicht "verbessern".
+
+5. Cursor-Pagination für den Feed (keine OFFSET-Pagination).
+
+6. Pest-Tests: Doppelvote wird abgelehnt, Vote-Wechsel korrigiert
+   den Score richtig, Sortierungen liefern erwartete Reihenfolge,
+   Gast kann nicht voten.
+
+Punkt für Punkt, Diffs zeigen.
+```
+
+---
+
+## Sprint 4 — Moderation und DSA-Meldeverfahren
+
+**Sprintziel:** Rechtswidrige Inhalte können gemeldet, geprüft und mit begründeter Entscheidung entfernt werden — protokolliert und nachweisbar.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Meldeformular nach Art. 16 DSA (Begründung, Fundstelle, Kontaktdaten optional) | 4 h |
+| P0 | Bestätigung des Eingangs an den Melder (falls E-Mail angegeben) | 2 h |
+| P0 | Moderations-Backend: Meldungen-Queue, Inhalt sichten, Entscheidung treffen | 6 h |
+| P0 | **Begründete Entscheidung (Art. 17 DSA)** an Melder und Betroffenen | 4 h |
+| P0 | Audit-Log für alle Moderationsentscheidungen, unveränderlich | 3 h |
+| P1 | Nutzersperren (temporär/permanent) mit Begründung | 3 h |
+| P2 | Interne Notizen und Kategorisierung von Meldungen | 2 h |
+
+**Was hier oft falsch verstanden wird:** Das Meldeverfahren nach Art. 16 DSA (Notice and Action) gilt für **alle** Hostingdiensteanbieter, also auch für deine Ein-Personen-Plattform. Die aufwendigeren Pflichten aus Kapitel III Abschnitt 3 — internes Beschwerdemanagementsystem, außergerichtliche Streitbeilegung, Trusted Flagger, Transparenzberichte — sind nach Art. 19 DSA für Kleinst- und Kleinunternehmen ausgenommen. Du musst also melden und begründet entscheiden können, brauchst aber kein zweistufiges Beschwerdeverfahren, solange du unter der Schwelle bleibst.
+
+**Und die wichtigste Konstruktionsregel:** Das Haftungsprivileg für Hostingdienste (Art. 6 DSA) greift nur, solange du keine tatsächliche Kenntnis von rechtswidrigen Inhalten hast und nach Kenntniserlangung zügig handelst. Wenn du Inhalte redaktionell auswählst, kuratierst oder dir zu eigen machst, verlierst du es. Ein neutraler, chronologischer oder score-basierter Feed ist also nicht nur datenschutzfreundlicher, sondern auch haftungsrechtlich der sicherere Weg.
+
+**Definition of Done:** Eine Meldung durchläuft den vollständigen Weg von Eingang bis begründeter Entscheidung. Das Audit-Log ist per Test gegen Manipulation abgesichert.
+
+### Claude-Code-Prompt (Sprint 4)
+
+```
+Sprint 4: Meldeverfahren und Moderation nach DSA Art. 16/17.
+
+Lies CLAUDE.md.
+
+Kontext: Wir sind Hostingdiensteanbieter im Sinne des Digital
+Services Act. Art. 16 DSA verlangt ein leicht zugängliches
+Meldeverfahren für rechtswidrige Inhalte, Art. 17 eine begründete
+Entscheidung an die Betroffenen. Als Kleinunternehmen sind wir von
+den Pflichten aus Kapitel III Abschnitt 3 ausgenommen — wir bauen
+also KEIN internes Beschwerdemanagementsystem, aber ein
+vollständiges Notice-and-Action-Verfahren.
+
+1. Migration reports: reportable_type, reportable_id, reporter_id
+   (nullable, Meldung auch ohne Konto möglich), reporter_email
+   (nullable, verschlüsselt), category (enum: illegal_content,
+   hate_speech, harassment, copyright, personal_data, other),
+   reason (text, Pflichtfeld), status (enum: open, in_review,
+   upheld, rejected), decision_reason (text, nullable),
+   decided_at, decided_by, timestamps.
+
+2. Öffentliches Meldeformular, erreichbar von jedem Beitrag und
+   Kommentar. Pflichtangaben: Kategorie und Begründung. Optional:
+   E-Mail für Rückmeldung. Rate-Limiting gegen Missbrauch.
+   Hinweistext, dass die Meldung geprüft wird und bei Angabe einer
+   E-Mail eine begründete Entscheidung erfolgt.
+
+3. Bestätigungs-Mail an den Melder bei Eingang (nur wenn E-Mail
+   angegeben), mit Vorgangsnummer.
+
+4. Moderations-Backend hinter einer Gate/Policy "moderate":
+   Queue offener Meldungen, gemeldeten Inhalt im Kontext anzeigen,
+   Entscheidung "Inhalt entfernen" oder "Meldung abweisen" mit
+   Pflicht-Begründungsfeld.
+
+5. Bei Entscheidung: begründete Mitteilung an Melder UND an den
+   Autor des Inhalts, mit Angabe der Rechtsgrundlage der
+   Entscheidung und Hinweis auf Rechtsbehelfsmöglichkeiten.
+   Als Mailable-Klassen, Texte auf Deutsch.
+
+6. Migration moderation_audit_log: append-only. Kein update, kein
+   delete auf Model-Ebene (Model wirft Exception bei update/delete).
+   Felder: action, subject_type, subject_id, actor_id, payload
+   (json), created_at.
+
+7. Pest-Tests: Meldung durch Gast möglich, Pflichtfelder werden
+   erzwungen, Entscheidung ohne Begründung wird abgelehnt,
+   Audit-Log-Eintrag lässt sich nicht ändern oder löschen,
+   Nicht-Moderator kommt nicht ins Backend.
+
+Punkt für Punkt, Diffs zeigen.
+```
+
+---
+
+## Sprint 5 — Rechtstexte, Consent-Strategie, Transparenz
+
+**Sprintziel:** Alle Pflichtinformationen sind da, korrekt verlinkt und versioniert — und die Seite braucht keinen Cookie-Banner.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Impressum nach § 5 DDG (leicht erkennbar, unmittelbar erreichbar) | 2 h |
+| P0 | Datenschutzerklärung (Art. 13), abgestimmt mit VVT — nicht Copy-Paste | 4 h |
+| P0 | Nutzungsbedingungen inkl. Angaben nach Art. 14 DSA (Moderationsgrundsätze) | 3 h |
+| P0 | Community-Richtlinien in verständlicher Sprache | 2 h |
+| P0 | Versionierung der Rechtstexte + Re-Consent bei Änderung | 3 h |
+| P0 | Cookie-Audit: nachweisen, dass nur technisch notwendige Cookies gesetzt werden | 2 h |
+| P1 | Altersgrenze 16 Jahre bei Registrierung abfragen und begründen | 2 h |
+| P1 | Kontaktstelle für Meldungen und Behördenanfragen benennen (Art. 11/12 DSA) | 1 h |
+
+**Zum Cookie-Banner:** § 25 Abs. 2 TDDDG nimmt Speicherungen von der Einwilligungspflicht aus, die unbedingt erforderlich sind, damit der Dienst funktioniert. Session-Cookie, CSRF-Token und ein Cookie für die gewählte Sortierung fallen darunter. Wenn du kein Tracking, kein Google Analytics und keine externen Einbettungen hast, brauchst du **keinen** Consent-Banner. Das ist einer der wenigen Fälle, in denen Datenschutzkonformität die Nutzererfahrung verbessert statt verschlechtert. Der Preis: du verzichtst auf handelsübliches Web-Analytics. Falls du Zahlen brauchst, ist serverseitiges, IP-loses Zählen oder ein selbst gehostetes Matomo mit anonymisierter Erfassung der Weg.
+
+**Zur Altersgrenze:** Art. 8 DSGVO setzt die Grenze für einwilligungsbasierte Verarbeitung bei 16 Jahren und erlaubt den Mitgliedstaaten eine Absenkung bis 13. Deutschland hat nicht abgesenkt, es bleiben also 16. Eine Selbstauskunft beim Registrieren ist der übliche pragmatische Umgang damit.
+
+**Definition of Done:** Impressum ist von jeder Seite mit einem Klick erreichbar. Netzwerk-Tab zeigt null Third-Party-Requests. Rechtstexte liegen versioniert im Repo.
+
+### Claude-Code-Prompt (Sprint 5)
+
+```
+Sprint 5: Rechtstexte, Versionierung, Cookie-Audit.
+
+Lies CLAUDE.md.
+
+1. Statische Seiten mit eigenem Controller und Views:
+   /impressum, /datenschutz, /nutzungsbedingungen, /richtlinien.
+   Inhalte als Markdown-Dateien in resources/legal/ mit
+   Frontmatter (version, effective_date), damit ich die Texte ohne
+   Deployment-Änderung pflegen kann. Rendering über commonmark.
+   ACHTUNG: Schreibe KEINE Rechtstexte selbst. Lege die Dateien mit
+   klar markierten Platzhaltern und einer Gliederung an, die ich
+   und mein Anwalt füllen. Die Gliederung der Datenschutzerklärung
+   soll sich an Art. 13 DSGVO orientieren und alle
+   Pflichtinformationen als Abschnitte vorsehen.
+
+2. Footer-Partial mit Links zu allen vier Seiten, von jeder Seite
+   erreichbar.
+
+3. Versionierungslogik: aktuelle Version der Rechtstexte wird aus
+   dem Frontmatter gelesen. Wenn ein eingeloggter Nutzer eine
+   ältere Version akzeptiert hat, wird ihm beim nächsten Login ein
+   Re-Consent-Dialog gezeigt (mit Diff-Hinweis "was hat sich
+   geändert", Text von mir gepflegt). Neuer consents-Eintrag.
+
+4. Registrierung: Checkbox-Bestätigung "Ich bin mindestens 16 Jahre
+   alt" als Pflichtfeld, mit Begründungslink auf die
+   Datenschutzerklärung. Speichern im consents-Log.
+
+5. Cookie-Audit: schreibe mir ein Artisan-Command
+   legal:cookie-audit, das die Session-Konfiguration und alle im
+   Code gesetzten Cookies auflistet und pro Cookie ausgibt: Name,
+   Zweck, Lebensdauer, Einordnung als technisch notwendig ja/nein.
+   Ziel ist ein Nachweis, dass wir nach § 25 Abs. 2 TDDDG ohne
+   Einwilligungsbanner auskommen. Das Ergebnis als Markdown-Datei
+   nach docs/cookie-audit.md schreiben.
+
+6. Ein Test, der fehlschlägt, sobald irgendwo im Blade- oder
+   CSS-Code eine externe Domain referenziert wird (fonts.googleapis,
+   cdn., unpkg, jsdelivr, google-analytics etc.).
+
+Punkt für Punkt, Diffs zeigen.
+```
+
+---
+
+## Sprint 6 — Härtung, Betriebsbereitschaft, Launch
+
+**Sprintziel:** Die Plattform ist gegen die naheliegenden Angriffe abgesichert, überwacht, wiederherstellbar — und geht live.
+
+| Prio | Item | Schätzung |
+|------|------|-----------|
+| P0 | Security-Header: CSP, HSTS, X-Frame-Options, Referrer-Policy | 3 h |
+| P0 | Backup-Wiederherstellung **testen** (nicht nur konfigurieren) | 3 h |
+| P0 | Log-Retention-Policy umsetzen, IP-Hashing prüfen, alte Logs rotieren | 2 h |
+| P0 | Incident-Response-Plan: wer, was, wann — 72h-Frist nach Art. 33 | 2 h |
+| P0 | `composer audit` + `npm audit` clean, Dependency-Update-Routine | 2 h |
+| P0 | Schwellwertanalyse DSFA (Art. 35): dokumentieren, ob eine nötig ist | 2 h |
+| P1 | Error-Monitoring, EU-gehostet oder selbst gehostet (Sentry self-hosted) | 3 h |
+| P1 | Lasttest: 500 gleichzeitige Leser auf einem Thread | 2 h |
+| P2 | Uptime-Monitoring und Alerting | 1 h |
+
+**Zur DSFA:** Eine Datenschutz-Folgenabschätzung ist nach Art. 35 nicht automatisch nötig, weil du Nutzerdaten verarbeitest. Sie wird nötig bei hohem Risiko, insbesondere bei systematischer umfangreicher Bewertung, bei Verarbeitung besonderer Kategorien in großem Umfang oder systematischer Überwachung öffentlicher Bereiche. Eine pseudonyme Meinungsplattform ohne Profiling fällt in der Regel nicht darunter — aber du musst die Prüfung durchführen und das Ergebnis dokumentieren. Die Prüfung selbst ist der Nachweis, nicht ihr Ergebnis.
+
+**Zur 72-Stunden-Frist:** Art. 33 verlangt die Meldung einer Datenschutzverletzung an die Aufsichtsbehörde binnen 72 Stunden ab Kenntnis. Diese Frist gewinnst du nicht im Ernstfall, sondern jetzt: mit einer vorbereiteten Checkliste, den Kontaktdaten deiner Landesdatenschutzbehörde und dem Wissen, welche Logs du überhaupt auswerten kannst.
+
+**Definition of Done:** Ein Restore aus dem Backup wurde einmal vollständig durchgeführt. CSP läuft ohne `unsafe-inline`. Alle P0-Punkte aus Sprint 0–5 abgeschlossen.
+
+### Claude-Code-Prompt (Sprint 6)
+
+```
+Sprint 6: Security-Härtung und Betriebsbereitschaft.
+
+Lies CLAUDE.md.
+
+1. Security-Header-Middleware:
+   - Content-Security-Policy, so streng wie möglich. Wenn Livewire
+     oder Alpine unsafe-eval/unsafe-inline brauchen, sag es mir
+     explizit und schlage Nonce-basierte Lösungen vor, statt die
+     Policy einfach aufzuweichen.
+   - Strict-Transport-Security mit einem Jahr max-age
+   - X-Content-Type-Options, X-Frame-Options DENY,
+     Referrer-Policy strict-origin-when-cross-origin,
+     Permissions-Policy restriktiv
+   Konfigurierbar über config/security.php, in Tests abgedeckt.
+
+2. Log-Retention: ein Artisan-Command logs:prune, das Security-Logs
+   älter als 7 Tage und Applikationslogs älter als 30 Tage löscht.
+   Als Scheduled Task registrieren. Prüfe im gesamten Code, ob
+   irgendwo eine IP-Adresse im Klartext geloggt oder gespeichert
+   wird, und melde jeden Fund.
+
+3. Ein Artisan-Command security:selfcheck, das prüft:
+   APP_DEBUG=false, APP_ENV=production, HTTPS erzwungen,
+   Session secure+httpOnly+sameSite, Passwort-Hashing Argon2id,
+   keine Default-Credentials, composer audit ohne Findings.
+   Ausgabe als Checkliste mit Exit-Code 1 bei Fehlern.
+
+4. Ein Markdown-Dokument docs/incident-response.md mit einer
+   praktischen Checkliste für den Fall einer Datenschutzverletzung:
+   Sofortmaßnahmen, Beweissicherung, Bewertungsfragen zur
+   Meldepflicht nach Art. 33/34 DSGVO, 72-Stunden-Zeitachse,
+   Platzhalter für die Kontaktdaten der Aufsichtsbehörde, Vorlage
+   für die Betroffenenbenachrichtigung. Keine Rechtsberatung,
+   sondern eine operative Checkliste mit klar markierten Stellen,
+   an denen ich juristisch prüfen lassen muss.
+
+5. Ein Markdown-Dokument docs/dsfa-schwellwertanalyse.md, das die
+   Prüfkriterien aus Art. 35 Abs. 3 DSGVO und der Liste der
+   Aufsichtsbehörden als Fragenkatalog abbildet, damit ich die
+   Prüfung dokumentiert durchführen und das Ergebnis festhalten
+   kann. Vorausfüllen mit dem, was du über dieses Projekt weißt,
+   offene Punkte markieren.
+
+6. Deploy-Checkliste docs/go-live.md: alle Schritte vom letzten
+   Staging-Test bis zum Produktions-Deploy, inklusive
+   Backup-Restore-Test, DNS-Umstellung und Rollback-Weg.
+
+Punkt für Punkt, Diffs zeigen.
+```
+
+---
+
+## Risiken
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+|--------|-----------|---------------|
+| Rechtstexte werden zum Blocker | Launch verschiebt sich um Wochen | Anwalt schon in Sprint 1 beauftragen, nicht in Sprint 5 |
+| Moderationsaufwand unterschätzt | Meldungen bleiben liegen, Haftungsprivileg wackelt | Vor Launch klären, wer moderiert und in welcher Zeit |
+| Solo-Entwicklung, kein Review | Sicherheitslücken bleiben unentdeckt | Larastan Level 6, `composer audit` in CI, externer Security-Check vor Launch |
+| Feature Creep (Bilder, DMs, Gruppen) | MVP verschiebt sich unbegrenzt | Alles Genannte ist explizit Post-MVP |
+| Missbrauch direkt nach Launch | Reputationsschaden, rechtliche Exposition | Registrierung anfangs mit Einladungscodes oder Freischaltung |
+
+## Bewusst nicht im MVP
+
+Bild- und Dateiuploads · Direktnachrichten · personalisierter Feed · Volltextsuche · Benachrichtigungen per E-Mail · Mobile App · Login über Drittanbieter · öffentliche API · KI-Faktencheck der Kommentare
+
+Der KI-Faktencheck, über den du am Anfang gesprochen hast, gehört bewusst nach dem MVP. Automatisiert generierte Gegendarstellungen auf einer Meinungsplattform werfen eigene Fragen auf — Kennzeichnungspflicht, Haftung für die generierte Aussage, und die Frage, ob du damit die Neutralität als Hostingdienst aufgibst. Das ist ein eigenes Projekt mit eigenem Rechtsrahmen, kein Feature in Sprint 4.

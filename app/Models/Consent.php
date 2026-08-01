@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Ein Nachweis, dass ein Konto eine bestimmte Fassung eines Dokuments
+ * akzeptiert hat. Eintraege werden nie geaendert - eine neue Zustimmung
+ * ist eine neue Zeile, damit die Historie lueckenlos bleibt.
+ */
+class Consent extends Model
+{
+    public const TYPE_TERMS = 'terms';
+
+    public const TYPE_PRIVACY = 'privacy';
+
+    public const TYPE_AGE = 'age';
+
+    protected $fillable = [
+        'user_id',
+        'document_type',
+        'document_version',
+        'accepted_at',
+        'ip_hash',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'accepted_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Der IP-Hash gehoert nicht in den Datenexport und nicht in Logs - er
+     * ist reines Nachweismaterial fuer den Streitfall.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['ip_hash'];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

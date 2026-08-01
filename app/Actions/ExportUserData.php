@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions;
+
+use App\Models\Post;
+use App\Models\User;
+
+/**
+ * Auskunft nach Art. 15 und Datenuebertragbarkeit nach Art. 20 DSGVO in
+ * einem Aufruf.
+ *
+ * Art. 20 verlangt ein "strukturiertes, gaengiges und maschinenlesbares
+ * Format" - JSON erfuellt das. Art. 15 verlangt daneben Angaben zu Zwecken,
+ * Empfaengern und Speicherdauer; die stehen deshalb als Klartext mit im
+ * Export und nicht nur in der Datenschutzerklaerung. Wer seine Daten
+ * herunterlaedt, soll nicht zusaetzlich ein Rechtsdokument lesen muessen,
+ * um zu verstehen, was er da vor sich hat.
+ *
+ * Was hier NICHT drin steht: der IP-Hash aus dem Consent-Log. Er ist
+ * Nachweismaterial gegen die betroffene Person selbst und laesst sich ihr
+ * ohne den Pepper ohnehin nicht zuordnen - ihn auszuliefern wuerde die
+ * Auskunft nicht vollstaendiger, sondern nur den Pepper angreifbarer machen.
+ */
+class ExportUserData
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function __invoke(User $user): array
+    {
+        return [
+            'hinweis' => $this->explanation(),
+            'erstellt_am' => now()->toAtomString(),
+
+            'konto' => [
+                'pseudonym' => $user->pseudonym,
+                'email' => $user->email,
+                'email_bestaetigt_am' => $user->email_verified_at?->toAtomString(),
+                'registriert_am' => $user->created_at?->toAtomString(),
+            ],
+
+            'einwilligungen' => $user->consents()
+                ->orderBy('accepted_at')
+                ->get()
+                ->map(fn ($consent): array => [
+                    'dokument' => $consent->document_type,
+                    'fassung' => $consent->document_version,
+                    'akzeptiert_am' => $consent->accepted_at?->toAtomString(),
+                ])->all(),
+
+            'beitraege' => $user->posts()
+                ->with('topic:id,name')
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn ($post): array => [
+                    'titel' => $post->title,
+                    'text' => $post->body,
+                    'thema' => $post->topic?->name,
+                    'status' => $post->isDraft() ? 'entwurf' : 'veroeffentlicht',
+                    'veroeffentlicht_am' => $post->published_at?->toAtomString(),
+                    'erstellt_am' => $post->created_at?->toAtomString(),
+                    'zustimmung' => $post->agree_count,
+                    'widerspruch' => $post->dissent_count,
+                ])->all(),
+
+            'kommentare' => $user->comments()
+                ->with('post:id,title')
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn ($comment): array => [
+                    'text' => $comment->body,
+                    'zu_beitrag' => $comment->post?->title,
+                    'position' => $comment->position,
+                    'erstellt_am' => $comment->created_at?->toAtomString(),
+                    'zustimmung' => $comment->agree_count,
+                    'widerspruch' => $comment->dissent_count,
+                ])->all(),
+
+            'stimmen' => $user->votes()
+                ->with('votable')
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn ($vote): array => [
+                    'richtung' => $vote->value === 'agree' ? 'zustimmung' : 'widerspruch',
+                    'auf' => $vote->votable_type === Post::class ? 'beitrag' : 'kommentar',
+                    'titel' => $vote->votable?->title ?? $vote->votable?->post?->title,
+                    'abgegeben_am' => $vote->created_at?->toAtomString(),
+                ])->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, string|list<string>>
+     */
+    private function explanation(): array
+    {
+        return [
+            'was_ist_das' => 'Alle personenbezogenen Daten, die klatxt zu diesem Konto gespeichert hat. Auskunft nach Art. 15 DSGVO, Datenuebertragbarkeit nach Art. 20 DSGVO.',
+            'zwecke' => [
+                'Konto: Anmeldung und Zuordnung eigener Inhalte.',
+                'Einwilligungen: Nachweis nach Art. 7 Abs. 1 DSGVO, welche Fassung der Texte akzeptiert wurde.',
+                'Beitraege, Kommentare, Stimmen: Betrieb der Plattform.',
+            ],
+            'empfaenger' => 'Keine Weitergabe an Dritte. Gehostet bei der Mittwald CM Service GmbH & Co. KG als Auftragsverarbeiter nach Art. 28 DSGVO.',
+            'speicherdauer' => 'Bis zur Loeschung des Kontos. Danach bleiben Beitraege und Kommentare ohne Personenbezug bestehen, Stimmen werden geloescht.',
+            'nicht_enthalten' => 'Der gehashte IP-Wert aus dem Einwilligungsnachweis. Er ist ohne den geheimen Pepper keiner Person zuzuordnen und wird nach sieben Tagen geleert.',
+            'rechte' => 'Berichtigung (Art. 16), Loeschung (Art. 17), Einschraenkung (Art. 18), Widerspruch (Art. 21) und Beschwerde bei einer Aufsichtsbehoerde (Art. 77).',
+        ];
+    }
+}

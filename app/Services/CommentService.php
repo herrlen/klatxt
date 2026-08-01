@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Comment;
-use App\Models\Thread;
+use App\Models\Post;
 use App\Models\User;
 use App\Support\ThreadPath;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -16,56 +17,82 @@ class CommentService
     /**
      * Legt einen Kommentar an und vergibt seine Thread-Position.
      *
-     * Die Vergabe laeuft in einer Transaktion mit Sperre auf dem Thread:
-     * zwei gleichzeitige Antworten auf denselben Beitrag wuerden sonst
+     * Die Vergabe laeuft in einer Transaktion mit Sperre auf dem Beitrag:
+     * zwei gleichzeitige Antworten auf dieselbe Stelle wuerden sonst
      * dieselbe Nummer erhalten.
      */
-    public function create(Thread $thread, User $author, string $body, ?Comment $parent = null): Comment
-    {
-        if ($parent !== null && $parent->thread_id !== $thread->id) {
+    public function create(
+        Post $post,
+        User $author,
+        string $body,
+        ?Comment $parent = null,
+        ?string $stance = null,
+    ): Comment {
+        if ($parent !== null && $parent->post_id !== $post->id) {
             throw new InvalidArgumentException(
-                'Der uebergeordnete Kommentar gehoert zu einem anderen Thread.'
+                'Der uebergeordnete Kommentar gehoert zu einem anderen Beitrag.'
             );
         }
 
-        return DB::transaction(function () use ($thread, $author, $body, $parent): Comment {
-            // Serialisiert alle Positionsvergaben innerhalb dieses Threads.
-            $lockedThread = Thread::whereKey($thread->id)->lockForUpdate()->firstOrFail();
+        // Die Haltung wird nur uebernommen, wenn der Umschalter aktiv ist.
+        // So bleibt ein abgeschaltetes Feature auch ueber die API dicht.
+        if (! config('klatxt.features.stance_selector')) {
+            $stance = null;
+        }
+
+        return DB::transaction(function () use ($post, $author, $body, $parent, $stance): Comment {
+            // Serialisiert alle Positionsvergaben innerhalb dieses Beitrags.
+            $locked = Post::whereKey($post->id)->lockForUpdate()->firstOrFail();
 
             $siblings = Comment::query()
-                ->where('thread_id', $lockedThread->id)
+                ->where('post_id', $locked->id)
                 ->where('parent_id', $parent?->id)
                 ->count();
 
             $path = ThreadPath::append($parent?->path, $siblings + 1);
 
             $comment = Comment::create([
-                'thread_id' => $lockedThread->id,
+                'post_id' => $locked->id,
                 'parent_id' => $parent?->id,
                 'user_id' => $author->id,
                 'body' => $body,
                 'path' => $path,
                 'depth' => ThreadPath::depth($path),
+                'stance' => $stance,
             ]);
 
-            $lockedThread->increment('comment_count');
-            $lockedThread->forceFill(['last_activity_at' => now()])->save();
+            $locked->increment('comment_count');
+            $locked->forceFill(['last_activity_at' => now()])->save();
 
             return $comment;
         });
     }
 
     /**
-     * Alle Kommentare eines Threads in Baumreihenfolge. Der gepaddete Pfad
+     * Die Position, die eine Antwort bekommen wuerde - fuer die Vorschau
+     * im Formular ("Deine Antwort steht dann an 1.1.2.1").
+     */
+    public function nextPosition(Post $post, ?Comment $parent = null): string
+    {
+        $siblings = Comment::query()
+            ->where('post_id', $post->id)
+            ->where('parent_id', $parent?->id)
+            ->count();
+
+        return ThreadPath::toPosition(ThreadPath::append($parent?->path, $siblings + 1));
+    }
+
+    /**
+     * Alle Kommentare eines Beitrags in Baumreihenfolge. Der gepaddete Pfad
      * sorgt dafuer, dass 1.9 vor 1.10 steht.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, Comment>
+     * @return Collection<int, Comment>
      */
-    public function forThread(Thread $thread)
+    public function forPost(Post $post): Collection
     {
         return Comment::query()
-            ->where('thread_id', $thread->id)
-            ->with('user:id,name')
+            ->where('post_id', $post->id)
+            ->with('user:id,pseudonym')
             ->orderBy('path')
             ->get();
     }

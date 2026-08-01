@@ -19,8 +19,23 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Die Oberflaeche ist deutsch, also testen wir sie auch deutsch.
+             Ohne diese Zeile haengen die Meldungstexte an der lokalen .env
+             und die Suite faellt bei jemand anderem anders aus. -->
+        <env name="APP_LOCALE" value="de"/>
+        <env name="APP_FALLBACK_LOCALE" value="de"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
+        <!-- Argon2id mit Produktionsparametern kostet pro Hash rund 50 ms
+             Rechenzeit und 64 MB Speicher. Das ist beim Anmelden richtig
+             und in einer Testsuite, die hunderte Konten anlegt, absurd.
+             Der Treiber bleibt derselbe, nur die Kosten sinken. -->
+        <env name="ARGON_MEMORY" value="1024"/>
+        <env name="ARGON_THREADS" value="1"/>
+        <env name="ARGON_TIME" value="1"/>
+        <!-- Fester Pepper: die Tests pruefen, dass gehasht wird, nicht
+             womit. Ohne diesen Wert wuerde IpHash zu Recht abbrechen. -->
+        <env name="KLATXT_IP_PEPPER" value="test-pepper-nicht-fuer-produktion"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

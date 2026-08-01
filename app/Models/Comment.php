@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAuthor;
 use App\Support\ThreadPath;
+use Database\Factories\CommentFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,10 +16,17 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Comment extends Model
 {
-    /** @use HasFactory<\Database\Factories\CommentFactory> */
-    use HasFactory;
+    /** @use HasFactory<CommentFactory> */
+    use HasAuthor, HasFactory;
 
-    protected $fillable = ['thread_id', 'parent_id', 'user_id', 'body', 'path', 'depth'];
+    /** Haltung zur Entscheidung - nur aktiv, wenn der Umschalter an ist. */
+    public const STANCE_AGREE = 'agree';
+
+    public const STANCE_DISSENT = 'dissent';
+
+    public const STANCE_QUESTION = 'question';
+
+    protected $fillable = ['post_id', 'parent_id', 'user_id', 'body', 'path', 'depth', 'stance'];
 
     protected function casts(): array
     {
@@ -48,9 +57,9 @@ class Comment extends Model
         );
     }
 
-    public function thread(): BelongsTo
+    public function post(): BelongsTo
     {
-        return $this->belongsTo(Thread::class);
+        return $this->belongsTo(Post::class);
     }
 
     public function parent(): BelongsTo
@@ -63,13 +72,8 @@ class Comment extends Model
         return $this->hasMany(self::class, 'parent_id');
     }
 
-    public function user(): BelongsTo
+    public function votes(): MorphMany
     {
-        return $this->belongsTo(User::class);
-    }
-
-    public function ratings(): MorphMany
-    {
-        return $this->morphMany(Rating::class, 'rateable');
+        return $this->morphMany(Vote::class, 'votable');
     }
 }
