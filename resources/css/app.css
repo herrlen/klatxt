@@ -628,9 +628,14 @@ select {
     resize: vertical;
 }
 
+/* Platzhaltertext ist Text, auch wenn er nur ein Hinweis ist.
+
+   Hier stand --rule, und das war ein Fehler: 1,3:1 auf --surface. A4 sagt
+   ausdruecklich, dass --rule eine reine Linienfarbe ist und nie Textfarbe.
+   Gefunden hat es "php artisan klatxt:contrast" beim ersten Durchlauf. */
 .write__title::placeholder,
 .write__body::placeholder {
-    color: var(--rule);
+    color: var(--muted);
 }
 
 /* Zeichenzaehler. Unsichtbar, bis es eng wird - ein dauerhaft sichtbarer
