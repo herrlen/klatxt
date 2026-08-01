@@ -100,6 +100,15 @@ return [
         'group_people' => 'konten',
     ],
 
+    /*
+     * Darstellung. Die Beschriftung ändert sich nicht mit dem Zustand - den
+     * sagt aria-pressed. Ein Schalter, dessen Aufschrift mitwandert, sagt
+     * einer Sprachausgabe zwei Dinge gleichzeitig.
+     */
+    'theme' => [
+        'dark' => 'dunkel',
+    ],
+
     'stance' => [
         'agree' => 'zustimmung',
         'dissent' => 'widerspruch',

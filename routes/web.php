@@ -13,6 +13,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,14 @@ Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles
 Route::get('/suche', SearchController::class)
     ->middleware('throttle:suche')
     ->name('search');
+
+/*
+ * Helle oder dunkle Darstellung. Ein Formular, kein Skript: der Schalter
+ * funktioniert ohne JavaScript, und der Server kennt die Wahl, bevor die
+ * erste Zeile HTML das Haus verlaesst - deshalb blitzt nie die falsche
+ * Darstellung auf.
+ */
+Route::post('/darstellung', ThemeController::class)->name('theme');
 
 /*
  * Auffindbarkeit. Beide Dateien werden erzeugt, nicht gepflegt: eine statische

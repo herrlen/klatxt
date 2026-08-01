@@ -124,6 +124,19 @@ class CheckContrast extends Command
         $inhalt = File::get($pfad);
         $themes = [];
 
+        /*
+         * Zuerst der Systemfallback. Er steht in einem Media-Block und traegt
+         * denselben Wertesatz wie das gesetzte dunkle Theme - CSS kennt keinen
+         * Weg, einen Deklarationsblock unter zwei Bedingungen
+         * wiederzuverwenden. Er wird deshalb eigens geprueft und danach aus
+         * dem Text entfernt, damit die allgemeine Suche darunter ihn nicht ein
+         * zweites Mal und unter falschem Namen einsammelt.
+         */
+        if (preg_match('/@media[^{]*prefers-color-scheme:\s*dark[^{]*\{(?<inhalt>.*?)\n\}/s', $inhalt, $treffer) === 1) {
+            $themes['dunkel (system)'] = $this->tokensAus($treffer['inhalt']);
+            $inhalt = str_replace($treffer[0], '', $inhalt);
+        }
+
         preg_match_all(
             '/(?<selektor>:root|\[data-theme=["\']?(?<theme>[a-z-]+)["\']?\])\s*\{(?<body>[^}]*)\}/s',
             $inhalt,
@@ -134,15 +147,8 @@ class CheckContrast extends Command
         foreach ($bloecke as $block) {
             $name = ($block['theme'] ?? '') !== '' ? $block['theme'] : 'hell';
 
-            preg_match_all(
-                '/--(?<token>[a-z-]+)\s*:\s*(?<wert>#[0-9a-fA-F]{3,8})\s*;/',
-                $block['body'],
-                $werte,
-                PREG_SET_ORDER,
-            );
-
-            foreach ($werte as $wert) {
-                $themes[$name][$wert['token']] = $wert['wert'];
+            foreach ($this->tokensAus($block['body']) as $token => $wert) {
+                $themes[$name][$token] = $wert;
             }
         }
 
@@ -158,6 +164,29 @@ class CheckContrast extends Command
         }
 
         return $themes;
+    }
+
+    /**
+     * Die Farbtoken eines Deklarationsblocks.
+     *
+     * @return array<string, string>
+     */
+    private function tokensAus(string $body): array
+    {
+        preg_match_all(
+            '/--(?<token>[a-z-]+)\s*:\s*(?<wert>#[0-9a-fA-F]{3,8})\s*;/',
+            $body,
+            $werte,
+            PREG_SET_ORDER,
+        );
+
+        $tokens = [];
+
+        foreach ($werte as $wert) {
+            $tokens[$wert['token']] = $wert['wert'];
+        }
+
+        return $tokens;
     }
 
     /**

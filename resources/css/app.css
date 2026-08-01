@@ -270,6 +270,39 @@ select {
     color: var(--muted);
 }
 
+/* --------------------------------------------------------------------------
+   Umschalter der Darstellung
+
+   Ein Formularknopf, kein Symbol: ein Mond oder eine Sonne allein ist fuer
+   eine Sprachausgabe ein Bild ohne Bedeutung, und auf einem schmalen Viewport
+   raet man, welche Richtung gemeint ist.
+
+   Der gedrueckte Zustand kommt aus aria-pressed und nicht aus einer Klasse -
+   so gibt es nur eine Wahrheit darueber, was gerade gilt.
+   -------------------------------------------------------------------------- */
+
+.themeswitch {
+    display: inline-flex;
+}
+
+.themeswitch__button {
+    min-height: var(--touch);
+    min-width: var(--touch);
+    padding: 0 var(--space-sm);
+    font-family: var(--mono);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+}
+
+.themeswitch__button[aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--rule);
+}
+
 .search__submit {
     min-height: var(--touch);
     min-width: var(--touch);

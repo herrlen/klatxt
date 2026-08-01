@@ -12,22 +12,36 @@
 
 :root {
     /* ------------------------------------------------------------------
-       Farbe
+       Farbe - helle Darstellung
 
-       Keine Verlaeufe, keine Schatten, keine Transparenzen. Tiefe entsteht
-       ausschliesslich ueber den Flaechenkontrast zwischen --paper und
-       --surface.
+       Keine Verlaeufe, keine Schatten, keine Transparenzen.
+
+       Frueher trug der Flaechenkontrast zwischen --paper und --surface die
+       Tiefe: Beige unten, fast weiss auf den Karten. Beide sind jetzt weiss.
+       Damit faellt diese Ebene weg, und Struktur entsteht ausschliesslich
+       ueber --rule. Das ist eine bewusste Entscheidung und der Grund, warum
+       --rule hier merklich dunkler ist als vorher: eine Linie, die als
+       einziges Mittel eine Karte begrenzt, muss 3:1 erreichen.
+
+       Saemtliche Werte sind mit "php artisan klatxt:contrast" geprueft.
+       Wer einen aendert, laesst den Befehl laufen - fuer BEIDE
+       Darstellungen. Eine Farbaenderung ohne Neuberechnung ist ein
+       Merge-Blocker (A4).
        ------------------------------------------------------------------ */
 
-    --ink: #14171B;
+    color-scheme: light;
 
-    /* Gebrochenes Beige, wie leicht vergilbtes Schreibmaschinenpapier.
-       Warm genug, um nicht nach Bildschirm auszusehen, und zurueckhaltend
-       genug, dass --agree und --dissent darauf ihre Wirkung behalten. */
-    --paper: #EFE9D9;
-    --surface: #FCFCFA;
-    --rule: #CBCFC6;
-    --muted: #666D63;
+    --ink: #000000;
+    --paper: #FFFFFF;
+    --surface: #FFFFFF;
+
+    /* 3,36:1 auf Weiss. Reine Linienfarbe, nie Textfarbe. */
+    --rule: #8C8C8C;
+
+    /* 5,10:1 auf Weiss. Damit ist --muted erstmals auf jedem Grund
+       zulaessig - vorher scheiterte es an --paper mit 4,41:1. */
+    --muted: #6E6E6E;
+
     --agree: #2942C9;
     --dissent: #7A2B5E;
 
@@ -99,4 +113,66 @@
 
     /* Einzige Bewegung im System: der Einblendvorgang beim Ansichtswechsel. */
     --motion: 180ms;
+}
+
+/* ==========================================================================
+   Dunkle Darstellung
+
+   Schwarz statt Weiss, Schrift und Linien weiss. Nur die Farbtoken werden
+   ueberschrieben - Groessen, Gewichte, Laufweiten und Abstaende bleiben
+   unveraendert. Genau deshalb verschiebt der Wechsel kein Layout: es aendert
+   sich nichts, was Platz braucht (CLS, E1).
+
+   --agree und --dissent koennen nicht bleiben: #2942C9 erreicht auf Schwarz
+   kein AA, #7A2B5E ebenso wenig. Die aufgehellten Fassungen sind nicht
+   geschaetzt, sondern durchgerechnet - die Werte stehen im Kommentar und
+   werden von "php artisan klatxt:contrast" nachgeprueft.
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --ink: #FFFFFF;
+    --paper: #000000;
+    --surface: #000000;
+
+    /* Linien sind weiss. Als Flaeche taucht --rule nur im leeren Balken auf,
+       und der liegt bei halber Deckkraft - sonst waere er ein weisser Block. */
+    --rule: #FFFFFF;
+
+    /* 6,08:1 auf Schwarz. */
+    --muted: #8A8A8A;
+
+    /* 9,21:1 auf Schwarz. Aufgehelltes Ultramarin - dieselbe Familie,
+       andere Helligkeit. #2942C9 kaeme hier auf 2,3:1. */
+    --agree: #93A7FF;
+
+    /* 9,92:1 auf Schwarz. Aufgehellte Pflaume. */
+    --dissent: #E79BC8;
+}
+
+/*
+   Ohne getroffene Wahl entscheidet die Systemeinstellung.
+
+   Dieser Block wiederholt die Werte von oben - CSS kennt keinen Weg, einen
+   Deklarationsblock unter zwei Bedingungen wiederzuverwenden. Wer hier etwas
+   aendert, aendert es auch oben. Der Kontrastbefehl prueft beide Blocks
+   einzeln, faellt also auf, wenn einer einen untauglichen Wert bekommt.
+
+   :root:not([data-theme]) und nicht :not([data-theme="light"]): sobald der
+   Server eine Wahl kennt, schreibt er sie ins html-Element, und dann gilt
+   ausschliesslich der Block darueber.
+*/
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+
+        --ink: #FFFFFF;
+        --paper: #000000;
+        --surface: #000000;
+        --rule: #FFFFFF;
+        --muted: #8A8A8A;
+        --agree: #93A7FF;
+        --dissent: #E79BC8;
+    }
 }

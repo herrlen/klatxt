@@ -8,8 +8,19 @@
 ])
 
 @php
+    use App\Http\Controllers\ThemeController;
     use App\Support\Schema;
     use App\Support\Seo;
+
+    /*
+     * Die gewählte Darstellung kommt aus dem Cookie und steht damit im
+     * html-Element, bevor die erste Zeile das Haus verlässt. Kein
+     * Inline-Skript, keine Nonce, kein Aufblitzen der falschen Fassung.
+     *
+     * Ohne Wahl bleibt das Attribut weg - dann entscheidet
+     * prefers-color-scheme in tokens.css.
+     */
+    $darstellung = ThemeController::current(request());
 
     $seitentitel = Seo::title($title);
     $kanonisch = $canonical ?? Seo::canonical();
@@ -21,12 +32,14 @@
     $knoten = array_merge([Schema::organization(), Schema::website()], (array) $schema);
 @endphp
         <!DOCTYPE html>
-<html lang="de">
+<html lang="de" @if ($darstellung) data-theme="{{ $darstellung }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="color-scheme" content="light">
+    {{-- Beide Fassungen gibt es; welche gilt, steht in tokens.css am
+         :root beziehungsweise am data-theme. --}}
+    <meta name="color-scheme" content="light dark">
 
     {{-- Die Marke wird immer klein geschrieben. --}}
     <title>{{ $seitentitel }}</title>
@@ -105,6 +118,8 @@
             @else
                 <a href="{{ route('login') }}" class="plain">{{ __('klatxt.auth.login') }}</a>
             @endauth
+
+            <x-theme-switch/>
         </nav>
     </div>
 </header>
