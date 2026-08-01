@@ -210,6 +210,77 @@ select {
     padding: var(--space-sm) var(--space-md);
     max-width: 720px;
     margin: 0 auto;
+
+    /* Mobil-zuerst: auf 430 px rutscht die Suche in eine eigene Zeile unter
+       Marke und Konto. Sie zwischen beide zu quetschen liesse ein Feld
+       uebrig, in das zwei Woerter passen. */
+    flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Suche
+
+   Ein gewoehnliches GET-Formular. Kein Vorschlagsfeld, kein Request pro
+   Tastenanschlag - das haelt auch die Suchbegriffe aus den Serverlogs heraus,
+   die nie abgeschickt wurden.
+   -------------------------------------------------------------------------- */
+
+.search {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-xs);
+}
+
+/* In der Kopfzeile: volle Breite in der zweiten Zeile, ab 640 px mittig
+   zwischen Marke und Konto. */
+.masthead__search {
+    order: 3;
+    flex: 1 0 100%;
+}
+
+@media (min-width: 640px) {
+    .masthead__inner {
+        flex-wrap: nowrap;
+    }
+
+    .masthead__search {
+        order: 0;
+        flex: 1 1 auto;
+        max-width: 320px;
+        margin: 0 auto;
+    }
+}
+
+.search__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--touch);
+    padding: 0 var(--space-sm);
+    font-family: var(--mono);
+    font-size: var(--size-secondary);
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    /* iOS setzt sonst eine eigene Innenform an type="search". */
+    appearance: none;
+}
+
+.search__input::placeholder {
+    color: var(--muted);
+}
+
+.search__submit {
+    min-height: var(--touch);
+    min-width: var(--touch);
+    padding: 0 var(--space-sm);
+    font-family: var(--mono);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    cursor: pointer;
 }
 
 .card {

@@ -88,6 +88,12 @@
         <a href="{{ route('posts.index') }}" class="plain">
             <x-wordmark/>
         </a>
+
+        {{-- Mittig zwischen Marke und Konto. Auf 430 px rutscht es in eine
+             eigene Zeile darunter, statt die beiden Enden zu quetschen -
+             das Feld bleibt dabei über die volle Breite antippbar. --}}
+        <x-search-form :begriff="request()->query('q', '')" class="masthead__search"/>
+
         <nav class="meta" aria-label="Konto" style="display: flex; gap: var(--space-md)">
             @auth
                 {{-- Schreiben erscheint erst mit bestätigter Adresse. Ein

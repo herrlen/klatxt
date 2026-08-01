@@ -77,6 +77,29 @@ return [
         'dislike' => 'widerspruch',
     ],
 
+    /*
+     * Suche.
+     *
+     * Personen erscheinen mit Pseudonym und Verlinkung, sonst nichts. Eine
+     * Trefferliste mit Beitragszahl daneben wäre eine Bestenliste unter
+     * anderem Namen (A3).
+     */
+    'search' => [
+        'label' => 'suchen',
+        'placeholder' => 'suchen',
+        'submit' => 'los',
+        'title' => 'suche',
+        'invite' => 'gib mindestens :min zeichen ein.',
+        'too_short' => 'mindestens :min zeichen - kürzere begriffe treffen fast alles.',
+        'none' => 'nichts gefunden zu :begriff.',
+        'none_hint' => 'ein anderer begriff, oder schau in den themen nach.',
+        'results' => '{0} keine treffer|{1} :count treffer|[2,*] :count treffer',
+        'group_posts' => 'beiträge',
+        'group_comments' => 'antworten',
+        'group_topics' => 'themen',
+        'group_people' => 'konten',
+    ],
+
     'stance' => [
         'agree' => 'zustimmung',
         'dissent' => 'widerspruch',

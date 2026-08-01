@@ -84,6 +84,24 @@ class AppServiceProvider extends ServiceProvider
         // Lesepensum und stoppen ein Skript.
         RateLimiter::for('stimme', fn (Request $request) => Limit::perHour(120)
             ->by((string) $request->user()?->id));
+
+        /*
+         * Suchen ist billig fuer den Anfragenden und teuer fuer die
+         * Datenbank - der einzige Weg auf dieser Seite, mit einem GET einen
+         * Volltextlauf ueber alle Beitraege und Kommentare auszuloesen.
+         *
+         * Zwei Grenzen gleichzeitig, wie in A9 verlangt: eine am Konto, eine
+         * an der IP. Ein Konto liesse sich sonst umgehen, indem man sich
+         * abmeldet; eine reine IP-Grenze wuerde hinter einem
+         * Mobilfunk-NAT alle gemeinsam ausbremsen. Gaeste laufen
+         * ausschliesslich ueber die IP-Grenze.
+         */
+        RateLimiter::for('suche', fn (Request $request) => array_values(array_filter([
+            Limit::perMinute(30)->by('ip:'.$request->ip()),
+            $request->user() !== null
+                ? Limit::perMinute(60)->by('konto:'.$request->user()->id)
+                : null,
+        ])));
     }
 
     /**

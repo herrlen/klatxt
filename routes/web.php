@@ -11,6 +11,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
@@ -31,6 +32,18 @@ Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
 Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
 
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
+
+/*
+ * Suche. Steht - wie jede Systemroute - vor der Catch-all-Route am Dateiende,
+ * und "suche" ist entsprechend in der Sperrliste in config/seo.php.
+ *
+ * Zwei Grenzen gleichzeitig, am Konto und an der IP (A9): ein Volltextlauf
+ * ueber alle Beitraege ist die teuerste Anfrage, die diese Seite auf ein GET
+ * hin ausfuehrt.
+ */
+Route::get('/suche', SearchController::class)
+    ->middleware('throttle:suche')
+    ->name('search');
 
 /*
  * Auffindbarkeit. Beide Dateien werden erzeugt, nicht gepflegt: eine statische
