@@ -25,9 +25,11 @@ Meinungsplattform. Nutzer veröffentlichen einen Beitrag, andere kommentieren in
 
 - **Claim:** „was strittig ist, steht oben."
 - **Signaturelement:** der **Widerspruchsbalken** — er zeigt Umstrittenheit, nicht Beliebtheit. **50/50 ist der interessanteste Wert, nicht der schlechteste.**
-- **Standardsortierung:** `Umstritten`. Nicht „Neu", nicht „Top".
+- **Standardsortierung:** `Umstritten`. Sie ist der Ausgangszustand ohne Parameter, keine Voreinstellung unter mehreren gleichwertigen. „Neu" gibt es nicht — weder im Menü noch in der Abfrage: eine Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird, und war der einzige Weg, auf dem ein Beitrag ohne jede Reaktion nach oben kam.
 
 Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch — auch wenn sie sich „besser" anfühlt.
+
+> **Eine dokumentierte Lockerung (Stand 1. August 2026):** Das Sortiermenü bietet zusätzlich `zustimmung` und `widerspruch` an. Nach Zustimmung zu sortieren **ist** eine Beliebtheitssortierung. Sie ist als wählbare Option zugelassen und **nie** als Standard — wer nichts wählt, bekommt Umstritten. Wer diese Grenze verschieben will, ändert diesen Absatz zuerst.
 
 ## A2. Schreibweise & Sprache
 
@@ -36,6 +38,7 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 - **Das Wort „Klartext" kommt in der Oberfläche nicht vor** — nicht in Buttons, Hilfetexten, Fehlermeldungen, Rechtstexten. Es kollidiert mit dem Markennamen. Ersatz: „deutlich", „unmissverständlich", „ohne Umschweife", „roher Text".
 - Oberfläche und Rechtstexte auf **Deutsch**. Code, Kommentare, Commits, Branch-Namen auf **Englisch**.
 - Kein Duzen/Siezen-Mischmasch: durchgehend **Du**, sachlich, keine Ausrufezeichen, keine Emojis in der Oberfläche.
+- **Englische Begriffe bleiben im Code.** Die gespeicherten Bewertungswerte heißen `like` und `dislike`, sichtbar steht „zustimmung" und „widerspruch". A2 gilt für die Oberfläche, A13 für den Code — beides gleichzeitig, ohne Ausnahme für eingebürgerte Anglizismen.
 
 ## A3. Produktregeln — nicht verhandelbar
 
@@ -53,34 +56,43 @@ Statt Avataren steht die **Thread-Position als Monospace-Nummer** (`1.1.2.1`).
 
 ## A4. Design-Tokens — Single Source of Truth
 
-Farben werden **nie** als Literal im Code geschrieben. Immer über Token referenzieren (`var(--ink)` / Asset Catalog / `MaterialTheme`).
+Farben werden **nie** als Literal im Code geschrieben. Immer über Token referenzieren (`var(--ink)` / Asset Catalog / `MaterialTheme`). Die einzige Datei mit Hexcodes ist `resources/css/tokens.css`; ein Test schlägt fehl, sobald anderswo unter `resources/` einer auftaucht.
 
-| Token | Hex | Verwendung |
-|---|---|---|
-| `ink` | `#14171B` | Text, Wortmarke „kla" |
-| `paper` | `#E7EAE4` | Seitenhintergrund |
-| `surface` | `#FCFCFA` | Karten, Eingabefelder |
-| `rule` | `#CBCFC6` | Linien, Rails, Trenner |
-| `muted` | `#666D63` | Metadaten, Sekundärtext |
-| `agree` | `#2942C9` | Zustimmung (Ultramarin) |
-| `dissent` | `#7A2B5E` | Widerspruch (Pflaume), Wortmarke „txt" |
+**Zwei Darstellungen, ein Tokensatz.** Nur die Farbtoken werden überschrieben — Größen, Gewichte, Laufweiten und Abstände sind in beiden identisch. Genau deshalb verschiebt der Wechsel kein Layout.
 
-**Geprüfte Kontrastwerte (WCAG 2.1):**
+| Token | Hell | Dunkel | Verwendung |
+|---|---|---|---|
+| `ink` | `#000000` | `#FFFFFF` | Text, Wortmarke „kla" |
+| `paper` | `#FFFFFF` | `#000000` | Seitenhintergrund |
+| `surface` | `#FFFFFF` | `#000000` | Karten, Eingabefelder |
+| `rule` | `#8C8C8C` | `#FFFFFF` | Linien, Rails, Trenner |
+| `muted` | `#6E6E6E` | `#8A8A8A` | Metadaten, Sekundärtext |
+| `agree` | `#2942C9` | `#93A7FF` | Zustimmung (Ultramarin) |
+| `dissent` | `#7A2B5E` | `#E79BC8` | Widerspruch (Pflaume), Wortmarke „txt" |
 
-| Kombination | Ratio | Bewertung |
-|---|---|---|
-| `ink` auf `paper` | 14,8:1 | AAA |
-| `ink` auf `surface` | 17,5:1 | AAA |
-| `agree` auf `paper` | 6,4:1 | AA |
-| `dissent` auf `paper` | 7,4:1 | AA |
-| `muted` auf `surface` | 5,2:1 | AA |
-| **`muted` auf `paper`** | **4,4:1** | **unter AA (4,5:1)** |
+**Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
 
-> ⚠️ **Die Werte oben gelten für `paper = #E7EAE4`.** Wird ein Hintergrund-Token geändert, sind **alle** Werte ungültig, bis sie neu berechnet sind. Eine Änderung von `paper` oder `surface` ohne Neuberechnung ist ein Merge-Blocker.
+| Kombination | Hell | Dunkel | Bewertung |
+|---|---|---|---|
+| `ink` auf `paper` | 21,00:1 | 21,00:1 | AAA |
+| `ink` auf `surface` | 21,00:1 | 21,00:1 | AAA |
+| `muted` auf `paper` | 5,10:1 | 6,08:1 | AA |
+| `muted` auf `surface` | 5,10:1 | 6,08:1 | AA |
+| `agree` auf `paper` | 7,73:1 | 9,21:1 | AA |
+| `dissent` auf `paper` | 8,99:1 | 9,92:1 | AA |
+| `rule` auf `paper` (Linie) | 3,36:1 | 21,00:1 | ≥ 3:1 |
+
+> ⚠️ **Die Werte oben gelten für genau diese Tokens.** Wird ein Farbtoken geändert, sind **alle** Werte ungültig, bis sie neu berechnet sind. Eine Änderung ohne Neuberechnung ist ein Merge-Blocker.
 >
-> Prüfung mit `php artisan klatxt:contrast` bzw. `docs/tools/contrast.py` (liegt im Repo, siehe Anhang). Das Skript rechnet alle Token-Paare durch und schlägt bei < 4,5:1 für Textkombinationen fehl. Es gehört als Schritt in die CI (E8).
+> Prüfung mit `php artisan klatxt:contrast`. Der Befehl liest `tokens.css` — nicht diese Tabelle — und rechnet jedes Textpaar in **jedem** Theme durch, einschließlich des `prefers-color-scheme`-Fallbacks. Exit-Code 1 bei Unterschreiten. Er gehört als Schritt in die CI (E8).
 
-➡️ **Regel:** `muted` wird **nicht** für Text auf `paper` verwendet. Entweder auf `surface` setzen, oder für Metadaten auf `paper` den dunkleren Wert `#5A6057` (5,3:1) nutzen. `rule` ist eine reine Linienfarbe und **nie** Textfarbe (1,3:1).
+➡️ **Regel:** `rule` ist eine reine **Linienfarbe** und **nie** Textfarbe — in keinem Theme. Sie erreicht 3:1 als Umriss, aber nirgends 4,5:1 als Schrift.
+
+> **Nicht mehr gültig:** Die frühere Sonderregel „`muted` nicht als Textfarbe auf `paper`" ist entfallen. Sie stammte aus der Zeit des beigen Hintergrunds, auf dem `muted` nur 4,41:1 erreichte. Auf Weiß sind es 5,10:1, auf Schwarz 6,08:1 — `muted` ist jetzt auf jedem Grund zulässig.
+>
+> **Was der Wechsel gekostet hat:** Tiefe entstand früher über den Flächenkontrast zwischen `paper` (Beige) und `surface` (fast weiß). Beide sind jetzt weiß. Diese Ebene ist ersatzlos weg; eine Karte wird ausschließlich durch ihren Rahmen begrenzt. Deshalb ist `rule` deutlich dunkler als vorher — eine Linie, die als einziges Mittel eine Fläche abgrenzt, muss 3:1 erreichen.
+
+**Umschalten der Darstellung:** serverseitig über ein Cookie, nicht über `localStorage` und ein Skript im Seitenkopf. Der Server schreibt die Wahl ins `html`-Element, bevor die erste Zeile das Haus verlässt — damit blitzt nie die falsche Fassung auf, es braucht kein Inline-Skript und entsprechend keine CSP-Nonce, und der Schalter funktioniert ohne JavaScript. Ohne getroffene Wahl entscheidet `prefers-color-scheme`.
 
 ## A5. Typografie
 
@@ -206,6 +218,8 @@ Flag-Zustand kommt vom Server, nicht aus dem Client-Build.
 # Teil B — Web (Laravel 11 / PHP 8.3 / MySQL / Livewire 3)
 
 **Hosting:** Mittwald Managed Hosting, Domain `klatxt.de`, Document Root auf `/public`.
+
+> **Korrektur (2. August 2026):** Installiert ist **Laravel 12**, nicht 11. Und das Frontend ist **serverseitig gerendertes Blade mit klassischen Controllern** — Livewire liegt zwar in `composer.json`, wird aber nirgends verwendet. Das ist kein Rückstand, sondern für F7 der bessere Zustand: was erst per `wire:`-Nachladen erscheint, ist für viele Crawler nicht vorhanden. Livewire kommt erst dazu, wo es einen Grund gibt, der schwerer wiegt.
 
 - PHP 8.3, `declare(strict_types=1)` in jeder Datei, Typen an allen Signaturen.
 - Standard: **Laravel-Bordmittel vor Paketen.** Breeze für Auth, Sanctum für API.
@@ -380,7 +394,8 @@ PR
 - [ ] Keine Regel aus **A3** verletzt — kein Avatar, kein Karma, kein Follow, kein Hashtag, kein klickbarer Link
 - [ ] Neue Drittdienste in `docs/drittdienste.md` erfasst, CSP-Eintrag begründet (A11/A12)
 - [ ] Keine Farb-, Größen- oder Font-Literale statt Token (A4/A5)
-- [ ] `muted` nicht als Textfarbe auf `paper` (A4)
+- [ ] `rule` nicht als Textfarbe (A4)
+- [ ] `php artisan klatxt:contrast` grün für **beide** Themes (A4)
 - [ ] Zeichengrenzen in DB, Server und Client identisch (A7)
 - [ ] Neue Strings in Textbausteinen, nicht hartcodiert (E3)
 - [ ] Jeder Fehlerpfad mit sichtbarer Rückmeldung (E2)
@@ -582,14 +597,17 @@ Ehrlich benannt, damit es niemand später als Fehler diagnostiziert:
 
 | Fehler | Warum er falsch ist |
 |---|---|
-| Sortierung auf „Neu" oder „Top" umstellen | Widerspricht dem Kernversprechen (A1) |
+| Sortierung auf „Neu" oder „Top" umstellen | Widerspricht dem Kernversprechen (A1); „Neu" gibt es nicht mehr |
+| Sortierung nach Zustimmung zum Standard machen | A1, sie ist als Option zugelassen und nur als Option |
 | Avatar-Platzhalter „für die Optik" | A3, ersatzlos gestrichen |
 | Follower-Zahl im Profil | A3 |
 | URLs klickbar machen „weil Nutzer das erwarten" | A3, bewusste Entscheidung |
 | Google Fonts per CDN einbinden | A5 + Datenschutz + CLS |
 | Zweite Schriftfamilie für Überschriften | A5, Monospace ist durchgehend |
-| `muted` als Textfarbe auf `paper` | 4,4:1, unter AA (A4) |
+| `rule` als Textfarbe, in irgendeinem Theme | reine Linienfarbe, erreicht nirgends 4,5:1 (A4) |
 | Zeichengrenze nur im Client prüfen | A7, Server ist die Wahrheit |
+| „Like“/„Dislike“ in der sichtbaren Oberfläche | A2, dort steht „zustimmung“/„widerspruch“ |
+| `equal` als dritter anklickbarer Stimmwert | ein Vote ohne Richtung; der Balken misst Richtungen, nicht Teilnahme |
 | Offset-Paginierung | A9, springt bei aktiver Sortierung |
 | „Klartext" im Interface-Text | A2, kollidiert mit dem Markennamen |
 | Votes auffüllen, damit der Balken „besser" aussieht | E7, zerstört das Kernelement |
@@ -597,7 +615,9 @@ Ehrlich benannt, damit es niemand später als Fehler diagnostiziert:
 | Leerer `catch`, stiller Abbruch | E2 |
 | `outline: none` ohne Ersatz-Fokusring | E6 |
 | Performance-Regression „später beheben" | E1, Budget ist ein Gate |
-| Kontrastwerte nach Farbänderung nicht neu berechnet | A4, Merge-Blocker |
+| Kontrastwerte nach Farbänderung nicht neu berechnet | A4, Merge-Blocker — `php artisan klatxt:contrast` |
+| Nur ein Theme geprüft, das andere nicht | A4, der Befehl prüft beide; wer nur eins ansieht, sieht die Hälfte |
+| Dark Mode über ein Inline-Skript im Kopf | A4/Teil B, braucht eine Nonce und blitzt trotzdem |
 | Slug ändern, weil der Titel korrigiert wurde | F1, bricht bestehende Verlinkungen |
 | Beitrags-Slug kollidiert mit einer Systemroute | F1, Sperrliste fehlt |
 | Kommentare erst per Nachladen im DOM | F7, für KI-Crawler nicht vorhanden |

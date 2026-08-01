@@ -37,14 +37,12 @@ diagnostiziert.
 
 **Offene Widersprüche — Entscheidung nötig:**
 
-1. **Standardsortierung.** A1 der Regeln: „Standardsortierung `Umstritten`.
-   Nicht ‚Neu', nicht ‚Top'" — und ausdrücklich nicht verhandelbar. Sprint 3
-   plant „Neu, Top, Aktiv". `config/klatxt.php` steht heute auf `neu` mit
-   `['neu', 'positiv', 'negativ']`, `umstritten` ist bewusst deaktiviert
-   (Commit 18f5c5c). Drei Quellen, drei Antworten. Der Umstritten-Wert wird
-   weiterhin berechnet; ein Eintrag in `sorts.available` genügt, um ihn
-   zurückzuholen. **Das ist die einzige Stelle, an der die Umsetzung dem
-   Kernversprechen des Produkts widerspricht.**
+1. ~~**Standardsortierung.**~~ **Entschieden am 2. August 2026:** `umstritten`
+   ist der Ausgangszustand, „neu" ist ersatzlos entfallen — aus dem Menü, aus
+   `Post::scopeSorted` und aus der Konfiguration. Zusätzlich wählbar sind
+   `zustimmung` und `widerspruch`. Dass eine Sortierung nach Zustimmung eine
+   Beliebtheitssortierung ist, ist als dokumentierte Lockerung in A1
+   vermerkt: zulässig als Option, nie als Standard.
 
 2. **API-first.** A9: „API-first ist Pflicht, von Anfang an", inklusive
    `/api/v1/…`, Sanctum-Token und `DELETE /api/v1/account`. Der Sprintplan
@@ -56,6 +54,24 @@ diagnostiziert.
 3. **Trainings-Crawler.** Siehe `docs/drittdienste.md`. Gesetzt ist derzeit
    „gesperrt", weil sich diese Richtung später öffnen lässt und die umgekehrte
    nicht. Die Entscheidung gehört in die Nutzungsbedingungen (Sprint 5).
+
+4. **Zählspalten `agree_count` / `dissent_count`.** Die gespeicherten
+   Stimmwerte heißen seit dem 2. August `like` und `dislike`, die Zählspalten
+   auf `posts` und `comments` heißen unverändert `agree_count` und
+   `dissent_count`. Das war die getroffene Entscheidung — sie hält die
+   Migration von den Produktionsdaten fern —, aber die Namen laufen damit
+   auseinander. Wer das auflöst, schreibt eine eigene Migration.
+
+5. **Cursor-Paginierung.** A9 verlangt sie, `PostService::feed()` nutzt
+   `paginate()` und damit OFFSET. Der Auftrag vom 2. August nahm an, das sei
+   bereits erledigt — ist es nicht. Der Wechsel kostet die nummerierten
+   Seiten und berührt die geplante `/{slug}/seite/2`-Paginierung aus F1.
+
+6. **Lighthouse CI und die übrigen Gates aus E8.** Larastan Level 6 läuft
+   seit dem 2. August. Lighthouse CI braucht eine erreichbare URL und einen
+   GitHub-Actions-Aufbau, den es noch nicht gibt (`.github/` fehlt). Gehört
+   zu Sprint 6, zusammen mit dem Kontrast-Check und dem Migrationstest als
+   CI-Schritte.
 
 **Vom Sprintplan gar nicht erfasst:** Teil F (SEO und KI-Sichtbarkeit) kommt in
 keinem der sechs Sprints vor — ebenso wenig das Performance-Budget aus E1, der
