@@ -1,44 +1,22 @@
 /* ==========================================================================
    klatxt - Design-System
 
-   Keine externen Ressourcen: keine Web-Fonts, kein CDN, keine Remote-Assets.
-   Fliesstext laeuft auf der Systemschrift-Grotesk, alles Strukturelle
-   (Metadaten, Thread-Positionen, Zaehler, Wortmarke) auf Monospace.
+   Umsetzung von docs/design-spec.md. Farb-, Typo- und Abstandswerte kommen
+   ausnahmslos aus tokens.css; hier steht kein einziger Hexcode.
+
+   Eine Schriftfamilie fuer alles. Vorher trennte die Schriftfamilie Inhalt
+   von Struktur - diese Ebene faellt weg. Hierarchie entsteht jetzt ueber:
+
+     Mittel        Inhalt              Struktur
+     Schnitt       400                 400-600
+     Schreibweise  gemischt            Versalien
+     Laufweite     0 bis -0.015em      +0.04em bis +0.22em
+     Farbe         --ink               --muted
+     Groesse       14-21px             11-13px
    ========================================================================== */
 
-:root {
-    /* Farbtokens */
-    --ink: #14171B;
-    --paper: #E7EAE4;
-    --surface: #FCFCFA;
-    --rule: #CBCFC6;
-    --muted: #666D63;
-    --agree: #2942C9;
-    --dissent: #7A2B5E;
-
-    /* Schriftfamilien - ausschliesslich Systemschriften */
-    --font-grotesk: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-        "Helvetica Neue", "Noto Sans", Arial, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-        "Liberation Mono", "Courier New", monospace;
-
-    /* Rail: die eine Einheit, ueber die Verschachtelung ausgedrueckt wird.
-       Einrueckung passiert ueber Rails, nicht ueber Padding. */
-    --rail: 13px;
-
-    /* Mindestgroesse fuer alles Antippbare */
-    --touch: 44px;
-
-    /* Vertikaler Rhythmus */
-    --space-xs: 4px;
-    --space-sm: 8px;
-    --space-md: 16px;
-    --space-lg: 24px;
-    --space-xl: 40px;
-
-    /* Lesbreite */
-    --measure: 68ch;
-}
+@import "./tokens.css";
+@import "./fonts.css";
 
 /* --------------------------------------------------------------------------
    Reset
@@ -60,11 +38,18 @@ body {
     margin: 0;
     background: var(--paper);
     color: var(--ink);
-    font-family: var(--font-grotesk);
-    font-size: 17px;
-    line-height: 1.55;
+    font-family: var(--mono);
+    font-size: var(--size-post);
+    font-weight: var(--weight-text);
+    line-height: var(--leading-post);
     overflow-x: hidden;
-    /* Bewusst kein font-smoothing-Override: Systemschrift bleibt Systemschrift. */
+
+    /* Global, nicht nur am Balken: bei Monospace ohnehin meist Standard,
+       aber erst die ausdrueckliche Angabe macht Prozentwerte verlaesslich
+       stellengetreu. */
+    font-variant-numeric: tabular-nums;
+
+    /* Bewusst kein font-smoothing-Override. */
 }
 
 h1,
@@ -74,8 +59,17 @@ p,
 figure,
 blockquote,
 ul,
-ol {
+ol,
+dl,
+fieldset,
+legend {
     margin: 0;
+    padding: 0;
+}
+
+fieldset {
+    border: 0;
+    min-width: 0;
 }
 
 ul,
@@ -106,9 +100,10 @@ select {
     color: inherit;
 }
 
-/* Sichtbarer Fokus - nie entfernen, nur gestalten. */
+/* Sichtbarer Fokusring - nie entfernen, nur gestalten. In --agree, damit
+   er sich von jeder inhaltlichen Auszeichnung unterscheidet. */
 :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--agree);
     outline-offset: 2px;
 }
 
@@ -124,50 +119,68 @@ select {
     margin-top: var(--space-md);
 }
 
-/* Struktur, Metadaten, Zaehler, Positionen: immer Monospace. */
-.mono,
+/* Struktur: Metadaten, Zaehler, Positionen. Unterscheidet sich vom Inhalt
+   nicht mehr durch die Familie, sondern durch Groesse, Farbe und
+   Laufweite. */
 .meta,
 .position,
-.counter {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-}
-
-.meta {
-    font-size: 13px;
+.counter,
+.mono {
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
     color: var(--muted);
-    letter-spacing: 0.01em;
 }
 
-/* Thread-Position im Format 1.1.2.1 */
+/* Kleines Strukturlabel ueber einem Abschnitt. */
+.eyebrow {
+    display: block;
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* Thread-Position im Format 1.1.2.1. Bricht nie um: die Nummer ist eine
+   Einheit, kein Text. */
 .position {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0.04em;
     white-space: nowrap;
+}
+
+/* Das Pseudonym ist die einzige Person, die klatxt zeigt - schwerer
+   gesetzt als der Rest der Metazeile, aber kleiner als der Inhalt. */
+.pseudonym {
+    font-size: var(--size-pseudonym);
+    font-weight: var(--weight-strong);
+    letter-spacing: 0;
+    color: var(--ink);
 }
 
 /* --------------------------------------------------------------------------
    Wortmarke
 
-   Monospace, 0.22em Laufweite, "kla" in ink, "txt" in dissent.
-   Immer klein geschrieben.
+   0.22em Laufweite, "kla" in ink, "txt" in dissent. Immer klein.
    -------------------------------------------------------------------------- */
 
 .wordmark {
-    font-family: var(--font-mono);
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
+    font-size: var(--size-wordmark);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-wordmark);
     text-transform: lowercase;
     color: var(--ink);
     /* Die Laufweite haengt rechts nach; optisch ausgleichen. */
-    margin-right: -0.22em;
+    margin-right: calc(var(--track-wordmark) * -1);
     user-select: none;
 }
 
 .wordmark__dissent {
     color: var(--dissent);
+}
+
+.claim {
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
 }
 
 /* --------------------------------------------------------------------------
@@ -184,6 +197,8 @@ select {
 .masthead {
     border-bottom: 1px solid var(--rule);
     background: var(--surface);
+    /* Auf Geraeten mit Aussparung nicht unter die Statusleiste rutschen. */
+    padding-top: env(safe-area-inset-top);
 }
 
 .masthead__inner {
@@ -206,9 +221,8 @@ select {
 /* --------------------------------------------------------------------------
    Rails - Verschachtelung
 
-   Jede Ebene ruecken wir um genau eine Rail ein. Die Rail selbst ist
-   sichtbar: eine 1px-Linie, an der der Strang entlanglaeuft. Die Einrueckung
-   entsteht aus dem Rail-Abstand, nicht aus Padding am Inhalt.
+   Jede Ebene rueckt um genau eine Rail ein. Die Rail selbst ist sichtbar:
+   eine 1px-Linie, an der der Strang entlanglaeuft.
    -------------------------------------------------------------------------- */
 
 .rail {
@@ -217,8 +231,8 @@ select {
     padding-left: var(--rail);
 }
 
-/* Ab einer bestimmten Tiefe nicht weiter einruecken, sonst bleibt bei 320px
-   nichts uebrig. Die Position (1.1.2.1.3.2) traegt die Tiefe dann allein. */
+/* Ab der Grenztiefe nicht weiter einruecken. Die Position traegt die
+   Verschachtelung dann allein. */
 .rail--flat {
     border-left: 1px solid var(--rule);
     margin-left: 0;
@@ -228,14 +242,16 @@ select {
 /* --------------------------------------------------------------------------
    Widerspruchsbalken
 
-   Ersetzt den Like-Zaehler. Zeigt das Verhaeltnis von Zustimmung zu
-   Widerspruch als geteilten Balken - nicht eine Summe, sondern eine Spannung.
+   Das Signaturelement. Zeigt das Verhaeltnis von Zustimmung zu Widerspruch
+   als geteilten Balken - nicht eine Summe, sondern eine Spannung. Die
+   Markierung bei 50 Prozent ist der Bezugspunkt: dorthin schaut man.
    -------------------------------------------------------------------------- */
 
 .bar {
+    position: relative;
     display: flex;
     width: 100%;
-    height: 6px;
+    height: var(--bar-height);
     background: var(--rule);
     overflow: hidden;
 }
@@ -246,6 +262,17 @@ select {
 
 .bar__dissent {
     background: var(--dissent);
+}
+
+/* 1px-Markierung bei exakt 50 Prozent. In --surface, damit sie als Schnitt
+   im Balken erscheint und nicht als dritte Farbe. */
+.bar__mid {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--surface);
 }
 
 /* Ohne eine einzige Stimme bleibt der Balken neutral und leer. */
@@ -259,11 +286,12 @@ select {
     justify-content: space-between;
     gap: var(--space-sm);
     margin-top: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
 }
 
+/* Zustimmung und Widerspruch nie allein ueber Farbe: das Symbol steht
+   davor, und die Seite im Balken sagt es ein drittes Mal. */
 .bar-legend__agree {
     color: var(--agree);
 }
@@ -272,16 +300,52 @@ select {
     color: var(--dissent);
 }
 
+/* Die Einordnung unter dem Balken. Abgeleitet aus der Abweichung von
+   50 Prozent - die Logik dazu steht in App\Support\Contest. */
+.contest-label {
+    display: block;
+    margin-top: var(--space-xs);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+/* Nur der strittigste Fall wird farbig hervorgehoben. Bekaeme jede Stufe
+   eine eigene Farbe, waere keine mehr auffaellig. */
+.contest-label--contested {
+    color: var(--dissent);
+    font-weight: var(--weight-strong);
+}
+
+/* --------------------------------------------------------------------------
+   Badge
+
+   Markiert einen Kommentar, der der uebergeordneten Position widerspricht.
+   -------------------------------------------------------------------------- */
+
+.badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--dissent);
+    font-size: 10px;
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--dissent);
+}
+
 /* --------------------------------------------------------------------------
    Aktionen
 
-   Touch-Ziele mindestens 44px. Aktionen gehoeren in die Daumenzone,
-   also an das untere Ende eines Beitrags, nicht an den Kopf.
+   Touch-Ziele mindestens 44px, auch wenn der Text kleiner gesetzt ist.
+   Aktionen gehoeren in die Daumenzone, also an das untere Ende eines
+   Beitrags, nicht an den Kopf.
    -------------------------------------------------------------------------- */
 
 .actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     margin-top: var(--space-sm);
 }
@@ -296,10 +360,10 @@ select {
     padding: 0 var(--space-md);
     border: 1px solid var(--rule);
     background: var(--surface);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.02em;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
     color: var(--ink);
+    text-decoration: none;
 }
 
 .action[aria-pressed="true"].action--agree {
@@ -310,6 +374,12 @@ select {
 .action[aria-pressed="true"].action--dissent {
     border-color: var(--dissent);
     color: var(--dissent);
+}
+
+/* Das Symbol vor der Beschriftung. Traegt die Bedeutung mit, damit
+   Zustimmung und Widerspruch nicht allein an der Farbe haengen. */
+.action__symbol {
+    line-height: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -324,8 +394,16 @@ select {
 .field__label {
     display: block;
     margin-bottom: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.field__hint {
+    display: block;
+    margin-bottom: var(--space-xs);
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
     color: var(--muted);
 }
 
@@ -343,16 +421,12 @@ select {
 .field__textarea {
     min-height: calc(var(--touch) * 4);
     resize: vertical;
-    font-family: var(--font-grotesk);
-    line-height: 1.55;
+    line-height: var(--leading-post);
 }
 
-/* Zeichenzaehler zur Laengenvorgabe */
 .field__count {
     margin-top: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    font-size: var(--size-meta);
     color: var(--muted);
 }
 
@@ -361,10 +435,365 @@ select {
 }
 
 .field__error {
+    display: block;
     margin-top: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
     color: var(--dissent);
+}
+
+/* Kontrollkaestchen. Das Kaestchen selbst bleibt bei seiner Systemgroesse -
+   die 44px-Trefferflaeche kommt ueber die Zeile. */
+.check {
+    margin-bottom: var(--space-md);
+}
+
+.check__row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    min-height: var(--touch);
+    padding: var(--space-sm) 0;
+    cursor: pointer;
+}
+
+.check__box {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 3px 0 0;
+    accent-color: var(--ink);
+}
+
+.check__label {
+    font-size: var(--size-comment);
+    line-height: var(--leading-comment);
+}
+
+/* Die eine bestaetigende Aktion eines Formulars. Bewusst nur eine
+   Variante: sobald es zwei gleich laute Schaltflaechen gibt, ist keine
+   mehr die Antwort auf die Frage, die das Formular stellt. */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-lg);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--size-meta);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--track-label);
+    text-decoration: none;
+}
+
+.button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.button[disabled] {
+    background: var(--rule);
+    border-color: var(--rule);
+    color: var(--surface);
+    cursor: not-allowed;
+}
+
+/* Vorgaenge ohne Rueckweg. Dieselbe Farbe wie der Widerspruch - klatxt hat
+   kein eigenes Rot fuer Gefahr. */
+.button--destructive {
+    border-color: var(--dissent);
+    background: var(--dissent);
+}
+
+/* Nebenweg neben der Hauptaktion: gleiche Trefferflaeche, weniger Gewicht. */
+.button--quiet {
+    border-color: var(--rule);
+    background: transparent;
+    color: var(--ink);
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}
+
+/* --------------------------------------------------------------------------
+   Schreibansicht
+
+   Formulare zum Schreiben sehen anders aus als Formulare zum Anmelden:
+   der Text ist die Sache, nicht das Eingabefeld. Deshalb keine Kaesten,
+   sondern nur eine Linie unter dem Feld.
+   -------------------------------------------------------------------------- */
+
+.appbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 52px;
+    padding: 0 var(--space-sm);
+    margin: calc(var(--space-lg) * -1) calc(var(--space-md) * -1) var(--space-md);
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+}
+
+.appbar__title {
+    font-size: var(--size-meta);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--track-label);
+    margin: 0;
+}
+
+.appbar__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-sm);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+    text-decoration: none;
+    background: none;
+    border: 0;
+}
+
+.write {
+    margin-bottom: var(--space-lg);
+}
+
+.write__label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: 7px;
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.write__title,
+.write__body {
+    display: block;
+    width: 100%;
+    padding: var(--space-sm) 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+}
+
+.write__title:focus,
+.write__body:focus {
+    border-bottom-color: var(--ink);
+}
+
+/* Der Titel steht schon beim Schreiben in der Groesse, in der er spaeter
+   im Thread erscheint. */
+.write__title {
+    font-size: var(--size-title-thread);
+    font-weight: var(--weight-title);
+    letter-spacing: var(--track-title-thread);
+    line-height: var(--leading-title-thread);
+}
+
+.write__body {
+    font-size: var(--size-post);
+    line-height: var(--leading-post);
+    min-height: calc(var(--touch) * 5);
+    resize: vertical;
+}
+
+.write__title::placeholder,
+.write__body::placeholder {
+    color: var(--rule);
+}
+
+/* Zeichenzaehler. Unsichtbar, bis es eng wird - ein dauerhaft sichtbarer
+   Zaehler macht aus dem Schreiben eine Aufgabe mit Sollwert. */
+.counter {
+    opacity: 0;
+    transition: opacity var(--motion);
+}
+
+.counter.is-on {
+    opacity: 1;
+}
+
+.counter.is-over {
+    color: var(--dissent);
+    opacity: 1;
+}
+
+/* Mindestlaengen-Balken: fuellt sich bis zur Untergrenze und verschwindet
+   dann. Er zeigt, wie weit es noch ist, und hoert danach auf zu reden. */
+.minrail {
+    height: 2px;
+    margin-top: 2px;
+    background: var(--paper);
+}
+
+.minrail__fill {
+    display: block;
+    height: 2px;
+    width: 0;
+    background: var(--dissent);
+    transition: width 120ms linear;
+}
+
+.minrail.is-done,
+.minrail.is-done .minrail__fill {
+    background: transparent;
+}
+
+.minnote {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-top: 7px;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+/* Themenwahl: genau eines, kuratiert. Radiobuttons statt Schaltflaechen,
+   damit die Auswahl ohne JavaScript funktioniert. */
+.topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.topic__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.topic__label {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 11px;
+    border: 1px solid var(--rule);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.topic__input:checked + .topic__label {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--paper);
+}
+
+.topic__input:focus-visible + .topic__label {
+    outline: 2px solid var(--agree);
+    outline-offset: 2px;
+}
+
+/* Daumenzone: die eine Aktion sitzt unten, nicht oben. */
+.dock {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: 10px var(--space-md) var(--space-md);
+    padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
+    margin: var(--space-md) calc(var(--space-md) * -1) 0;
+    border-top: 1px solid var(--rule);
+    background: var(--surface);
+}
+
+.dock__state {
+    flex: 1;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+/* Worauf geantwortet wird - Zitat des Elternkommentars. */
+.parent {
+    border-left: 1px solid var(--rule);
+    padding-left: var(--rail);
+    margin-bottom: var(--space-lg);
+}
+
+.parent__text {
+    margin-top: 6px;
+    font-size: var(--size-comment);
+    line-height: var(--leading-comment);
+    color: var(--muted);
+}
+
+.newpos {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.newpos strong {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+}
+
+/* Haltung zur Entscheidung. Liegt hinter einem Config-Schalter. */
+.stance {
+    display: flex;
+    gap: 6px;
+}
+
+.stance__label {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch);
+    border: 1px solid var(--rule);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.stance__input:checked + .stance__label {
+    color: var(--surface);
+    background: var(--ink);
+    border-color: var(--ink);
+}
+
+.stance__input:checked + .stance__label--agree {
+    background: var(--agree);
+    border-color: var(--agree);
+}
+
+.stance__input:checked + .stance__label--dissent {
+    background: var(--dissent);
+    border-color: var(--dissent);
+}
+
+.stance__input:focus-visible + .stance__label {
+    outline: 2px solid var(--agree);
+    outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -378,6 +807,41 @@ select {
     overflow-wrap: anywhere;
     word-break: normal;
     white-space: pre-wrap;
+    font-size: var(--size-post);
+    line-height: var(--leading-post);
+}
+
+/* Im Kommentar eine Stufe kleiner und enger. */
+.body-text--comment {
+    font-size: var(--size-comment);
+    line-height: var(--leading-comment);
+}
+
+/* Ein entfernter Beitrag bleibt als Notiz stehen, damit die Antworten
+   darunter nachvollziehbar bleiben. */
+.deleted-note {
+    font-style: italic;
+    color: var(--muted);
+    font-size: var(--size-comment);
+    line-height: var(--leading-comment);
+}
+
+/* --------------------------------------------------------------------------
+   Titel
+   -------------------------------------------------------------------------- */
+
+.title-thread {
+    font-size: var(--size-title-thread);
+    font-weight: var(--weight-title);
+    letter-spacing: var(--track-title-thread);
+    line-height: var(--leading-title-thread);
+}
+
+.title-feed {
+    font-size: var(--size-title-feed);
+    font-weight: var(--weight-title);
+    letter-spacing: var(--track-title-feed);
+    line-height: var(--leading-title-feed);
 }
 
 /* --------------------------------------------------------------------------
@@ -402,14 +866,17 @@ select {
     min-height: var(--touch);
     padding: 0 var(--space-md);
     white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
     color: var(--muted);
     border: 1px solid transparent;
+    text-decoration: none;
 }
 
+/* Die aktive Sortierung in --dissent: sie ist die inhaltliche Aussage der
+   Liste, nicht bloss ein Zustand. */
 .sortbar__option[aria-current="true"] {
-    color: var(--ink);
+    color: var(--dissent);
     border-color: var(--rule);
     background: var(--surface);
 }
@@ -431,11 +898,293 @@ select {
 }
 
 .empty-note {
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
     color: var(--muted);
     border-left: 1px solid var(--rule);
     padding-left: var(--rail);
+}
+
+/* --------------------------------------------------------------------------
+   Meldungen
+   -------------------------------------------------------------------------- */
+
+.notice {
+    border-left: 2px solid var(--ink);
+    padding: var(--space-sm) 0 var(--space-sm) var(--rail);
+    margin-bottom: var(--space-lg);
+    font-size: var(--size-comment);
+    line-height: var(--leading-comment);
+}
+
+.notice--warning {
+    border-left-color: var(--dissent);
+}
+
+.notice__title {
+    margin-bottom: var(--space-xs);
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Seitenkopf innerhalb des Inhalts
+   -------------------------------------------------------------------------- */
+
+.page-title {
+    font-size: var(--size-title-thread);
+    font-weight: var(--weight-title);
+    letter-spacing: var(--track-title-thread);
+    line-height: var(--leading-title-thread);
+    margin-bottom: var(--space-md);
+}
+
+.page-intro {
+    max-width: var(--measure);
+    margin-bottom: var(--space-lg);
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
+    color: var(--muted);
+}
+
+.data-list {
+    display: grid;
+    grid-template-columns: minmax(9rem, auto) 1fr;
+    gap: var(--space-xs) var(--space-md);
+    margin: 0;
+}
+
+.data-list dt {
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.data-list dd {
+    margin: 0;
+    font-size: var(--size-comment);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 24rem) {
+    .data-list {
+        grid-template-columns: 1fr;
+    }
+
+    .data-list dd {
+        margin-bottom: var(--space-sm);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Profile
+   -------------------------------------------------------------------------- */
+
+.phead {
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--rule);
+}
+
+.phead__name {
+    font-size: var(--size-title-thread);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-title-thread);
+    margin: 0;
+}
+
+.phead__meta {
+    margin-top: 6px;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+/* Mengen, keine Wertung. Nichts hier laesst sich mit einem anderen Konto
+   vergleichen. */
+.pnum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md) 26px;
+    margin: var(--space-md) 0 0;
+}
+
+.pnum__value {
+    display: block;
+    font-size: var(--size-title-feed);
+    font-weight: var(--weight-medium);
+}
+
+.pnum__key {
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* Widerspruchsschnitt ueber alle Beitraege eines Kontos. Hinter einem
+   Schalter, weil es eine Kennzahl an einer Person ist. */
+.wb {
+    margin-top: var(--space-lg);
+}
+
+.wb__top {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: 7px;
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.wb__bar {
+    position: relative;
+    display: flex;
+    height: 8px;
+    background: var(--paper);
+}
+
+.wb__mid {
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background: var(--ink);
+}
+
+.wb__note {
+    margin-top: var(--space-sm);
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
+    color: var(--muted);
+}
+
+/* Reiter */
+.tabs {
+    display: flex;
+    border-bottom: 1px solid var(--rule);
+}
+
+.tabs__tab {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch);
+    border-bottom: 2px solid transparent;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-label);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.tabs__tab[aria-current="true"] {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    border-bottom-color: var(--ink);
+}
+
+/* Listeneintrag: Beitrag oder Kommentar in einer Liste. */
+.item {
+    padding: var(--space-md) 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.item:last-child {
+    border-bottom: 0;
+}
+
+.item__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.item__title {
+    margin-top: 6px;
+    font-size: var(--size-title-feed);
+    font-weight: var(--weight-title);
+    letter-spacing: var(--track-title-feed);
+    line-height: var(--leading-title-feed);
+}
+
+.item__excerpt {
+    margin-top: 6px;
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+/* Verkleinerte Fassung des Widerspruchsbalkens fuer Listen. */
+.item__bar {
+    position: relative;
+    display: flex;
+    height: 4px;
+    margin-top: 10px;
+    background: var(--paper);
+}
+
+/* Zeilenliste fuer Einstellungen: Bezeichnung links, Wert rechts. */
+.rowlist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rowlist li {
+    border-bottom: 1px solid var(--rule);
+}
+
+.rowlist a,
+.rowlist button,
+.rowlist .rowlist__row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: var(--touch);
+    padding: 12px 0;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    background: none;
+    border: 0;
+}
+
+.rowlist__key {
+    font-size: var(--size-comment);
+}
+
+.rowlist__value {
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.rowlist__key--danger {
+    color: var(--dissent);
+}
+
+.sect {
+    margin: 26px 0 4px;
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
 /* --------------------------------------------------------------------------
@@ -462,663 +1211,4 @@ select {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
-}
-
-/* --------------------------------------------------------------------------
-   Formulare, Fortsetzung: Hinweise, Kontrollkaestchen, Schaltflaechen
-   -------------------------------------------------------------------------- */
-
-.field__hint {
-    display: block;
-    margin-bottom: var(--space-xs);
-    font-size: 14px;
-    color: var(--muted);
-}
-
-/* Kontrollkaestchen. Das Kaestchen selbst bleibt bei seiner Systemgroesse -
-   die 44px-Trefferflaeche kommt ueber die Zeile, nicht ueber ein
-   aufgeblasenes Kaestchen. */
-.check {
-    margin-bottom: var(--space-md);
-}
-
-.check__row {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-sm);
-    min-height: var(--touch);
-    padding: var(--space-sm) 0;
-    cursor: pointer;
-}
-
-.check__box {
-    flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    margin: 3px 0 0;
-    accent-color: var(--ink);
-}
-
-.check__label {
-    font-size: 15px;
-    line-height: 1.45;
-}
-
-/* Die eine bestaetigende Aktion eines Formulars. Bewusst nur eine Variante:
-   sobald es zwei gleich laute Schaltflaechen gibt, ist keine mehr die
-   Antwort auf die Frage, die das Formular stellt. */
-.button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch);
-    padding: 0 var(--space-lg);
-    border: 1px solid var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    text-decoration: none;
-}
-
-.button:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-/* Loeschen und andere Vorgaenge ohne Rueckweg. Die Farbe ist dieselbe wie
-   beim Widerspruch - klatxt hat kein eigenes Rot fuer Gefahr. */
-.button--destructive {
-    border-color: var(--dissent);
-    background: var(--dissent);
-}
-
-/* Nebenweg neben der Hauptaktion: gleiche Trefferflaeche, weniger Gewicht. */
-.button--quiet {
-    border-color: var(--rule);
-    background: transparent;
-    color: var(--ink);
-}
-
-.form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-md);
-    margin-top: var(--space-lg);
-}
-
-/* --------------------------------------------------------------------------
-   Meldungen
-   -------------------------------------------------------------------------- */
-
-.notice {
-    border-left: 2px solid var(--ink);
-    padding: var(--space-sm) 0 var(--space-sm) var(--rail);
-    margin-bottom: var(--space-lg);
-    font-size: 15px;
-}
-
-.notice--warning {
-    border-left-color: var(--dissent);
-}
-
-.notice__title {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--muted);
-    margin-bottom: var(--space-xs);
-}
-
-/* --------------------------------------------------------------------------
-   Seitenkopf innerhalb des Inhalts
-   -------------------------------------------------------------------------- */
-
-.page-title {
-    font-size: 23px;
-    line-height: 1.25;
-    margin-bottom: var(--space-md);
-}
-
-.page-intro {
-    color: var(--muted);
-    font-size: 15px;
-    margin-bottom: var(--space-lg);
-    max-width: var(--measure);
-}
-
-/* Beschreibungsliste fuer Kontodaten: Bezeichnung in Monospace, Wert im
-   Fliesstext. */
-.data-list {
-    display: grid;
-    grid-template-columns: minmax(9rem, auto) 1fr;
-    gap: var(--space-xs) var(--space-md);
-    margin: 0;
-}
-
-.data-list dt {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.data-list dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-@media (max-width: 24rem) {
-    .data-list {
-        grid-template-columns: 1fr;
-    }
-
-    .data-list dd {
-        margin-bottom: var(--space-sm);
-    }
-}
-
-/* --------------------------------------------------------------------------
-   Schreibansicht
-
-   Formulare zum Schreiben sehen anders aus als Formulare zum Anmelden:
-   der Text ist die Sache, nicht das Eingabefeld. Deshalb keine Kaesten,
-   sondern nur eine Linie unter dem Feld - und ein Titel, der so gross
-   gesetzt ist, wie er spaeter dasteht.
-   -------------------------------------------------------------------------- */
-
-.appbar {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    min-height: 52px;
-    padding: 0 var(--space-sm);
-    margin: calc(var(--space-lg) * -1) calc(var(--space-md) * -1) var(--space-md);
-    border-bottom: 1px solid var(--rule);
-    background: var(--surface);
-}
-
-.appbar__title {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    margin: 0;
-}
-
-/* Nebenaktionen der Kopfzeile: volle Trefferflaeche, minimales Gewicht. */
-.appbar__action {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-    padding: 0 var(--space-sm);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--muted);
-    text-decoration: none;
-    background: none;
-    border: 0;
-}
-
-/* Feld ohne Kasten: nur eine Linie, die beim Tippen dunkler wird. */
-.write {
-    margin-bottom: var(--space-lg);
-}
-
-.write__label {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 7px;
-}
-
-.write__title,
-.write__body {
-    display: block;
-    width: 100%;
-    padding: var(--space-sm) 0;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--rule);
-    border-radius: 0;
-}
-
-.write__title:focus,
-.write__body:focus {
-    outline: 0;
-    border-bottom-color: var(--ink);
-}
-
-/* Der Titel steht schon beim Schreiben in der Groesse, in der er spaeter
-   im Feed erscheint. Wer 120 Zeichen tippt, sieht sofort, dass das keine
-   Ueberschrift mehr ist. */
-.write__title {
-    font-size: 21px;
-    line-height: 1.3;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-}
-
-.write__body {
-    font-size: 16px;
-    line-height: 1.62;
-    min-height: calc(var(--touch) * 5);
-    resize: vertical;
-}
-
-.write__title::placeholder,
-.write__body::placeholder {
-    color: var(--rule);
-}
-
-/* Zeichenzaehler. Unsichtbar, bis es eng wird - ein dauerhaft sichtbarer
-   Zaehler macht aus dem Schreiben eine Aufgabe mit Sollwert. */
-.counter {
-    opacity: 0;
-    transition: opacity 0.18s;
-}
-
-.counter.is-on {
-    opacity: 1;
-}
-
-.counter.is-over {
-    color: var(--dissent);
-    opacity: 1;
-}
-
-/* Mindestlaengen-Balken: fuellt sich bis 200 Zeichen und verschwindet
-   dann. Er zeigt, wie weit es noch ist, und hoert danach auf zu reden. */
-.minrail {
-    height: 2px;
-    margin-top: 2px;
-    background: var(--paper);
-}
-
-.minrail__fill {
-    display: block;
-    height: 2px;
-    width: 0;
-    background: var(--dissent);
-    transition: width 0.12s linear;
-}
-
-.minrail.is-done,
-.minrail.is-done .minrail__fill {
-    background: transparent;
-}
-
-.minnote {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-md);
-    margin-top: 7px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--muted);
-}
-
-/* Themenwahl: genau eines, kuratiert. Radios statt Knoepfe, damit die
-   Auswahl ohne JavaScript funktioniert und Screenreader die Gruppe als
-   das ansagen, was sie ist. */
-.topics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
-
-.topic__input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.topic__label {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-    padding: 0 11px;
-    border: 1px solid var(--rule);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.topic__input:checked + .topic__label {
-    border-color: var(--ink);
-    color: var(--ink);
-    background: var(--paper);
-}
-
-.topic__input:focus-visible + .topic__label {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-}
-
-/* Daumenzone: die eine Aktion sitzt unten, nicht oben. */
-.dock {
-    position: sticky;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: 10px var(--space-md) var(--space-md);
-    margin: var(--space-md) calc(var(--space-md) * -1) 0;
-    border-top: 1px solid var(--rule);
-    background: var(--surface);
-}
-
-.dock__state {
-    flex: 1;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1.4;
-    color: var(--muted);
-}
-
-.button[disabled] {
-    background: var(--rule);
-    border-color: var(--rule);
-    color: var(--surface);
-    cursor: not-allowed;
-}
-
-/* Worauf geantwortet wird - Zitat des Elternkommentars. */
-.parent {
-    border-left: 1px solid var(--rule);
-    padding-left: var(--rail);
-    margin-bottom: var(--space-lg);
-}
-
-.parent__text {
-    margin-top: 6px;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--muted);
-}
-
-.newpos {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--muted);
-}
-
-.newpos strong {
-    color: var(--ink);
-    font-weight: 500;
-}
-
-/* Haltung zur Entscheidung. Liegt hinter einem Config-Schalter und ist
-   standardmaessig aus - die Produktentscheidung steht aus. */
-.stance {
-    display: flex;
-    gap: 6px;
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
-
-.stance__label {
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch);
-    border: 1px solid var(--rule);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.stance__input:checked + .stance__label {
-    color: var(--surface);
-    background: var(--ink);
-    border-color: var(--ink);
-}
-
-.stance__input:checked + .stance__label--agree {
-    background: var(--agree);
-    border-color: var(--agree);
-}
-
-.stance__input:checked + .stance__label--dissent {
-    background: var(--dissent);
-    border-color: var(--dissent);
-}
-
-.stance__input:focus-visible + .stance__label {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-}
-
-/* --------------------------------------------------------------------------
-   Profile
-   -------------------------------------------------------------------------- */
-
-.phead {
-    padding-bottom: var(--space-md);
-    border-bottom: 1px solid var(--rule);
-}
-
-.phead__name {
-    font-family: var(--font-mono);
-    font-size: 24px;
-    letter-spacing: -0.01em;
-    margin: 0;
-}
-
-.phead__meta {
-    margin-top: 6px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--muted);
-}
-
-/* Mengen, keine Wertung. Es gibt hier bewusst nichts, was sich mit einem
-   anderen Konto vergleichen laesst. */
-.pnum {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-md) 26px;
-    margin: var(--space-md) 0 0;
-}
-
-.pnum__value {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 19px;
-    font-weight: 500;
-}
-
-.pnum__key {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-/* Widerspruchsschnitt ueber alle Beitraege eines Kontos. Ebenfalls hinter
-   einem Schalter: es ist eine Kennzahl an einer Person, auch ohne
-   Rangliste. Die Mittellinie markiert 50/50 - den interessanten Wert. */
-.wb {
-    margin-top: var(--space-lg);
-}
-
-.wb__top {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    margin-bottom: 7px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-.wb__bar {
-    position: relative;
-    display: flex;
-    height: 8px;
-    background: var(--paper);
-}
-
-.wb__mid {
-    position: absolute;
-    left: 50%;
-    top: -3px;
-    bottom: -3px;
-    width: 1px;
-    background: var(--ink);
-}
-
-.wb__note {
-    margin-top: var(--space-sm);
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--muted);
-}
-
-/* Reiter */
-.tabs {
-    display: flex;
-    border-bottom: 1px solid var(--rule);
-}
-
-.tabs__tab {
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch);
-    border-bottom: 2px solid transparent;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    text-decoration: none;
-}
-
-.tabs__tab[aria-current="true"] {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-}
-
-/* Listeneintrag: Beitrag oder Kommentar in einer Liste. */
-.item {
-    padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--rule);
-}
-
-.item:last-child {
-    border-bottom: 0;
-}
-
-.item__top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: baseline;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-}
-
-.item__title {
-    margin-top: 6px;
-    font-size: 16px;
-    line-height: 1.35;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.item__excerpt {
-    margin-top: 6px;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--muted);
-    overflow-wrap: anywhere;
-}
-
-/* Verkleinerte Fassung des Widerspruchsbalkens fuer Listen. */
-.item__bar {
-    display: flex;
-    height: 4px;
-    margin-top: 10px;
-    background: var(--paper);
-}
-
-/* Zeilenliste fuer Einstellungen: Bezeichnung links, Wert rechts. */
-.rowlist {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.rowlist li {
-    border-bottom: 1px solid var(--rule);
-}
-
-.rowlist a,
-.rowlist button {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    min-height: var(--touch);
-    padding: 12px 0;
-    text-align: left;
-    text-decoration: none;
-    color: inherit;
-    background: none;
-    border: 0;
-}
-
-.rowlist__key {
-    font-size: 15px;
-}
-
-.rowlist__value {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--muted);
-}
-
-.rowlist__key--danger {
-    color: var(--dissent);
-}
-
-.sect {
-    margin: 26px 0 4px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--muted);
 }

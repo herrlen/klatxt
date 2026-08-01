@@ -34,7 +34,7 @@
         @foreach ($zahlen as $schluessel => $wert)
             <div>
                 <b class="pnum__value">{{ $wert }}</b>
-                <span class="pnum__key">{{ $schluessel }}</span>
+                <x-eyebrow class="pnum__key">{{ $schluessel }}</x-eyebrow>
             </div>
         @endforeach
     </div>
@@ -65,9 +65,11 @@
                 <span class="wb__mid"></span>
             </div>
 
+            {{-- Symbol vor der Zahl: die Richtung darf nicht allein an der
+                 Farbe haengen. --}}
             <p class="bar-legend" aria-hidden="true">
-                <span class="bar-legend__agree">{{ $zustimmung }} zustimmung</span>
-                <span class="bar-legend__dissent">widerspruch {{ 100 - $zustimmung }}</span>
+                <span class="bar-legend__agree">&#9650; {{ $zustimmung }}%</span>
+                <span class="bar-legend__dissent">{{ 100 - $zustimmung }}% &#9660;</span>
             </p>
 
             <p class="wb__note">

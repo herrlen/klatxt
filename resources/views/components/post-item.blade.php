@@ -1,10 +1,5 @@
 @props(['post'])
 
-@php
-    $stimmen = $post->agree_count + $post->dissent_count;
-    $zustimmung = $stimmen > 0 ? round($post->agree_count / $stimmen * 100, 2) : 0;
-@endphp
-
 <article class="item">
     <p class="item__top">
         <span>{{ $post->topic?->name ?? 'ohne thema' }}</span>
@@ -18,14 +13,7 @@
 
     <p class="item__excerpt">{{ Str::limit($post->body, 140) }}</p>
 
-    {{-- Verkleinerter Widerspruchsbalken. Ohne Stimmen bleibt die Zeile
-         leer statt bei null zu behaupten, es herrsche Einigkeit. --}}
-    @if ($stimmen > 0)
-        <div class="item__bar"
-             role="img"
-             aria-label="{{ $post->agree_count }} zustimmung, {{ $post->dissent_count }} widerspruch">
-            <span class="bar__agree" style="width: {{ $zustimmung }}%"></span>
-            <span class="bar__dissent" style="width: {{ 100 - $zustimmung }}%"></span>
-        </div>
-    @endif
+    {{-- Verkleinerte Fassung des Widerspruchsbalkens. Ohne Stimmen bleibt
+         die Zeile leer, statt bei null Einigkeit zu behaupten. --}}
+    <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count" compact/>
 </article>

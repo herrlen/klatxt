@@ -59,7 +59,7 @@
         {{ $drafts->links() }}
 
     @else
-        <div class="sect">konto</div>
+        <x-eyebrow class="sect">konto</x-eyebrow>
         <ul class="rowlist">
             <li>
                 <span class="rowlist__key" style="display: flex; justify-content: space-between; padding: 12px 0">
@@ -91,7 +91,7 @@
             pseudonym, adresse und passwort lassen sich noch nicht aendern.
         </p>
 
-        <div class="sect">daten</div>
+        <x-eyebrow class="sect">daten</x-eyebrow>
         <ul class="rowlist">
             <li>
                 <a href="{{ route('account.export') }}">

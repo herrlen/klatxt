@@ -100,6 +100,13 @@ class ProduktregelnTest extends TestCase
         $this->assertStringContainsString('>txt<', $html);
     }
 
+    public function test_der_claim_steht_klein_und_mit_punkt(): void
+    {
+        // Er erklaert an genau der Stelle, an der er steht, warum
+        // "umstritten" die Standardsortierung ist.
+        $this->get('/')->assertSee('was strittig ist, steht oben.', false);
+    }
+
     public function test_das_wort_klartext_kommt_in_der_oberflaeche_nicht_vor(): void
     {
         foreach (['/', route('posts.show', Post::factory()->for(User::factory())->create())] as $url) {

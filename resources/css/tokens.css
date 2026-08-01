@@ -1,0 +1,98 @@
+/* ==========================================================================
+   klatxt - Gestaltungstokens
+
+   Die einzige Datei im Projekt, in der Farbwerte als Hexcode stehen duerfen.
+   Alles andere greift ueber var(--token) darauf zu; ein Test schlaegt fehl,
+   sobald irgendwo sonst in resources/ ein Hexcode auftaucht.
+
+   Werte exakt nach docs/design-spec.md. Nichts hier erfinden, nichts
+   ergaenzen - wer einen neuen Token braucht, aendert erst die
+   Spezifikation.
+   ========================================================================== */
+
+:root {
+    /* ------------------------------------------------------------------
+       Farbe
+
+       Keine Verlaeufe, keine Schatten, keine Transparenzen. Tiefe entsteht
+       ausschliesslich ueber den Flaechenkontrast zwischen --paper und
+       --surface.
+       ------------------------------------------------------------------ */
+
+    --ink: #14171B;
+    --paper: #E7EAE4;
+    --surface: #FCFCFA;
+    --rule: #CBCFC6;
+    --muted: #666D63;
+    --agree: #2942C9;
+    --dissent: #7A2B5E;
+
+    /* ------------------------------------------------------------------
+       Schrift
+
+       Eine Familie fuer alles. Es gibt bewusst keinen zweiten Stack:
+       Hierarchie entsteht ueber Schnitt, Schreibweise, Laufweite, Farbe
+       und Groesse - nicht ueber die Schriftwahl.
+       ------------------------------------------------------------------ */
+
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono",
+        "Roboto Mono", Menlo, Consolas, monospace;
+
+    /* Groessen der Typskala */
+    --size-title-thread: 21px;
+    --size-title-feed: 18px;
+    --size-post: 15px;
+    --size-comment: 14px;
+    --size-secondary: 13.5px;
+    --size-pseudonym: 12.5px;
+    --size-meta: 11px;
+    --size-wordmark: 13px;
+
+    /* Gewichte */
+    --weight-text: 400;
+    --weight-medium: 500;
+    --weight-strong: 600;
+    --weight-title: 700;
+
+    /* Laufweiten. Negativ im Inhalt, positiv in der Struktur. */
+    --track-title-thread: -0.015em;
+    --track-title-feed: -0.01em;
+    --track-meta: 0.04em;
+    --track-label: 0.1em;
+    --track-wordmark: 0.22em;
+
+    /* Zeilenhoehen. Monospace braucht mehr Luft, weil die gleichmaessigen
+       Zeichenbreiten das Auge weniger fuehren. */
+    --leading-title-thread: 1.30;
+    --leading-title-feed: 1.32;
+    --leading-post: 1.72;
+    --leading-comment: 1.65;
+    --leading-secondary: 1.55;
+
+    /* ------------------------------------------------------------------
+       Mass und Raum
+       ------------------------------------------------------------------ */
+
+    /* Rail: die eine Einheit, ueber die Verschachtelung ausgedrueckt wird. */
+    --rail: 13px;
+
+    /* Mindestgroesse fuer alles Antippbare */
+    --touch: 44px;
+
+    /* Hoehe des Widerspruchsbalkens */
+    --bar-height: 6px;
+
+    /* Vertikaler Rhythmus */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+
+    /* Lesbreite. 62 Zeichen ist die Obergrenze aus der Spezifikation -
+       darueber wird Monospace ueber lange Absaetze anstrengend. */
+    --measure: 62ch;
+
+    /* Einzige Bewegung im System: der Einblendvorgang beim Ansichtswechsel. */
+    --motion: 180ms;
+}

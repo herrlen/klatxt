@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Hausschrift: IBM Plex Mono
+
+   Selbst gehostet aus public/fonts/. Kein Google Fonts, kein CDN, kein
+   externer Request - das LG Muenchen I hat am 20.01.2022 (3 O 17493/20)
+   Schadensersatz zugesprochen, weil eine Seite Google Fonts dynamisch
+   nachlud und dabei die IP des Besuchers in die USA uebertrug.
+
+   Drei Schnitte, latin: Regular fuer Fliesstext, Medium fuer Pseudonyme
+   und Wortmarke, SemiBold fuer Titel. Zusammen rund 48 KB.
+
+   Lizenz: SIL Open Font License 1.1, Kopie in public/fonts/LICENSE.txt.
+
+   Die Dateien liegen unter public/ und nicht im Vite-Build: sie aendern
+   sich nie, und ein stabiler Pfad laesst sich vorladen.
+   ========================================================================== */
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    /* swap statt block: lieber sofort im Systemfallback lesen als eine
+       halbe Sekunde auf eine leere Seite schauen. Der Fallback ist
+       ebenfalls Monospace, der Umbruch springt also kaum. */
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    src: url("/fonts/ibm-plex-mono-500.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    src: url("/fonts/ibm-plex-mono-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
