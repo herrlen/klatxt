@@ -19,6 +19,8 @@
     :indexable="! $leer"
     :schema="[Schema::breadcrumb($stationen), Schema::collectionPage($topic, $posts)]"
 >
+    <x-breadcrumb :stationen="$stationen"/>
+
     <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $topic->name }}</h1>
 
     <div class="sortbar" role="navigation" aria-label="Sortierung">

@@ -916,6 +916,44 @@ select {
     text-underline-offset: 2px;
 }
 
+/* --------------------------------------------------------------------------
+   Navigationspfad
+
+   Steht ueber dem Titel und nennt den Weg: klatxt / Thema / These. Auf einer
+   Plattform, deren Nutzer keine Links setzen koennen, ist er einer der wenigen
+   Wege, auf denen ueberhaupt intern verlinkt wird - er ist Navigation und
+   Seitenstruktur in einem.
+   -------------------------------------------------------------------------- */
+
+.breadcrumb {
+    margin-bottom: var(--space-md);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+.breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Der Trenner kommt aus dem CSS und nicht aus dem Markup: vorgelesen waere
+   ein Schraegstrich zwischen jeder Station nur Geraeusch. */
+.breadcrumb__item + .breadcrumb__item::before {
+    content: "/";
+    margin-right: var(--space-xs);
+}
+
+/* Die aktuelle Seite ist kein Link und sieht auch nicht so aus. */
+.breadcrumb__item [aria-current="page"] {
+    color: var(--ink);
+}
+
 .empty-note {
     font-size: var(--size-secondary);
     line-height: var(--leading-secondary);

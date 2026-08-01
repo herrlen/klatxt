@@ -47,4 +47,17 @@ return [
         'badge' => 'gegenrede',
     ],
 
+    /*
+     * Navigation. Die Beschriftungen stehen hier und nicht inline, weil
+     * aria-label ebenso ein nutzersichtbarer Text ist wie ein Knopf - nur
+     * dass ihn andere Leute lesen.
+     */
+    'nav' => [
+        // Kein "Sie befinden sich hier": A2 kennt nur das Du, und eine
+        // Sprachausgabe liest diesen Text genauso vor wie jeden anderen.
+        'breadcrumb' => 'navigationspfad',
+        'topics' => 'themen',
+        'home' => 'klatxt',
+    ],
+
 ];

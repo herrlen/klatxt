@@ -33,6 +33,9 @@
 >
     <x-status/>
 
+    {{-- Dieselbe Liste, die oben als BreadcrumbList im Kopf steht. --}}
+    <x-breadcrumb :stationen="$stationen"/>
+
     {{--
         Ab hier Microdata, nicht JSON-LD.
 

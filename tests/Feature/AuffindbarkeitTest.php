@@ -456,6 +456,27 @@ it('gibt datumsangaben maschinenlesbar aus', function (): void {
  * Interne Verlinkung
  */
 
+it('zeigt den navigationspfad sichtbar und maschinenlesbar gleich an', function (): void {
+    $this->post->forceFill(['topic_id' => $this->thema->id])->save();
+
+    $html = $this->get($this->post->canonicalUrl())->getContent();
+
+    // Sichtbar: klatxt / Stadt / Titel
+    expect($html)->toContain('aria-label="navigationspfad"')
+        ->and($html)->toContain('<span aria-current="page">'.$this->post->title.'</span>');
+
+    // Und dieselbe Kette im Markup. Eine sichtbare Krume, die etwas anderes
+    // sagt als die maschinenlesbare, ist schlimmer als gar keine.
+    expect($html)->toContain('"@type":"BreadcrumbList"')
+        ->and($html)->toContain('"name":"'.$this->thema->name.'"');
+});
+
+it('laesst die krume weg, wo es keinen weg zu zeigen gibt', function (): void {
+    // Auf der Startseite waere eine einstufige Krume nur eine Zeile, die
+    // "klatxt" sagt - das steht schon in der Kopfzeile.
+    expect($this->get('/')->getContent())->not->toContain('aria-label="navigationspfad"');
+});
+
 it('verlinkt jeden beitrag ueber themenseite und verwandte thesen', function (): void {
     $verwandt = app(PostService::class)->createPublished(
         $this->autor,
