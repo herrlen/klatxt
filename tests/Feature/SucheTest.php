@@ -13,10 +13,11 @@ use Database\Seeders\TopicSeeder;
 /*
  * Die Suche.
  *
- * Wichtig zum Verstaendnis dieser Tests: sie laufen auf SQLite und nehmen
- * damit den LIKE-Fallback, nicht den FULLTEXT-Lauf, der in Produktion greift
- * (siehe SearchService). Geprueft wird deshalb Verhalten, das beide Wege
- * teilen muessen - nicht die Eigenheiten des einen.
+ * Diese Tests liefen einmal an der wichtigsten Eigenschaft vorbei: Solange die
+ * Suche auf MySQL einen Volltextindex nutzte und auf SQLite - also hier - LIKE,
+ * prueften sie einen Weg, den in Produktion niemand nahm. Der Unterschied fiel
+ * erst am fertigen System auf. Seitdem gibt es nur noch einen Weg, und der
+ * Kompositum-Test unten ist der Waechter darueber.
  */
 
 beforeEach(function (): void {
@@ -44,6 +45,23 @@ it('findet beitraege, antworten, themen und konten', function (): void {
 
     expect(app(SearchService::class)->search('Stadt')['topics'])->toHaveCount(1);
     expect(app(SearchService::class)->search('hallenbad')['people'])->toHaveCount(1);
+});
+
+it('findet auch den teil eines wortes, nicht nur ganze woerter', function (): void {
+    // Der Test, der gefehlt hat. Im Deutschen ist das Kompositum der
+    // Normalfall: wer "parken" tippt, meint "Anwohnerparken", und wer
+    // "verbot" tippt, meint "Verbrennerverbot". Ein Volltextindex trifft nur
+    // ganze Woerter und fand deshalb keins von beiden - aufgefallen ist das
+    // erst am fertigen System, weil hier immer schon LIKE lief.
+    expect(app(SearchService::class)->search('parken')['posts'])->toHaveCount(1);
+
+    app(CommentService::class)->create(
+        $this->post,
+        $this->autor,
+        'Ein Stellplatzschluessel loest das Problem nicht.',
+    );
+
+    expect(app(SearchService::class)->search('platz')['comments'])->toHaveCount(1);
 });
 
 it('weist zu kurze anfragen ab, statt fast alles zu treffen', function (): void {
