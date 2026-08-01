@@ -7,11 +7,14 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PostController::class, 'index'])->name('posts.index');
 Route::get('/beitrag/{post}', [PostController::class, 'show'])->name('posts.show');
+Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
 
 /*
  * Anmeldung und Registrierung.
@@ -41,6 +44,35 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/passwort-neu', [PasswordResetController::class, 'update'])
         ->middleware('throttle:login')
         ->name('password.update');
+});
+
+/*
+ * Schreiben setzt eine bestaetigte Adresse voraus - das ist der Zweck des
+ * Double-Opt-in. Lesen, Bewerten und das eigene Konto verwalten geht auch
+ * ohne: dort schuetzt die Bestaetigung niemanden.
+ */
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('/schreiben', [PostController::class, 'create'])->name('posts.create');
+    Route::post('/schreiben', [PostController::class, 'store'])
+        ->middleware('throttle:beitrag')
+        ->name('posts.store');
+
+    Route::get('/entwurf/{post}', [PostController::class, 'edit'])->name('posts.edit');
+    Route::put('/entwurf/{post}', [PostController::class, 'update'])
+        ->middleware('throttle:beitrag')
+        ->name('posts.update');
+    Route::delete('/entwurf/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+    /*
+     * Antworten auf den Beitrag und auf einen Kommentar teilen sich
+     * Controller und Formular. Der optionale Elternparameter entscheidet,
+     * ob die Antwort auf Ebene 1 landet oder tiefer.
+     */
+    Route::get('/beitrag/{post}/antwort/{parent?}', [CommentController::class, 'create'])
+        ->name('comments.create');
+    Route::post('/beitrag/{post}/antwort/{parent?}', [CommentController::class, 'store'])
+        ->middleware('throttle:kommentar')
+        ->name('comments.store');
 });
 
 Route::middleware('auth')->group(function (): void {

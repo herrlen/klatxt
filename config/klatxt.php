@@ -54,6 +54,17 @@ return [
     ],
 
     /*
+     * Wie viel ein Konto pro Zeitraum schreiben darf. Nicht als Schikane,
+     * sondern damit ein uebernommenes Konto nicht in einer Nacht die halbe
+     * Plattform vollschreiben kann. Wer legitim mehr schreibt als das,
+     * schreibt nicht mehr, sondern flutet.
+     */
+    'writing' => [
+        'posts_per_day' => 10,
+        'comments_per_hour' => 60,
+    ],
+
+    /*
      * Konto und Registrierung.
      */
     'account' => [

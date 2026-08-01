@@ -61,6 +61,23 @@ class AppServiceProvider extends ServiceProvider
         // Der Versand von Verifizierungs- und Reset-Mails ist ein Weg, eine
         // fremde Adresse zuzumuellen - deshalb enger gefasst.
         RateLimiter::for('mail', fn (Request $request) => Limit::perHour(6)->by($request->ip()));
+
+        /*
+         * Schreibgrenzen haengen dagegen am Konto, nicht an der IP: hinter
+         * einem Firmenanschluss oder einem Mobilfunk-NAT sitzen viele
+         * Leute, und die duerfen sich nicht gegenseitig aussperren.
+         *
+         * Entwuerfe zaehlen nicht mit - gezaehlt wird beim
+         * Veroeffentlichen. Wer zehnmal ansetzt und einmal abschickt,
+         * hat einmal geschrieben.
+         */
+        RateLimiter::for('beitrag', fn (Request $request) => Limit::perDay(
+            (int) config('klatxt.writing.posts_per_day')
+        )->by((string) $request->user()?->id));
+
+        RateLimiter::for('kommentar', fn (Request $request) => Limit::perHour(
+            (int) config('klatxt.writing.comments_per_hour')
+        )->by((string) $request->user()?->id));
     }
 
     /**

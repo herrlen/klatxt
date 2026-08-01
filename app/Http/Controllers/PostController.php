@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PostRequest;
 use App\Models\Post;
+use App\Models\Topic;
 use App\Services\CommentService;
 use App\Services\PostService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -43,5 +46,78 @@ class PostController extends Controller
             'post' => $post->load(['user:id,pseudonym', 'topic:id,name,slug']),
             'comments' => $this->comments->forPost($post),
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('posts.form', [
+            'post' => null,
+            'topics' => Topic::orderBy('name')->get(),
+        ]);
+    }
+
+    /** Bearbeitet wird nur, was noch nicht veroeffentlicht ist. */
+    public function edit(Post $post): View
+    {
+        $this->authorize('update', $post);
+
+        return view('posts.form', [
+            'post' => $post,
+            'topics' => Topic::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(PostRequest $request): RedirectResponse
+    {
+        return $this->save($request, null);
+    }
+
+    public function update(PostRequest $request, Post $post): RedirectResponse
+    {
+        $this->authorize('update', $post);
+
+        return $this->save($request, $post);
+    }
+
+    /**
+     * Speichern und Veroeffentlichen laufen durch denselben Weg, damit ein
+     * Entwurf beim Veroeffentlichen nicht doppelt angelegt wird.
+     */
+    private function save(PostRequest $request, ?Post $draft): RedirectResponse
+    {
+        $topic = $request->filled('topic_id')
+            ? Topic::find($request->integer('topic_id'))
+            : null;
+
+        $post = $this->posts->saveDraft(
+            $request->user(),
+            (string) $request->input('title', ''),
+            (string) $request->input('body', ''),
+            $topic,
+            $draft,
+        );
+
+        if (! $request->wantsToPublish()) {
+            return redirect()
+                ->route('posts.edit', $post)
+                ->with('status', 'entwurf gespeichert.');
+        }
+
+        $this->posts->publish($post);
+
+        return redirect()
+            ->route('posts.show', $post)
+            ->with('status', 'veroeffentlicht.');
+    }
+
+    public function destroy(Post $post): RedirectResponse
+    {
+        $this->authorize('delete', $post);
+
+        $post->delete();
+
+        return redirect()
+            ->route('account.show', ['reiter' => 'entwuerfe'])
+            ->with('status', 'entwurf geloescht.');
     }
 }

@@ -13,7 +13,12 @@
                 @if ($post->topic)
                     <span>{{ $post->topic->name }}</span> &middot;
                 @endif
-                <span>{{ $post->author_name }}</span> &middot;
+                @if ($post->user)
+                    <a href="{{ route('profiles.show', $post->user) }}" class="plain">{{ $post->author_name }}</a>
+                @else
+                    <span>{{ $post->author_name }}</span>
+                @endif
+                &middot;
                 <span>{{ $post->created_at->diffForHumans() }}</span> &middot;
                 <span>{{ $post->comment_count }} kommentare</span>
             </p>

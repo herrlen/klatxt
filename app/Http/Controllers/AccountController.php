@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\DeleteUserAccount;
 use App\Actions\ExportUserData;
+use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,10 +15,29 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
+    public function __construct(private readonly ProfileService $profiles) {}
+
+    /**
+     * Das eigene Profil. Derselbe Kopf wie bei fremden Profilen, plus die
+     * beiden Dinge, die nur das eigene Konto sieht: Entwuerfe und
+     * Einstellungen.
+     */
     public function show(Request $request): View
     {
+        $user = $request->user();
+
+        $reiter = match ($request->query('reiter')) {
+            'entwuerfe' => 'entwuerfe',
+            'konto' => 'konto',
+            default => 'beitraege',
+        };
+
         return view('account.show', [
-            'user' => $request->user(),
+            'user' => $user,
+            'statistik' => $this->profiles->statistics($user),
+            'reiter' => $reiter,
+            'posts' => $reiter === 'beitraege' ? $this->profiles->posts($user) : null,
+            'drafts' => $reiter === 'entwuerfe' ? $this->profiles->drafts($user) : null,
         ]);
     }
 

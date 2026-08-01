@@ -33,6 +33,24 @@ final class ContentRules
         return self::stringBetween('comment');
     }
 
+    /**
+     * Ein Entwurf darf unfertig sein: kein Titel, kein Thema, unterhalb
+     * der Mindestlaenge. Nur die Obergrenzen gelten schon hier - sie
+     * schuetzen die Spaltenbreite, nicht die Textqualitaet.
+     *
+     * @return array<int, string>
+     */
+    public static function draftTitle(): array
+    {
+        return ['nullable', 'string', 'max:'.self::bounds('title')['max']];
+    }
+
+    /** @return array<int, string> */
+    public static function draftPost(): array
+    {
+        return ['nullable', 'string', 'max:'.self::bounds('post')['max']];
+    }
+
     /** @return array<int, string> */
     private static function stringBetween(string $key): array
     {

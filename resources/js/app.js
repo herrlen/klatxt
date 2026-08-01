@@ -1,11 +1,176 @@
 /*
- * Bewusst leer.
+ * klatxt kommt ohne JS-Framework aus. Was hier steht, ist Komfort und
+ * nichts weiter: Zeichenzaehler, Mindestlaengen-Balken und der Statustext
+ * ueber der Schaltflaeche.
  *
- * klatxt kommt ohne JS-Framework aus - Livewire bringt Alpine selbst mit,
- * mehr ist nicht vorgesehen. axios wurde entfernt, weil Livewire seinen
- * eigenen Transport nutzt und jedes zusaetzliche Kilobyte gegen das
- * LCP-Ziel arbeitet.
- *
- * Was hier hinein darf: kleine, konkrete Ergaenzungen wie ein
- * Zeichenzaehler. Kein Framework.
+ * Alles davon ist Beiwerk. Ohne JavaScript laesst sich jedes Formular
+ * vollstaendig ausfuellen und absenden - die Grenzen gelten serverseitig
+ * (ContentRules), die Themenwahl sind Radiobuttons, und die Schaltflaeche
+ * ist im Markup aktiv. Erst dieses Skript darf sie sperren, und nur, wenn
+ * es selbst laeuft.
  */
+
+/** Zaehlt Zeichen wie mb_strlen: ein Emoji ist eins, nicht vier. */
+function zeichen(wert) {
+    return [...wert].length;
+}
+
+/**
+ * Der Zaehler bleibt unsichtbar, bis der Text sich der Obergrenze naehert.
+ * Ein dauerhaft sichtbarer Zaehler macht aus dem Schreiben eine Aufgabe
+ * mit Sollwert - die Schwelle steht in config/klatxt.php.
+ */
+function zaehlerVerbinden(feld) {
+    const zaehler = document.querySelector(`[data-counter-for="${feld.id}"]`);
+
+    if (!zaehler) {
+        return;
+    }
+
+    const max = Number(zaehler.dataset.max);
+    const schwelle = Number(zaehler.dataset.revealAt) * max;
+
+    const aktualisieren = () => {
+        const n = zeichen(feld.value);
+
+        zaehler.textContent = `${n}/${max}`;
+        zaehler.classList.toggle('is-on', n >= schwelle);
+        zaehler.classList.toggle('is-over', n > max);
+    };
+
+    feld.addEventListener('input', aktualisieren);
+    aktualisieren();
+}
+
+/**
+ * Der Balken unter dem Textfeld fuellt sich bis zur Mindestlaenge und
+ * verschwindet danach. Er sagt, wie weit es noch ist, und hoert dann auf.
+ */
+function mindestlaengeVerbinden(feld, form) {
+    const rail = form.querySelector('[data-minrail]');
+
+    if (!rail) {
+        return null;
+    }
+
+    const fill = rail.querySelector('.minrail__fill');
+    const label = form.querySelector('[data-minlabel]');
+    const rest = form.querySelector('[data-minleft]');
+    const min = Number(rail.dataset.min);
+
+    return () => {
+        const n = zeichen(feld.value.trim());
+        const fehlt = Math.max(0, min - n);
+
+        fill.style.width = `${Math.min(100, (n / min) * 100)}%`;
+        rail.classList.toggle('is-done', fehlt === 0);
+
+        if (label) {
+            label.textContent = fehlt === 0
+                ? 'mindestlaenge erreicht'
+                : `mindestlaenge ${min} zeichen`;
+        }
+
+        if (rest) {
+            rest.textContent = fehlt === 0 ? '✓' : String(fehlt);
+        }
+    };
+}
+
+/**
+ * Der Statustext in der Daumenzone nennt, was noch fehlt - und zwar
+ * alles, nicht nur den ersten Mangel. Wer drei Dinge nachtragen muss,
+ * soll das in einem Blick sehen und nicht in drei Anlaeufen.
+ */
+function schreibformular(form) {
+    const titel = form.querySelector('[data-write-title]');
+    const text = form.querySelector('[data-write-body]');
+    const status = form.querySelector('[data-dock-state]');
+    const knopf = form.querySelector('[data-publish]');
+
+    [titel, text].filter(Boolean).forEach(zaehlerVerbinden);
+
+    if (!text || !status || !knopf) {
+        return;
+    }
+
+    const railAktualisieren = mindestlaengeVerbinden(text, form);
+
+    const grenzen = {
+        titelMin: Number(titel?.dataset.min ?? 0),
+        titelMax: Number(titel?.dataset.max ?? 0),
+        textMin: Number(text.dataset.min),
+        textMax: Number(text.dataset.max),
+    };
+
+    const pruefen = () => {
+        const t = titel ? zeichen(titel.value.trim()) : 0;
+        const n = zeichen(text.value.trim());
+        const thema = form.querySelector('[name="topic_id"]:checked');
+
+        const fehlt = [];
+
+        if (t === 0) {
+            fehlt.push('titel fehlt');
+        } else if (t < grenzen.titelMin) {
+            fehlt.push('titel zu kurz');
+        } else if (t > grenzen.titelMax) {
+            fehlt.push('titel zu lang');
+        }
+
+        if (!thema) {
+            fehlt.push('thema fehlt');
+        }
+
+        if (n < grenzen.textMin) {
+            fehlt.push(`noch ${grenzen.textMin - n} zeichen`);
+        } else if (n > grenzen.textMax) {
+            fehlt.push('text zu lang');
+        }
+
+        if (railAktualisieren) {
+            railAktualisieren();
+        }
+
+        status.textContent = fehlt.length
+            ? fehlt.join(' · ')
+            : `thema ${thema.dataset.name} · bereit`;
+
+        knopf.disabled = fehlt.length > 0;
+    };
+
+    form.addEventListener('input', pruefen);
+    form.addEventListener('change', pruefen);
+    pruefen();
+}
+
+/** Antwortformular: nur Zaehler und die Untergrenze von zwei Zeichen. */
+function antwortformular(form) {
+    const text = form.querySelector('[data-write-body]');
+    const knopf = form.querySelector('[data-publish]');
+
+    if (!text) {
+        return;
+    }
+
+    zaehlerVerbinden(text);
+
+    if (!knopf) {
+        return;
+    }
+
+    const min = Number(text.dataset.min);
+    const max = Number(text.dataset.max);
+
+    const pruefen = () => {
+        const n = zeichen(text.value.trim());
+
+        knopf.disabled = n < min || n > max;
+    };
+
+    form.addEventListener('input', pruefen);
+    pruefen();
+}
+
+document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);
+document.querySelectorAll('[data-form="antwort"]').forEach(antwortformular);

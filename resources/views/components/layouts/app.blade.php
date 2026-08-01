@@ -22,8 +22,13 @@
         <a href="{{ route('posts.index') }}" class="plain">
             <x-wordmark/>
         </a>
-        <nav class="meta" aria-label="Konto">
+        <nav class="meta" aria-label="Konto" style="display: flex; gap: var(--space-md)">
             @auth
+                {{-- Schreiben erscheint erst mit bestaetigter Adresse. Ein
+                     Link, der nur zu einer Sperre fuehrt, ist kein Angebot. --}}
+                @if (auth()->user()->hasVerifiedEmail())
+                    <a href="{{ route('posts.create') }}" class="plain">schreiben</a>
+                @endif
                 <a href="{{ route('account.show') }}" class="plain">{{ auth()->user()->pseudonym }}</a>
             @else
                 <a href="{{ route('login') }}" class="plain">{{ __('klatxt.auth.login') }}</a>
