@@ -40,8 +40,32 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+# Pflichtwerte, ohne die die Anwendung nach dem Deployment zwar startet,
+# aber an der ersten Registrierung abbricht. Lieber hier scheitern als
+# in Produktion.
+echo "==> Server-.env pruefen"
+for KEY in KLATXT_IP_PEPPER APP_KEY; do
+  if ! ssh_cmd "grep -qE '^${KEY}=.+' $REMOTE_DIR/.env"; then
+    echo "    Abbruch: ${KEY} fehlt oder ist leer in der Server-.env." >&2
+    echo "    Pepper erzeugen mit: php artisan klatxt:pepper" >&2
+    exit 1
+  fi
+done
+
 echo "==> Nach GitHub pushen"
 git push origin "$BRANCH"
+
+# Vor jeder Migration eine Sicherung. Sie ist der einzige Rueckweg: DDL
+# laesst sich in MySQL nicht in einer Transaktion zurueckrollen, und
+# migrate:rollback hilft nicht bei einer Migration, die Daten umtraegt.
+echo "==> Datenbank sichern"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+ssh_cmd "cd $REMOTE_DIR && mkdir -p ../backup && \
+  php -r '\$e=parse_ini_file(\".env\"); printf(\"%s\n%s\n%s\n%s\n\", \$e[\"DB_HOST\"], \$e[\"DB_DATABASE\"], \$e[\"DB_USERNAME\"], \$e[\"DB_PASSWORD\"]);' \
+  | { read H; read D; read U; read P; \
+      MYSQL_PWD=\"\$P\" mysqldump --single-transaction --routines -h \"\$H\" -u \"\$U\" \"\$D\" \
+      > ../backup/klatxt-$STAMP.sql; } && \
+  ls -lh ../backup/klatxt-$STAMP.sql"
 
 echo "==> Server zieht den neuen Stand"
 ssh_cmd "cd $REMOTE_DIR && \
@@ -49,10 +73,25 @@ ssh_cmd "cd $REMOTE_DIR && \
   git reset --hard origin/$BRANCH && \
   composer install --no-dev --optimize-autoloader --no-interaction && \
   php artisan migrate --force && \
+  php artisan db:seed --class=TopicSeeder --force && \
   php artisan config:cache && \
   php artisan route:cache && \
   php artisan view:cache && \
   php artisan event:cache"
+
+# Der TopicSeeder laeuft bei jedem Deployment mit: er arbeitet ueber
+# firstOrCreate und ist damit wiederholbar. Ohne ihn gibt es keine Themen,
+# und ohne Thema laesst sich kein Beitrag veroeffentlichen.
+
+echo "==> Nachpruefung"
+ssh_cmd "cd $REMOTE_DIR && php -r '
+require \"vendor/autoload.php\"; \$a=require \"bootstrap/app.php\";
+\$a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+printf(\"    themen=%d beitraege=%d kommentare=%d stimmen=%d konten=%d\n\",
+  DB::table(\"topics\")->count(), DB::table(\"posts\")->count(),
+  DB::table(\"comments\")->count(), DB::table(\"votes\")->count(),
+  DB::table(\"users\")->count());
+'"
 
 # opcache.validate_timestamps=0: FPM liest geaenderte Dateien sonst nicht neu.
 # In dieser Umgebung wird der FPM-Master zwar haeufig erneuert, verlassen
