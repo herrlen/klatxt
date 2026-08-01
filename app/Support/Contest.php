@@ -86,6 +86,38 @@ final class Contest
     }
 
     /**
+     * Der Balken als Satz.
+     *
+     * Zwei Anforderungen treffen sich hier in einem Text. Fuer eine
+     * Sprachausgabe ist ein reiner CSS-Balken ein leeres Kaestchen; fuer eine
+     * Suchmaschine oder ein Sprachmodell ebenso. Beide brauchen den Wert als
+     * Sprache, und beide sollen dieselbe Zahl bekommen wie das Auge.
+     *
+     * Formuliert aus der Sicht des Widerspruchs, nicht der Zustimmung: der
+     * Balken misst Umstrittenheit, nicht Beliebtheit.
+     *
+     * Null, solange niemand abgestimmt hat - eine Null Prozent zu behaupten,
+     * wo schlicht keine Meinung vorliegt, waere eine erfundene Zahl.
+     */
+    public static function statement(int $agree, int $dissent): ?string
+    {
+        $share = self::agreeShare($agree, $dissent);
+
+        if ($share === null) {
+            return null;
+        }
+
+        $total = $agree + $dissent;
+
+        return sprintf(
+            '%d %% Widerspruch bei %d %s',
+            round(100 - $share),
+            $total,
+            $total === 1 ? 'Bewertung' : 'Bewertungen',
+        );
+    }
+
+    /**
      * Der Text fuer aria-label. Nennt beide Anteile in Prozent, wie in der
      * Spezifikation verlangt - eine Sprachausgabe kann einen Balken sonst
      * nur als "Bild" ansagen.
@@ -98,10 +130,17 @@ final class Contest
             return 'Noch keine Stimmen';
         }
 
+        $total = $agree + $dissent;
+
+        // Der Anteil allein sagt nichts ueber das Gewicht: 100 Prozent
+        // Zustimmung bei einer Stimme klingt vorgelesen wie ein Ergebnis.
+        // Deshalb steht die Zahl der Bewertungen mit im Label.
         return sprintf(
-            '%d Prozent Zustimmung, %d Prozent Widerspruch - %s',
+            '%d Prozent Zustimmung, %d Prozent Widerspruch bei %d %s - %s',
             round($share),
             round(100 - $share),
+            $total,
+            $total === 1 ? 'Bewertung' : 'Bewertungen',
             self::label($agree, $dissent),
         );
     }

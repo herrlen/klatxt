@@ -1,4 +1,25 @@
-@props(['title' => null])
+@props([
+    'title' => null,
+    'description' => null,
+    'canonical' => null,
+    'indexable' => true,
+    'ogType' => 'website',
+    'schema' => null,
+])
+
+@php
+    use App\Support\Schema;
+    use App\Support\Seo;
+
+    $seitentitel = Seo::title($title);
+    $kanonisch = $canonical ?? Seo::canonical();
+
+    // Organisation und Website stehen auf jeder Seite, nicht nur auf der
+    // Startseite. Der Name ist ein kleingeschriebenes Kunstwort dicht an
+    // einem gebräuchlichen deutschen Wort - ohne wiederholtes Entitätssignal
+    // ordnen Suchsysteme Aussagen der falschen Sache zu.
+    $knoten = array_merge([Schema::organization(), Schema::website()], (array) $schema);
+@endphp
         <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -8,13 +29,58 @@
     <meta name="color-scheme" content="light">
 
     {{-- Die Marke wird immer klein geschrieben. --}}
-    <title>{{ $title ? $title.' - klatxt' : 'klatxt' }}</title>
+    <title>{{ $seitentitel }}</title>
+
+    @if ($description)
+        <meta name="description" content="{{ $description }}">
+    @endif
 
     {{--
-        Keine externen Ressourcen: keine Web-Fonts, kein CDN, keine
+        Genau eine kanonische Adresse je Seite. Sortier- und Seitenparameter
+        erzeugen keine eigene Seite, sondern dieselbe Liste in anderer
+        Reihenfolge - ihr Canonical zeigt deshalb auf die parameterlose Form.
+    --}}
+    <link rel="canonical" href="{{ $kanonisch }}">
+
+    {{--
+        Kein nosnippet und kein enges max-snippet: eine Seite muss indexiert
+        UND snippet-fähig sein, um in generativen Suchfunktionen überhaupt
+        auftauchen zu können. "noindex, follow" statt "nofollow", damit eine
+        dünne Seite kein Sackgassen-Knoten wird.
+    --}}
+    <meta name="robots" content="{{ Seo::robots((bool) $indexable) }}">
+
+    {{-- Der 400er-Schnitt trägt den Fließtext und steht im kritischen Pfad.
+         Die anderen beiden holt der Browser erst, wenn er sie braucht. --}}
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-mono-400.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
+
+    {{--
+        Open Graph. Bei einer Plattform ohne klickbare Links ist die geteilte
+        Vorschau das einzige Verbreitungsmittel, das es gibt.
+
+        TODO(offen): og:image fehlt noch. Vorgesehen ist eine serverseitig
+        erzeugte Balkengrafik je Diskussion; sie braucht IBM Plex Mono als
+        TTF, im Repo liegt bisher nur WOFF2. Bis dahin bleibt die Karte
+        "summary" - eine große Karte ohne Bild sieht kaputt aus.
+    --}}
+    <meta property="og:type" content="{{ $ogType }}">
+    <meta property="og:site_name" content="klatxt">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:title" content="{{ $title ?? 'klatxt' }}">
+    <meta property="og:url" content="{{ $kanonisch }}">
+    @if ($description)
+        <meta property="og:description" content="{{ $description }}">
+    @endif
+    <meta name="twitter:card" content="summary">
+
+    {{--
+        Keine externen Ressourcen: keine Web-Fonts, kein CDN, kein
         Remote-Assets. Alles kommt aus dem eigenen Build.
     --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <script type="application/ld+json">{!! Schema::graph($knoten) !!}</script>
 </head>
 <body>
 <header class="masthead">
@@ -72,5 +138,20 @@
 
     {{ $slot }}
 </main>
+
+{{--
+    Der Fuß trägt die interne Struktur.
+
+    Das ist kein Ziergriff: weil Nutzer-URLs nicht klickbar sind und es weder
+    Folgen noch Hashtags gibt, entstehen interne Links ausschließlich durch
+    die Plattform selbst. Ohne die Themenübersicht wäre die Domain eine flache
+    Liste und jeder Thread nach ein paar Tagen nur noch über die Sitemap
+    erreichbar.
+--}}
+<footer class="masthead" style="margin-top: var(--space-xl)">
+    <nav class="meta shell" aria-label="Übersicht" style="display: flex; gap: var(--space-md)">
+        <a href="{{ route('topics.index') }}" class="plain">themen</a>
+    </nav>
+</footer>
 </body>
 </html>

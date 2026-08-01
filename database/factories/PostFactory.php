@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Post;
 use App\Models\Topic;
 use App\Models\User;
+use App\Services\PostService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -27,6 +28,14 @@ class PostFactory extends Factory
             'body' => $this->faker->realTextBetween(300, 1200),
             'published_at' => now(),
             'last_activity_at' => now(),
+
+            // Ein Entwurf hat keinen Slug - er hat auch keine oeffentliche
+            // Adresse. Fuer veroeffentlichte Beitraege laeuft die Vergabe durch
+            // dieselbe Stelle wie in der Anwendung, inklusive Sperrliste und
+            // Kollisionssuffix.
+            'slug' => fn (array $attribute): ?string => $attribute['published_at'] === null
+                ? null
+                : app(PostService::class)->uniqueSlug((string) $attribute['title']),
         ];
     }
 

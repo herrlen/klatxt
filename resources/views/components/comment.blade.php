@@ -1,4 +1,4 @@
-@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false, 'eigeneStimme' => null])
+@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false, 'eigeneStimmen' => []])
 
 @php
     use App\Models\Comment;
@@ -6,8 +6,15 @@
     // Ab der Grenztiefe nicht weiter einrücken - sonst bleibt auf einem
     // schmalen Viewport kein Text mehr übrig. Die Position trägt die
     // Verschachtelung dann allein.
+    //
+    // Die Einrückung ist relativ zur übergeordneten Antwort, weil dieses
+    // Element im Markup innerhalb seiner Eltern steht. Aufaddiert ergibt das
+    // denselben Versatz wie zuvor: min(tiefe, grenze) - 1 Schienen.
     $grenze = (int) config('klatxt.max_visual_depth');
-    $stufen = min($comment->depth, $grenze) - 1;
+    $einzug = $comment->depth > 1 && $comment->depth <= $grenze ? 1 : 0;
+
+    $eigeneStimme = $eigeneStimmen[$comment->id] ?? null;
+    $anker = ($post?->canonicalUrl() ?? '').'#k'.$comment->id;
 
     // Die Haltung, die beim Schreiben gewählt wurde. Gegenrede wird als
     // Badge markiert; Zustimmung und Nachfrage stehen als Wort in der
@@ -20,7 +27,25 @@
     };
 @endphp
 
-<div style="margin-left: calc(var(--rail) * {{ $stufen }})">
+{{--
+    Ein Kommentar - und, verschachtelt darin, seine Antworten.
+
+    Die Verschachtelung ist nicht nur Optik: im Foren-Markup ist eine Antwort
+    die comment-Eigenschaft ihres Elternteils. Flach ausgegeben behauptete das
+    Markup, alle Antworten stünden gleichrangig am Beitrag - die Materialized
+    Path aus der Datenbank wird deshalb 1:1 in verschachtelte Elemente
+    übersetzt.
+
+    Kein eigenes Dokument je Kommentar: der Deep Link ist ein Fragment auf der
+    Thread-URL, kanonisch bleibt der Thread.
+--}}
+<div style="margin-left: calc(var(--rail) * {{ $einzug }})"
+     itemprop="comment"
+     itemscope
+     itemtype="https://schema.org/Comment"
+     itemid="{{ $anker }}">
+    <meta itemprop="url" content="{{ $anker }}">
+
     <div class="{{ $comment->is_visually_nested ? 'rail' : 'rail--flat' }}"
          id="k{{ $comment->id }}"
          style="margin-bottom: var(--space-md)">
@@ -31,14 +56,22 @@
              Information. --}}
         <p class="meta" style="margin-bottom: var(--space-xs)">
             <span class="position">{{ $comment->position }}</span> &middot;
-            @if ($comment->user)
-                <a href="{{ route('profiles.show', $comment->user) }}"
-                   class="plain pseudonym">{{ $comment->author_name }}</a>
-            @else
-                <span class="pseudonym">{{ $comment->author_name }}</span>
-            @endif
+
+            <span itemprop="author" itemscope itemtype="https://schema.org/Person">
+                <meta itemprop="name" content="{{ $comment->author_name }}">
+                @if ($comment->user)
+                    <link itemprop="url" href="{{ route('profiles.show', $comment->user) }}">
+                    <a href="{{ route('profiles.show', $comment->user) }}"
+                       class="plain pseudonym">{{ $comment->author_name }}</a>
+                @else
+                    <span class="pseudonym">{{ $comment->author_name }}</span>
+                @endif
+            </span>
             &middot;
-            <span>{{ $comment->created_at->diffForHumans() }}</span>
+
+            <time itemprop="datePublished" datetime="{{ $comment->created_at->toAtomString() }}">
+                {{ $comment->created_at->diffForHumans() }}
+            </time>
 
             @if ($haltung)
                 &middot;
@@ -53,10 +86,18 @@
         @if ($deleted)
             {{-- Ein entfernter Kommentar bleibt als Notiz stehen, damit die
                  Antworten darunter nachvollziehbar bleiben. Gesetzt wird
-                 das erst von der Moderation. --}}
+                 das erst von der Moderation.
+
+                 creativeWorkStatus statt eines erfundenen Platzhaltertexts:
+                 im Markup steht dann "gelöscht" und nicht der Satz, den die
+                 Oberfläche an die Stelle setzt. --}}
+            <meta itemprop="creativeWorkStatus" content="Deleted">
             <p class="deleted-note">dieser kommentar wurde entfernt.</p>
         @else
-            <x-body-text :text="$comment->body" class="body-text--comment"/>
+            <x-body-text :text="$comment->body" class="body-text--comment" itemprop="text"/>
+
+            <x-interaction-counter type="LikeAction" :count="$comment->agree_count"/>
+            <x-interaction-counter type="DislikeAction" :count="$comment->dissent_count"/>
 
             <div style="margin-top: var(--space-sm)">
                 <x-contest-bar :agree="$comment->agree_count" :dissent="$comment->dissent_count"/>
@@ -77,4 +118,13 @@
             </div>
         @endif
     </div>
+
+    @foreach ($comment->children ?? [] as $kind)
+        <x-comment
+            :comment="$kind"
+            :post="$post"
+            :can-reply="$canReply"
+            :eigene-stimmen="$eigeneStimmen"
+        />
+    @endforeach
 </div>

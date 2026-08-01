@@ -38,11 +38,20 @@ class PostController extends Controller
         ]);
     }
 
-    public function show(Request $request, Post $post): View
+    public function show(Request $request, Post $post): View|RedirectResponse
     {
         // Entwuerfe sieht nur ihr eigenes Konto.
         if ($post->isDraft() && $request->user()?->id !== $post->user_id) {
             throw new NotFoundHttpException;
+        }
+
+        // Die Anfrage kam ueber einen frueher vergebenen Slug. Ein Canonical
+        // im Kopf der Seite waere hier zu wenig: eine geteilte URL soll nicht
+        // nur als Dublette markiert, sondern zusammengefuehrt werden.
+        $angefragt = $request->route()?->originalParameter('post');
+
+        if ($angefragt !== null && $post->slug !== null && $angefragt !== $post->slug) {
+            return redirect($post->canonicalUrl(), 301);
         }
 
         $comments = $this->comments->forPost($post);
@@ -52,7 +61,19 @@ class PostController extends Controller
         // Laden des Threads.
         return view('posts.show', [
             'post' => $post->load(['user:id,pseudonym', 'topic:id,name,slug']),
-            'comments' => $comments,
+
+            // Als Baum, nicht als flache Liste: die Verschachtelung der
+            // Antworten muss sich im Markup wiederfinden, sonst behaupten die
+            // strukturierten Daten, alle Antworten stuenden gleichrangig am
+            // Beitrag.
+            'comments' => $this->comments->nest($comments),
+
+            // Verwandte Thesen sind bei klatxt keine Empfehlung, sondern die
+            // interne Verlinkung selbst: weil Nutzer-URLs nicht klickbar sind,
+            // entstehen Links zwischen Seiten ausschliesslich hier und auf den
+            // Themenseiten.
+            'verwandte' => $this->posts->related($post),
+
             'eigeneBeitragsstimme' => $this->votes
                 ->valuesFor($request->user(), Post::class, [$post->id])[$post->id] ?? null,
             'eigeneStimmen' => $this->votes

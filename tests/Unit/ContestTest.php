@@ -60,10 +60,26 @@ it('hebt nur die staerkste stufe farbig hervor', function (): void {
 
 it('nennt im aria-label beide anteile in prozent', function (): void {
     // Eine Sprachausgabe kann einen Balken sonst nur als "Bild" ansagen.
+    // Die Zahl der Bewertungen steht mit im Label: 100 Prozent Zustimmung bei
+    // einer Stimme klingt vorgelesen sonst wie ein Ergebnis.
     expect(Contest::ariaLabel(30, 70))
-        ->toBe('30 Prozent Zustimmung, 70 Prozent Widerspruch - tendenz erkennbar');
+        ->toBe('30 Prozent Zustimmung, 70 Prozent Widerspruch bei 100 Bewertungen - tendenz erkennbar');
+
+    expect(Contest::ariaLabel(1, 0))
+        ->toBe('100 Prozent Zustimmung, 0 Prozent Widerspruch bei 1 Bewertung - weitgehend einmütig');
 
     expect(Contest::ariaLabel(0, 0))->toBe('Noch keine Stimmen');
+});
+
+it('nennt den widerspruch als satz, mit anteil und anzahl', function (): void {
+    // Der zitierfaehige Satz unter der These. Aus der Sicht des Widerspruchs
+    // formuliert, weil der Balken Umstrittenheit misst und nicht Beliebtheit.
+    expect(Contest::statement(38, 62))->toBe('62 % Widerspruch bei 100 Bewertungen');
+    expect(Contest::statement(0, 1))->toBe('100 % Widerspruch bei 1 Bewertung');
+
+    // Ohne Stimmen keine Zahl - eine Null zu behaupten, wo keine Meinung
+    // vorliegt, waere eine erfundene Zahl.
+    expect(Contest::statement(0, 0))->toBeNull();
 });
 
 it('rechnet anteile auf zwei stellen genau', function (): void {

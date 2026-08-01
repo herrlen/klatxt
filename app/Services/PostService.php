@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Post;
+use App\Models\PostSlug;
 use App\Models\Topic;
 use App\Models\User;
+use App\Support\Slug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 
 class PostService
@@ -49,11 +52,82 @@ class PostService
         }
 
         $post->forceFill([
+            // Der Slug entsteht hier und nur hier. Ein Entwurf hat keinen -
+            // er hat auch keine oeffentliche Adresse, die man teilen koennte.
+            'slug' => $post->slug ?? $this->uniqueSlug($post->title),
             'published_at' => now(),
             'last_activity_at' => now(),
         ])->save();
 
         return $post;
+    }
+
+    /**
+     * Bildet einen freien Slug aus dem Titel.
+     *
+     * Zwei Faelle fuehren zum selben Suffix: ein bereits vergebener Slug und
+     * einer, der mit einer Systemroute kollidiert. Weil Beitraege direkt hinter
+     * der Domain liegen, ist der zweite Fall kein Randfall - ein Beitrag mit
+     * dem Titel "Impressum oder Irrtum" wuerde sonst das Impressum verdecken.
+     *
+     * Die Alternative waere, die Veroeffentlichung abzulehnen. Das hiesse:
+     * jemand schreibt 200 Zeichen und erfaehrt am Ende, dass sein Titel
+     * verboten ist. Ein angehaengtes "-2" kostet niemanden etwas.
+     */
+    public function uniqueSlug(string $title, ?int $ignorePostId = null): string
+    {
+        $basis = Slug::fromTitle($title);
+        $kandidat = $basis;
+        $zaehler = 1;
+
+        while (Slug::isReserved($kandidat) || $this->slugTaken($kandidat, $ignorePostId)) {
+            $kandidat = $basis.'-'.(++$zaehler);
+        }
+
+        return $kandidat;
+    }
+
+    /**
+     * Belegt ist ein Slug auch dann, wenn er nur noch in der Historie steht:
+     * eine geteilte URL darf nach einer Umbenennung nicht auf einem fremden
+     * Beitrag landen.
+     */
+    private function slugTaken(string $slug, ?int $ignorePostId = null): bool
+    {
+        $belegt = Post::query()
+            ->where('slug', $slug)
+            ->when($ignorePostId !== null, fn ($query) => $query->whereKeyNot($ignorePostId))
+            ->exists();
+
+        return $belegt || PostSlug::where('slug', $slug)->exists();
+    }
+
+    /**
+     * Verwandte strittige Thesen unter einem Beitrag.
+     *
+     * Das ist keine Empfehlung und keine Personalisierung: gezeigt werden
+     * Beitraege desselben Themas, sortiert nach Umstrittenheit, fuer alle
+     * Leserinnen und Leser identisch. Der Grund ist strukturell - weil
+     * Nutzer-URLs nicht klickbar sind, entstehen interne Links ausschliesslich
+     * durch die Plattform selbst. Ohne diese Verweise bleibt jeder Thread fuer
+     * Crawler verwaist, egal wie gut der Text ist.
+     *
+     * @return Collection<int, Post>
+     */
+    public function related(Post $post, int $limit = 5): Collection
+    {
+        if ($post->topic_id === null) {
+            return new Collection;
+        }
+
+        return Post::query()
+            ->published()
+            ->where('topic_id', $post->topic_id)
+            ->whereKeyNot($post->id)
+            ->orderByDesc('controversy')
+            ->orderByDesc('published_at')
+            ->limit($limit)
+            ->get();
     }
 
     public function createPublished(User $author, string $title, string $body, Topic $topic): Post

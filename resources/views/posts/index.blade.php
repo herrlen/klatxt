@@ -1,4 +1,14 @@
-<x-layouts.app>
+{{--
+    Die Startseite.
+
+    Canonical zeigt auf die parameterlose Adresse: eine andere Sortierung ist
+    dieselbe Liste in anderer Reihenfolge, keine eigene Seite. Ohne das
+    entstünden aus einer Liste so viele Dokumente, wie es Sortierungen gibt.
+--}}
+<x-layouts.app
+    description="klatxt ist eine Meinungsplattform. Nutzerinnen und Nutzer veröffentlichen eine These, andere antworten in Threads und bewerten mit Zustimmung oder Widerspruch. Was strittig ist, steht oben."
+    :canonical="url('/')"
+>
     <div class="sortbar" role="navigation" aria-label="Sortierung">
         @foreach (config('klatxt.sorts.available') as $option)
             <a href="{{ route('posts.index', ['sort' => $option]) }}"

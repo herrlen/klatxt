@@ -10,6 +10,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\CommentService;
+use App\Services\PostService;
 use App\Services\VoteService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
@@ -90,6 +91,12 @@ class DemoSeeder extends Seeder
                 'user_id' => $autor->id,
                 'topic_id' => $topic?->id,
                 'title' => $thema['titel'],
+
+                // Der Slug entsteht sonst erst in PostService::publish. Hier
+                // wird direkt geschrieben, also muss er hier mitkommen -
+                // ohne ihn haette der Demo-Beitrag keine Adresse.
+                'slug' => app(PostService::class)->uniqueSlug($thema['titel']),
+
                 'body' => $thema['text'],
                 'published_at' => now()->subDays(random_int(1, 14)),
                 'last_activity_at' => now()->subHours(random_int(1, 72)),

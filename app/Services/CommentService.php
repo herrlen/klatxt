@@ -96,4 +96,46 @@ class CommentService
             ->orderBy('path')
             ->get();
     }
+
+    /**
+     * Dieselben Kommentare als Baum: nur die obersten Antworten, jede mit
+     * ihren Kindern als geladene Beziehung.
+     *
+     * Die flache Liste aus forPost() genuegt fuer die Darstellung - die
+     * Einrueckung liesse sich aus der Tiefe berechnen. Fuer die strukturierten
+     * Daten genuegt sie nicht: Googles Foren-Markup erwartet, dass die
+     * Verschachtelung der Antworten sich in der Verschachtelung der
+     * comment-Elemente wiederfindet. Eine flache Ausgabe behauptete, alle
+     * Antworten stuenden gleichrangig am Beitrag.
+     *
+     * Ohne zusaetzliche Abfrage: der Baum entsteht in PHP aus der bereits
+     * geladenen, nach Pfad sortierten Liste.
+     *
+     * @param  Collection<int, Comment>  $flach
+     * @return Collection<int, Comment>
+     */
+    public function nest(Collection $flach): Collection
+    {
+        $nachId = $flach->keyBy('id');
+
+        foreach ($flach as $comment) {
+            $comment->setRelation('children', new Collection);
+        }
+
+        $wurzeln = new Collection;
+
+        foreach ($flach as $comment) {
+            $eltern = $comment->parent_id !== null ? $nachId->get($comment->parent_id) : null;
+
+            if ($eltern === null) {
+                $wurzeln->push($comment);
+
+                continue;
+            }
+
+            $eltern->children->push($comment);
+        }
+
+        return $wurzeln;
+    }
 }

@@ -92,7 +92,9 @@ it('macht aus einem entwurf beim veroeffentlichen keinen zweiten beitrag', funct
 
     $this->actingAs($this->user)
         ->put(route('posts.update', $entwurf), beitragsdaten())
-        ->assertRedirect(route('posts.show', $entwurf));
+        // fresh(), weil der Slug erst beim Veroeffentlichen entsteht - die
+        // Adresse des Beitrags gibt es vor diesem Aufruf noch nicht.
+        ->assertRedirect(route('posts.show', $entwurf->fresh()));
 
     expect(Post::count())->toBe(1)
         ->and($entwurf->fresh()->isDraft())->toBeFalse();

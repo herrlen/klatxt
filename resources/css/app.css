@@ -317,6 +317,20 @@ select {
     font-weight: var(--weight-strong);
 }
 
+/* Der Balken als Satz, direkt unter der These.
+
+   Zwei Anforderungen treffen sich hier in einer Zeile: eine Sprachausgabe
+   kann einen reinen CSS-Balken nur als "Bild" ansagen, und eine Suchmaschine
+   oder ein Sprachmodell sieht ihn ueberhaupt nicht. Beide brauchen den Wert
+   als Sprache - und zwar weit oben im Dokument, weil das die zitierfaehige
+   Aussage der Seite ist. */
+.contest-statement {
+    margin-bottom: var(--space-md);
+    font-size: var(--size-secondary);
+    letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
 /* --------------------------------------------------------------------------
    Badge
 
@@ -901,6 +915,29 @@ select {
     font-size: var(--size-secondary);
     line-height: var(--leading-secondary);
     color: var(--muted);
+    border-left: 1px solid var(--rule);
+    padding-left: var(--rail);
+}
+
+/* Liste ohne Aufzaehlungszeichen - Themenuebersicht und verwandte Thesen.
+
+   Es bleibt eine echte <ul>: die Zahl der Eintraege und die Zugehoerigkeit
+   traegt das Element, nicht die Optik. Ein <div> voller Links waere fuer eine
+   Sprachausgabe und fuer einen Crawler eine Zeile ohne Struktur. */
+.plain-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.plain-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-sm);
     border-left: 1px solid var(--rule);
     padding-left: var(--rail);
 }

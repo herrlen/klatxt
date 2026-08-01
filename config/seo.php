@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Auffindbarkeit: Suchmaschinen und Antwortmaschinen.
+ *
+ * klatxt hat kaum interne Wachstumsmechanik - kein Folgen, keine Hashtags,
+ * keine klickbaren Links. Suche und KI-Assistenten sind damit der wichtigste
+ * dauerhafte Zulaufkanal und kein Nachgedanke nach dem Launch.
+ *
+ * robots.txt und Sitemap werden aus dieser Datei erzeugt, nicht als statische
+ * Dateien gepflegt: eine handgeschriebene robots.txt driftet vom Routing weg,
+ * sobald jemand eine Route umbenennt.
+ *
+ * Siehe docs/entwicklerregeln.md, Teil F.
+ */
+
+return [
+
+    /*
+     * Slugs der Beitraege.
+     *
+     * Beitraege liegen direkt hinter der Domain (/{slug}). Das ist die kuerzeste
+     * und stabilste Form - und der Grund, warum die Sperrliste unten kein Detail
+     * ist, sondern ein Blocker: jeder Beitragsslug konkurriert mit jeder
+     * Systemroute.
+     */
+    'slug' => [
+        // Nach der Wortgrenze gekuerzt. Laenger bringt nichts: was hinter dem
+        // achtzigsten Zeichen steht, liest weder Mensch noch Maschine.
+        'max_length' => 80,
+
+        /*
+         * Reservierte erste Pfadsegmente.
+         *
+         * Enthaelt drei Gruppen: was heute Route ist, was laut Sprintplan noch
+         * Route wird (Rechtstexte, Meldeverfahren, Suche), und was auf einer
+         * Domain ueblicherweise erwartet wird. Ein Slug wird gegen diese Liste
+         * geprueft, bevor er vergeben wird - nachtraeglich laesst er sich nicht
+         * mehr aendern, ohne Verlinkungen zu brechen.
+         */
+        'reserved' => [
+            // Bestehende Routen
+            'anmelden', 'abmelden', 'registrieren', 'passwort-vergessen',
+            'passwort-neu', 'adresse-bestaetigen', 'konto', 'profil',
+            'schreiben', 'entwurf', 'beitrag', 'kommentar', 'thema', 'stimme',
+            'antwort', 'up',
+
+            // Geplante Routen (Sprint 4 und 5)
+            'impressum', 'datenschutz', 'nutzungsbedingungen', 'richtlinien',
+            'melden', 'meldung', 'moderation', 'suche', 'ueber', 'kontakt',
+            'einstellungen', 'archiv', 'themen', 'hilfe',
+
+            // Erwartete Konventionen und Infrastruktur
+            'api', 'feed', 'rss', 'atom', 'sitemap', 'sitemap.xml', 'robots',
+            'robots.txt', 'favicon.ico', 'assets', 'build', 'fonts', 'storage',
+            'images', 'img', 'css', 'js', '.well-known', 'admin', 'login',
+            'logout', 'register', 'account', 'settings', 'search', 'index',
+        ],
+    ],
+
+    /*
+     * robots.txt.
+     *
+     * Die wichtigste Unterscheidung steht in der Bot-Tabelle weiter unten:
+     * Trainings-Crawler und Antwort-Crawler sind getrennte User-Agents. Wer
+     * pauschal "die KI-Bots" sperrt, verschwindet aus den Antworten und
+     * verhindert das Training trotzdem nicht zuverlaessig.
+     */
+    'robots' => [
+        /*
+         * Fuer alle Crawler gesperrt. Kein Inhalt, nur Zustand: Kontobereich,
+         * Formulare, Entwuerfe. Die Sortier- und Cursor-Parameter stehen hier,
+         * weil sie dieselbe Liste unter anderer Reihenfolge zeigen.
+         */
+        'disallow' => [
+            '/konto',
+            '/schreiben',
+            '/entwurf/',
+            '/anmelden',
+            '/abmelden',
+            '/registrieren',
+            '/passwort-vergessen',
+            '/passwort-neu/',
+            '/adresse-bestaetigen',
+            '/beitrag/*/antwort',
+            '/suche',
+            '/*?sort=',
+            '/*?seite=',
+            '/*?reiter=',
+        ],
+
+        /*
+         * Antwort- und Suchbots: erlaubt.
+         *
+         * Das ist die Entscheidung, an der die meisten Seiten sich selbst aus
+         * den KI-Antworten werfen. Wer OAI-SearchBot oder Claude-SearchBot
+         * sperrt, verschwindet aus ChatGPT und Claude - und verhindert damit
+         * kein einziges Trainingsbeispiel, weil dafuer andere Agents zustaendig
+         * sind. Diese Liste ist Dokumentation: sie erzeugt keine Direktive,
+         * sondern haelt fest, wer bewusst nicht gesperrt wurde.
+         */
+        'answer_agents' => [
+            'Googlebot',
+            'Bingbot',
+            'OAI-SearchBot',
+            'ChatGPT-User',
+            'Claude-SearchBot',
+            'Claude-User',
+            'PerplexityBot',
+            'Perplexity-User',
+            'DuckAssistBot',
+        ],
+
+        /*
+         * Trainings-Crawler.
+         *
+         * TODO(entscheidung): Die Inhalte gehoeren den Nutzerinnen und Nutzern,
+         * nicht klatxt. Ob die Plattform sie fuer das Training Dritter
+         * freigeben darf, entscheiden die Nutzungsbedingungen (Sprint 5) - nicht
+         * diese Datei. Bis diese Frage beantwortet ist, steht der Vorbehalt auf
+         * "gesperrt": das ist die Richtung, die sich spaeter ohne
+         * Rechtsaenderung wieder oeffnen laesst. Umgekehrt ginge es nicht.
+         *
+         * Ein Nutzungsvorbehalt nach § 44b Abs. 3 UrhG muss maschinenlesbar
+         * erklaert werden; robots.txt ist dafuer der uebliche Ort, gehoert aber
+         * zusaetzlich in die Rechtstexte.
+         */
+        'training_agents' => [
+            'GPTBot',
+            'ClaudeBot',
+            'Google-Extended',
+            'Applebot-Extended',
+            'CCBot',
+            'meta-externalagent',
+            'Bytespider',
+        ],
+
+        // Steuert nur die Trainings-Crawler oben. Die Antwortbots bleiben davon
+        // unberuehrt - das ist der ganze Sinn der Trennung.
+        'allow_training' => env('KLATXT_ALLOW_TRAINING_CRAWLERS', false),
+    ],
+
+    /*
+     * Sitemap.
+     *
+     * Erzeugt wird sie aus der Datenbank, ausgeliefert aus dem Cache - nie pro
+     * Request aufgebaut. Enthalten sind ausschliesslich kanonische,
+     * indexierbare URLs mit Status 200.
+     */
+    'sitemap' => [
+        // Google erlaubt 50.000 URLs je Teilsitemap. Kleiner geschnitten, damit
+        // eine einzelne Datei auf einem Managed Hosting nicht in ein
+        // Speicherlimit laeuft.
+        'chunk' => 10000,
+
+        // Wie lange die erzeugte Sitemap aus dem Cache kommt, in Sekunden.
+        'cache_ttl' => 3600,
+    ],
+
+    /*
+     * Indexierungshygiene.
+     *
+     * Beides sind Schwellen gegen duenne Seiten: In der Kaltstartphase entstehen
+     * sonst hunderte Seiten mit einem Absatz Text - genau das Muster, das eine
+     * junge Domain ausbremst.
+     */
+    'index' => [
+        // Ein Beitrag ohne jede Antwort ist eine These ohne Diskussion. Er
+        // bleibt oeffentlich lesbar, aber "noindex, follow", bis jemand
+        // widerspricht. Die Verlinkung nach innen bleibt dabei erhalten.
+        'min_comments_for_post' => 1,
+
+        // Ein Profil wird erst indexierbar, wenn dahinter sichtbare Beitraege
+        // stehen. Darunter "noindex, follow" - die Autorenverknuepfung aus dem
+        // Beitrags-Markup bleibt trotzdem intakt.
+        'min_contributions_for_profile' => 3,
+    ],
+
+    /*
+     * Angaben zur Marke.
+     *
+     * "klatxt" ist ein kleingeschriebenes Kunstwort, das phonetisch nah an einem
+     * gebraeuchlichen deutschen Wort liegt. Ohne konsistente Entitaetssignale
+     * ordnen Suchsysteme Aussagen der falschen Sache zu - bei diesem Namen ein
+     * realer Risikofaktor, kein Schoenheitsfehler.
+     */
+    'organization' => [
+        'name' => 'klatxt',
+        'description' => 'Meinungsplattform. Was strittig ist, steht oben.',
+
+        // Offizielle Profile fuer sameAs. Leer lassen ist besser als raten:
+        // ein falsches Profil verknuepft die Marke mit der falschen Entitaet.
+        'same_as' => array_filter([
+            env('KLATXT_PROFILE_LINKEDIN'),
+            env('KLATXT_PROFILE_MASTODON'),
+        ]),
+    ],
+
+    /*
+     * Meta-Description.
+     *
+     * Gebildet aus den ersten Saetzen des Beitrags, an der Wortgrenze gekuerzt.
+     * Nie zwei gleiche ueber mehrere Seiten - deshalb keine Vorlage, sondern
+     * echter Text.
+     */
+    'description' => [
+        'min' => 150,
+        'max' => 160,
+    ],
+];

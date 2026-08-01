@@ -10,12 +10,52 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
+use App\Models\Post;
 use Illuminate\Support\Facades\Route;
 
+/*
+ * ACHTUNG, Reihenfolge: Beitraege liegen direkt hinter der Domain (/{slug}).
+ * Die Catch-all-Route dafuer steht deshalb ganz am Ende dieser Datei, und
+ * jede Systemroute muss davor stehen. Die zugehoerige Sperrliste der
+ * reservierten Slugs steht in config/seo.php - sie ist kein Detail, sondern
+ * die einzige Stelle, die verhindert, dass ein Beitragstitel eine Systemseite
+ * verdeckt.
+ */
+
 Route::get('/', [PostController::class, 'index'])->name('posts.index');
-Route::get('/beitrag/{post}', [PostController::class, 'show'])->name('posts.show');
+
+Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
+Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
+
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
+
+/*
+ * Auffindbarkeit. Beide Dateien werden erzeugt, nicht gepflegt: eine statische
+ * robots.txt in public/ driftet vom Routing weg, sobald jemand eine Route
+ * umbenennt, und niemand bemerkt es.
+ */
+Route::get('/robots.txt', RobotsController::class)->name('robots');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemap-{teil}.xml', [SitemapController::class, 'part'])
+    ->where('teil', '[a-z0-9-]+')
+    ->name('sitemap.part');
+
+/*
+ * Die alte Beitragsadresse /beitrag/{id}.
+ *
+ * Sie bleibt dauerhaft als 301 bestehen. Bei einer Plattform ohne klickbare
+ * Links ist eine kopierte URL das einzige Verbreitungsmittel, das es gibt -
+ * eine davon ins Leere laufen zu lassen, kostet mehr als diese vier Zeilen.
+ */
+Route::get('/beitrag/{post:id}', function (Post $post) {
+    abort_if($post->slug === null, 404);
+
+    return redirect($post->canonicalUrl(), 301);
+})->name('posts.legacy');
 
 /*
  * Anmeldung und Registrierung.
@@ -58,20 +98,26 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:beitrag')
         ->name('posts.store');
 
-    Route::get('/entwurf/{post}', [PostController::class, 'edit'])->name('posts.edit');
-    Route::put('/entwurf/{post}', [PostController::class, 'update'])
+    Route::get('/entwurf/{post:id}', [PostController::class, 'edit'])->name('posts.edit');
+    Route::put('/entwurf/{post:id}', [PostController::class, 'update'])
         ->middleware('throttle:beitrag')
         ->name('posts.update');
-    Route::delete('/entwurf/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+    Route::delete('/entwurf/{post:id}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     /*
      * Antworten auf den Beitrag und auf einen Kommentar teilen sich
      * Controller und Formular. Der optionale Elternparameter entscheidet,
      * ob die Antwort auf Ebene 1 landet oder tiefer.
+     *
+     * Diese Routen und die Bewertung darunter binden ueber {post:id}, nicht
+     * ueber den Slug. Sie sind Handlungen, keine Dokumente: ein Entwurf hat
+     * keinen Slug, waere ueber eine Slug-Route also gar nicht adressierbar -
+     * und die Pruefung "auf einen Entwurf wird nicht geantwortet" liefe ins
+     * Leere, statt sichtbar abzulehnen.
      */
-    Route::get('/beitrag/{post}/antwort/{parent?}', [CommentController::class, 'create'])
+    Route::get('/beitrag/{post:id}/antwort/{parent?}', [CommentController::class, 'create'])
         ->name('comments.create');
-    Route::post('/beitrag/{post}/antwort/{parent?}', [CommentController::class, 'store'])
+    Route::post('/beitrag/{post:id}/antwort/{parent?}', [CommentController::class, 'store'])
         ->middleware('throttle:kommentar')
         ->name('comments.store');
 
@@ -80,7 +126,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
      * billiger ist als ein geschriebener Satz und sich entsprechend
      * leichter automatisieren laesst.
      */
-    Route::post('/beitrag/{post}/stimme', [VoteController::class, 'post'])
+    Route::post('/beitrag/{post:id}/stimme', [VoteController::class, 'post'])
         ->middleware('throttle:stimme')
         ->name('votes.post');
     Route::post('/kommentar/{comment}/stimme', [VoteController::class, 'comment'])
@@ -121,3 +167,15 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:login')
         ->name('account.destroy');
 });
+
+/*
+ * Der Beitrag. Muss die letzte Route dieser Datei bleiben.
+ *
+ * Die Einschraenkung auf [a-z0-9-] ist die zweite Sicherung neben der
+ * Sperrliste: sie haelt Pfade mit Punkt (/sitemap.xml, /favicon.ico) und
+ * Grossbuchstaben von dieser Route fern, statt sie in einem 404 aus der
+ * Modellbindung enden zu lassen.
+ */
+Route::get('/{post}', [PostController::class, 'show'])
+    ->where('post', '[a-z0-9-]+')
+    ->name('posts.show');

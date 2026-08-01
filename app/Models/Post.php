@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasAuthor;
+use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +19,7 @@ class Post extends Model
     /** @use HasFactory<PostFactory> */
     use HasAuthor, HasFactory;
 
-    protected $fillable = ['user_id', 'topic_id', 'title', 'body', 'published_at'];
+    protected $fillable = ['user_id', 'topic_id', 'title', 'slug', 'body', 'published_at'];
 
     protected function casts(): array
     {
@@ -27,6 +28,35 @@ class Post extends Model
             'last_activity_at' => 'datetime',
             'controversy' => 'float',
         ];
+    }
+
+    /**
+     * Beitraege werden ueber ihren Slug adressiert, nicht ueber die ID.
+     *
+     * Entwuerfe haben keinen Slug und damit keine oeffentliche Adresse - die
+     * Entwurfsrouten binden deshalb ausdruecklich ueber {post:id}.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * Faellt die Aufloesung auf die Slug-Historie zurueck.
+     *
+     * Damit landet eine alte, bereits geteilte URL nicht im 404, sondern beim
+     * Beitrag - der Controller schickt sie von dort per 301 auf die aktuelle
+     * Adresse weiter.
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $post = parent::resolveRouteBinding($value, $field);
+
+        if ($post !== null) {
+            return $post;
+        }
+
+        return PostSlug::where('slug', $value)->first()?->post;
     }
 
     public function topic(): BelongsTo
@@ -44,9 +74,61 @@ class Post extends Model
         return $this->morphMany(Vote::class, 'votable');
     }
 
+    /** Frueher vergebene Slugs. Liefern dauerhaft 301 auf die aktuelle URL. */
+    public function slugHistory(): HasMany
+    {
+        return $this->hasMany(PostSlug::class);
+    }
+
     public function isDraft(): bool
     {
         return $this->published_at === null;
+    }
+
+    /**
+     * Die kanonische Adresse des Beitrags - absolut, ohne Parameter.
+     *
+     * Es gibt genau eine gueltige Form: kleingeschrieben, ohne abschliessenden
+     * Schraegstrich, ohne www. Jede andere wird per 301 hierher gefuehrt,
+     * nicht per Canonical geduldet.
+     */
+    public function canonicalUrl(): string
+    {
+        return $this->slug === null
+            ? url('/')
+            : url('/'.$this->slug);
+    }
+
+    /**
+     * Darf der Beitrag in den Index?
+     *
+     * Ein Beitrag ohne jede Antwort ist eine These ohne Diskussion. Er bleibt
+     * oeffentlich lesbar, wird aber auf "noindex, follow" gestellt: in der
+     * Kaltstartphase entstehen sonst hunderte Seiten mit einem Absatz Text -
+     * genau das duenne Muster, das eine junge Domain ausbremst. Die
+     * Verlinkung nach innen bleibt durch "follow" erhalten.
+     */
+    public function isIndexable(): bool
+    {
+        if ($this->isDraft() || $this->slug === null) {
+            return false;
+        }
+
+        return $this->comment_count >= (int) config('seo.index.min_comments_for_post', 1);
+    }
+
+    /**
+     * Zeitpunkt der letzten inhaltlichen Aenderung - fuer lastmod in der
+     * Sitemap und dateModified im Markup.
+     *
+     * Bewertungen zaehlen hier bewusst nicht mit. Wuerde jede Stimme das Datum
+     * hochsetzen, flatterte das Feld staendig, ohne dass sich ein Wort geaendert
+     * haette - und Suchmaschinen ignorieren ein lastmod, das sie als
+     * unglaubwuerdig einstufen.
+     */
+    public function lastContentChangeAt(): ?CarbonInterface
+    {
+        return $this->last_activity_at ?? $this->published_at;
     }
 
     /** Nur veroeffentlichte Beitraege - Entwuerfe sieht nur ihr Konto. */

@@ -69,7 +69,8 @@ class ProfileService
     public function comments(User $user, int $perPage = 20): LengthAwarePaginator
     {
         return $user->comments()
-            ->with('post:id,title')
+            // Der Slug muss mit: die Beitragsadresse wird daraus gebildet.
+            ->with('post:id,title,slug')
             ->orderByDesc('created_at')
             ->paginate($perPage, ['*'], 'seite');
     }

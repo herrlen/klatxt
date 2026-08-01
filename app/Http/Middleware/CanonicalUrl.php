@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Eine Adresse je Seite.
+ *
+ * Es gibt genau eine kanonische Form: kleingeschrieben, ohne abschliessenden
+ * Schraegstrich, ohne www. Alles andere wird per 301 zusammengefuehrt statt
+ * per Canonical-Angabe geduldet - ein Canonical ist ein Hinweis, eine
+ * Weiterleitung ist eine Tatsache.
+ *
+ * Das ist bei klatxt kein Feinschliff: weil Beitraege direkt hinter der Domain
+ * liegen, ist /Warum-Wir-Streiten eine plausible Falschschreibung einer real
+ * existierenden URL. Ohne diese Zusammenfuehrung entstuenden aus einer These
+ * mehrere Dokumente.
+ */
+class CanonicalUrl
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Nur lesende Anfragen. Ein 301 auf ein POST verwandelt es in ein GET
+        // und verschluckt dabei das Formular.
+        if (! $request->isMethodCacheable()) {
+            return $next($request);
+        }
+
+        $pfad = $request->getPathInfo();
+        $ziel = $this->canonicalPath($pfad);
+        $host = $request->getHost();
+
+        if ($ziel === $pfad && ! str_starts_with($host, 'www.')) {
+            return $next($request);
+        }
+
+        $url = $request->getSchemeAndHttpHost().$ziel;
+
+        if (str_starts_with($host, 'www.')) {
+            $url = str_replace('://www.', '://', $url);
+        }
+
+        if ($request->getQueryString() !== null) {
+            $url .= '?'.$request->getQueryString();
+        }
+
+        return redirect($url, 301);
+    }
+
+    /**
+     * Kein abschliessender Schraegstrich - und bei einsegmentigen Pfaden
+     * zusaetzlich Kleinschreibung.
+     *
+     * Die Einschraenkung auf ein Segment ist kein Zufall: einsegmentige Pfade
+     * sind genau die Beitrags-Slugs und die Systemseiten, und die sind
+     * durchgehend klein. Tiefere Pfade tragen dagegen Werte, bei denen
+     * Gross- und Kleinschreibung bedeutungstragend ist - der Token in
+     * /passwort-neu/{token} etwa waere nach einem strtolower schlicht falsch.
+     *
+     * Ausgenommen bleibt die Wurzel: "/" ohne Schraegstrich gibt es nicht.
+     */
+    private function canonicalPath(string $pfad): string
+    {
+        $ziel = $pfad;
+
+        if ($ziel !== '/' && str_ends_with($ziel, '/')) {
+            $ziel = rtrim($ziel, '/');
+        }
+
+        if ($ziel === '') {
+            return '/';
+        }
+
+        if (substr_count($ziel, '/') === 1) {
+            $ziel = mb_strtolower($ziel);
+        }
+
+        return $ziel;
+    }
+}

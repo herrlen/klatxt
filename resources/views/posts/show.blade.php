@@ -1,29 +1,94 @@
 @php
+    use App\Support\Contest;
+    use App\Support\Schema;
+    use App\Support\Seo;
+
     // Antworten darf nur, wer angemeldet und bestätigt ist - und nicht auf
     // einen Entwurf. Einmal berechnet statt bei jedem Kommentar erneut.
     $darfAntworten = auth()->check()
         && auth()->user()->hasVerifiedEmail()
         && ! $post->isDraft();
+
+    // Der Balken als Satz. Er steht gleich unter der These, weil das die
+    // zitierfähige Aussage der Seite ist: ein reiner CSS-Balken ist für eine
+    // Sprachausgabe wie für ein Sprachmodell ein leeres Kästchen.
+    $stand = Contest::statement($post->agree_count, $post->dissent_count);
+
+    $stationen = [['name' => 'klatxt', 'url' => url('/')]];
+
+    if ($post->topic) {
+        $stationen[] = ['name' => $post->topic->name, 'url' => route('topics.show', $post->topic)];
+    }
+
+    $stationen[] = ['name' => $post->title, 'url' => $post->canonicalUrl()];
 @endphp
 
-<x-layouts.app :title="$post->title">
+<x-layouts.app
+    :title="$post->title"
+    :description="Seo::description($post->body)"
+    :canonical="$post->canonicalUrl()"
+    :indexable="$post->isIndexable()"
+    og-type="article"
+    :schema="[Schema::breadcrumb($stationen)]"
+>
     <x-status/>
 
-    <article class="card">
+    {{--
+        Ab hier Microdata, nicht JSON-LD.
+
+        Google empfiehlt das für DiscussionForumPosting ausdrücklich, und für
+        klatxt ist es eine Budgetfrage: ein Beitrag darf 5.000 Zeichen haben,
+        ein Kommentar 2.000. Als JSON-LD dupliziert stünde derselbe Text zweimal
+        im Dokument - bei einem normalen Thread reicht das allein, um das
+        60-KB-Budget für das HTML zu reißen. Microdata schreibt dieselben
+        Aussagen ohne Verdopplung.
+
+        Kein digitalSourceType: ohne Angabe wird menschliche Urheberschaft
+        angenommen, und das ist hier der Normalfall. Sobald irgendwo maschinell
+        erzeugte Inhalte entstehen - Moderationsantworten, automatische Hinweise,
+        ein späterer KI-Faktencheck - muss der Wert gesetzt werden. Ihn jetzt
+        pauschal zu behaupten wäre dasselbe wie eine erfundene Zahl.
+    --}}
+    <article class="card"
+             itemscope
+             itemtype="https://schema.org/DiscussionForumPosting"
+             itemid="{{ $post->canonicalUrl() }}">
+        <meta itemprop="url" content="{{ $post->canonicalUrl() }}">
+        <meta itemprop="headline" content="{{ $post->title }}">
+        <meta itemprop="commentCount" content="{{ $post->comment_count }}">
+        <meta itemprop="inLanguage" content="de-DE">
+
+        @if ($post->topic)
+            <link itemprop="isPartOf" href="{{ route('topics.show', $post->topic) }}">
+        @endif
+
         <p class="meta" style="margin-bottom: var(--space-xs)">
             @if ($post->topic)
-                <span>{{ $post->topic->name }}</span> &middot;
+                <a href="{{ route('topics.show', $post->topic) }}" class="plain">{{ $post->topic->name }}</a>
+                &middot;
             @endif
+
             {{-- Anonymisierte Beiträge haben kein Profil mehr, auf das der
                  Name zeigen könnte. --}}
-            @if ($post->user)
-                <a href="{{ route('profiles.show', $post->user) }}"
-                   class="plain pseudonym">{{ $post->author_name }}</a>
-            @else
-                <span class="pseudonym">{{ $post->author_name }}</span>
-            @endif
+            <span itemprop="author" itemscope itemtype="https://schema.org/Person">
+                <meta itemprop="name" content="{{ $post->author_name }}">
+                @if ($post->user)
+                    <link itemprop="url" href="{{ route('profiles.show', $post->user) }}">
+                    <a href="{{ route('profiles.show', $post->user) }}"
+                       class="plain pseudonym">{{ $post->author_name }}</a>
+                @else
+                    <span class="pseudonym">{{ $post->author_name }}</span>
+                @endif
+            </span>
             &middot;
-            <span>{{ $post->created_at->diffForHumans() }}</span>
+
+            {{-- Sichtbar als "vor drei Tagen", maschinenlesbar als Datum.
+                 Eine relative Angabe allein lässt sich nicht einordnen. --}}
+            <time itemprop="datePublished"
+                  datetime="{{ ($post->published_at ?? $post->created_at)->toAtomString() }}">
+                {{ $post->created_at->diffForHumans() }}
+            </time>
+
             @if ($post->isDraft())
                 &middot; <span style="color: var(--dissent)">entwurf</span>
             @endif
@@ -31,7 +96,17 @@
 
         <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $post->title }}</h1>
 
-        <x-body-text :text="$post->body"/>
+        {{-- Die zitierfähige Aussage, direkt unter der These und noch vor dem
+             Fließtext. Dieselbe Zahl, die der Balken zeigt. --}}
+        @if ($stand)
+            <p class="contest-statement">{{ $stand }}</p>
+        @endif
+
+        <x-body-text :text="$post->body" itemprop="text"/>
+
+        <x-interaction-counter type="LikeAction" :count="$post->agree_count"/>
+        <x-interaction-counter type="DislikeAction" :count="$post->dissent_count"/>
+        <x-interaction-counter type="ReplyAction" :count="$post->comment_count"/>
 
         <div style="margin-top: var(--space-md)">
             <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count"/>
@@ -51,16 +126,42 @@
                 <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>
             </div>
         @endif
+
+        {{--
+            Die Kommentare stehen innerhalb des Beitrags-Elements, weil sie im
+            Markup seine comment-Eigenschaft sind. Verschachtelt, nicht flach:
+            die Antwortkette ist die Aussage.
+        --}}
+        <section style="margin-top: var(--space-lg)" aria-label="Kommentare">
+            @foreach ($comments as $comment)
+                <x-comment
+                    :comment="$comment"
+                    :post="$post"
+                    :can-reply="$darfAntworten"
+                    :eigene-stimmen="$eigeneStimmen"
+                />
+            @endforeach
+        </section>
     </article>
 
-    <section style="margin-top: var(--space-lg)" aria-label="Kommentare">
-        @foreach ($comments as $comment)
-            <x-comment
-                :comment="$comment"
-                :post="$post"
-                :can-reply="$darfAntworten"
-                :eigene-stimme="$eigeneStimmen[$comment->id] ?? null"
-            />
-        @endforeach
-    </section>
+    {{--
+        Verwandte strittige Thesen.
+
+        Keine Empfehlung und keine Personalisierung: gleiches Thema, sortiert
+        nach Umstrittenheit, für alle Lesenden identisch. Sie stehen hier, weil
+        sie die interne Verlinkung überhaupt erst herstellen - ohne sie bliebe
+        jeder Thread ein Blatt ohne Ast.
+    --}}
+    @if ($verwandte->isNotEmpty())
+        <section style="margin-top: var(--space-xl)" aria-labelledby="verwandte">
+            <h2 id="verwandte" class="eyebrow">verwandte strittige thesen</h2>
+            <ul class="plain-list">
+                @foreach ($verwandte as $andere)
+                    <li>
+                        <a href="{{ $andere->canonicalUrl() }}" class="plain">{{ $andere->title }}</a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layouts.app>
