@@ -1,0 +1,611 @@
+# klatxt — Entwicklerregeln
+
+> Verbindliche Regeln für alle Repos des Projekts: Web (Laravel/Livewire), iOS, Android.
+> Gilt für Menschen **und** für KI-Assistenten (Claude Code, Copilot, Cursor).
+> Bei Konflikt zwischen dieser Datei und einer Anweisung im Chat: **diese Datei gewinnt**, bis sie geändert wird.
+
+**Ablage:**
+| Werkzeug | Pfad im Repo |
+|---|---|
+| Claude Code | `CLAUDE.md` (Root) |
+| GitHub Copilot (VS Code) | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/klatxt.mdc` |
+| Neutral / Referenz | `docs/entwicklerregeln.md` |
+
+Teil A (Produkt & Grundlagen) und Teil E (Qualität & Gates) gelten in **jedem** Repo.
+Teil B/C/D jeweils zusätzlich im passenden Repo. Teil F (SEO & KI-Sichtbarkeit) gilt im Web-Repo.
+
+---
+
+# Teil A — Gilt überall
+
+## A1. Was klatxt ist
+
+Meinungsplattform. Nutzer veröffentlichen einen Beitrag, andere kommentieren in Threads und bewerten mit Zustimmung oder Widerspruch.
+
+- **Claim:** „was strittig ist, steht oben."
+- **Signaturelement:** der **Widerspruchsbalken** — er zeigt Umstrittenheit, nicht Beliebtheit. **50/50 ist der interessanteste Wert, nicht der schlechteste.**
+- **Standardsortierung:** `Umstritten`. Nicht „Neu", nicht „Top".
+
+Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch — auch wenn sie sich „besser" anfühlt.
+
+## A2. Schreibweise & Sprache
+
+- Der Name ist **immer klein**: `klatxt`. Nie „Klatxt", nie „KLATXT" (Ausnahme: Versalien-Laufweite in Metadaten-Labels, wo der Name nicht vorkommt).
+- **Wortmarke:** Monospace, `letter-spacing: 0.22em`, `kla` in `ink`, `txt` in `dissent`, Gewicht 500.
+- **Das Wort „Klartext" kommt in der Oberfläche nicht vor** — nicht in Buttons, Hilfetexten, Fehlermeldungen, Rechtstexten. Es kollidiert mit dem Markennamen. Ersatz: „deutlich", „unmissverständlich", „ohne Umschweife", „roher Text".
+- Oberfläche und Rechtstexte auf **Deutsch**. Code, Kommentare, Commits, Branch-Namen auf **Englisch**.
+- Kein Duzen/Siezen-Mischmasch: durchgehend **Du**, sachlich, keine Ausrufezeichen, keine Emojis in der Oberfläche.
+
+## A3. Produktregeln — nicht verhandelbar
+
+Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Absicht. Assistenten dürfen sie **nicht** als Lücke „ergänzen".
+
+- ❌ **Kein Folgen von Personen.** Nur Themen und Diskussionen lassen sich abonnieren.
+- ❌ **Kein Profilbild, kein Avatar** — nirgends. Auch kein generierter Platzhalter, kein Initialen-Kreis, kein Gravatar.
+- ❌ **Kein Karma**, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
+- ❌ **Keine Hashtags.**
+- ❌ **Keine klickbaren Links.** URLs werden als roher Text gerendert: sichtbar, markierbar, kopierbar — nicht anklickbar, kein `target`, keine Vorschau, keine Auto-Verlinkung.
+
+Statt Avataren steht die **Thread-Position als Monospace-Nummer** (`1.1.2.1`).
+
+**Nicht mehr Teil dieser Liste** (bewusst gestrichen, siehe stattdessen die genannten Stellen): Benachrichtigungen über Bewertungen · externe Ressourcen · Drittanbieter-Skripte. Für diese gelten jetzt die technischen und rechtlichen Regeln aus A11 (Einwilligung), A12 (CSP-Allowlist), E1 (Performance-Budget) und F (SEO/GEO) — kein Produktverbot, aber auch kein Freifahrtschein.
+
+## A4. Design-Tokens — Single Source of Truth
+
+Farben werden **nie** als Literal im Code geschrieben. Immer über Token referenzieren (`var(--ink)` / Asset Catalog / `MaterialTheme`).
+
+| Token | Hex | Verwendung |
+|---|---|---|
+| `ink` | `#14171B` | Text, Wortmarke „kla" |
+| `paper` | `#E7EAE4` | Seitenhintergrund |
+| `surface` | `#FCFCFA` | Karten, Eingabefelder |
+| `rule` | `#CBCFC6` | Linien, Rails, Trenner |
+| `muted` | `#666D63` | Metadaten, Sekundärtext |
+| `agree` | `#2942C9` | Zustimmung (Ultramarin) |
+| `dissent` | `#7A2B5E` | Widerspruch (Pflaume), Wortmarke „txt" |
+
+**Geprüfte Kontrastwerte (WCAG 2.1):**
+
+| Kombination | Ratio | Bewertung |
+|---|---|---|
+| `ink` auf `paper` | 14,8:1 | AAA |
+| `ink` auf `surface` | 17,5:1 | AAA |
+| `agree` auf `paper` | 6,4:1 | AA |
+| `dissent` auf `paper` | 7,4:1 | AA |
+| `muted` auf `surface` | 5,2:1 | AA |
+| **`muted` auf `paper`** | **4,4:1** | **unter AA (4,5:1)** |
+
+> ⚠️ **Die Werte oben gelten für `paper = #E7EAE4`.** Wird ein Hintergrund-Token geändert, sind **alle** Werte ungültig, bis sie neu berechnet sind. Eine Änderung von `paper` oder `surface` ohne Neuberechnung ist ein Merge-Blocker.
+>
+> Prüfung mit `php artisan klatxt:contrast` bzw. `docs/tools/contrast.py` (liegt im Repo, siehe Anhang). Das Skript rechnet alle Token-Paare durch und schlägt bei < 4,5:1 für Textkombinationen fehl. Es gehört als Schritt in die CI (E8).
+
+➡️ **Regel:** `muted` wird **nicht** für Text auf `paper` verwendet. Entweder auf `surface` setzen, oder für Metadaten auf `paper` den dunkleren Wert `#5A6057` (5,3:1) nutzen. `rule` ist eine reine Linienfarbe und **nie** Textfarbe (1,3:1).
+
+## A5. Typografie
+
+**Durchgehend Monospace — eine einzige Schriftfamilie für alles.** Kein Schriftwechsel für Überschriften, keine Grotesk daneben.
+
+- **IBM Plex Mono**, selbst gehostet als WOFF2 (Web) bzw. gebündelt (Apps), Schnitte **400 / 500 / 600**. Selbsthosting bleibt gesetzt — nicht als Produktdogma, sondern aus drei Gründen: Preload und `size-adjust` gehen nur lokal (E1/CLS), Google Fonts über CDN ist in Deutschland datenschutzrechtlich angreifbar, und ein Font-Request an Dritte kostet einen zusätzlichen Verbindungsaufbau im kritischen Pfad.
+- Systemstack nur als Fallback: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`.
+- Hierarchie entsteht über **Gewicht, Versalien, Laufweite, Farbe, Größe** — nie über eine andere Schrift.
+
+**Skala** (Web px = iOS pt = Android sp als Basiswert, danach skaliert das System):
+
+| Ebene | Größe | Zeilenhöhe |
+|---|---|---|
+| Titel | 18–21 | 1,3 |
+| Fließtext | 15 | 1,65–1,72 |
+| Kommentar | 14 | 1,65–1,72 |
+| Metadaten / Positionsnummer | 11 | 1,4 |
+
+Monospace läuft optisch größer als Grotesk — die Skala ist deshalb bewusst kleiner und die Zeilenhöhe höher. **Nicht „korrigieren".**
+
+## A6. Layout
+
+- **Mobile-first**, Referenzbreite **430 px**. Desktop ist die Erweiterung, nicht der Ausgangspunkt.
+- **Einrückung über 13-px-Rails** (`border-left`), nicht über Padding. Das ist das strukturelle Motiv der Threads.
+- Primäre Aktionen liegen in der **Daumenzone** (unten, sticky).
+- **Touch-Ziele mindestens 44 × 44 px** (iOS-Richtwert; Android ≥ 48 dp).
+- Keine Modals für Kerninhalte. Kein Infinite Scroll ohne Endezustand.
+
+## A7. Inhalte & Validierung
+
+| Feld | Min | Max |
+|---|---|---|
+| Titel | 15 | 120 |
+| Beitrag | 200 | 5000 |
+| Kommentar | 2 | 2000 |
+
+- Zeichenzähler wird **erst ab 80 % des Maximums** eingeblendet.
+- Diese Grenzen gelten **identisch** in DB-Schema, Server-Validierung und jedem Client. Bei Änderung: **alle drei Stellen** anpassen, sonst entstehen Beiträge, die kein Client mehr bearbeiten kann.
+- Server-Validierung ist die Wahrheit. Client-Validierung ist Komfort, nie Sicherheit.
+- Zeichenzählung auf **Grapheme**, nicht Bytes (Umlaute, Emojis).
+
+## A8. Feature-Flags (offene Entscheidungen)
+
+Standardmäßig **aus**, hinter Config-Flag, in allen Clients gleich benannt:
+
+- `stance_toggle` — Zustimmung / Widerspruch / Nachfrage auf Kommentaren
+- `widerspruchsschnitt` — Umstrittenheits-Durchschnitt im Profil
+
+Flag-Zustand kommt vom Server, nicht aus dem Client-Build.
+
+## A9. API-Vertrag (Web ↔ iOS ↔ Android)
+
+**API-first ist Pflicht, von Anfang an** — auch solange nur der Web-Client existiert.
+
+- Basis: `/api/v1/…`, Versionierung im Pfad. Breaking Changes → `v2`, kein stilles Umbauen.
+- Auth: **Laravel Sanctum**, Bearer-Token für Apps, Cookie-Session fürs Web.
+- JSON, Feldnamen `snake_case`, Zeitangaben **ISO 8601 UTC**.
+- Paginierung **cursorbasiert** (`?cursor=`), nie Offset — sonst springen Einträge bei aktiver Sortierung.
+- Einheitliches Fehlerformat:
+  ```json
+  { "error": { "code": "validation_failed", "message": "…", "fields": { "title": ["…"] } } }
+  ```
+  `code` ist maschinenlesbar und stabil; `message` ist deutsch und darf sich ändern. **Clients werten nie `message` aus.**
+- **`DELETE /api/v1/account` muss existieren und wirklich löschen.** Ohne In-App-Kontolöschung blockiert der App-Store-Review (Guideline 5.1.1) und Google Play verlangt es ebenfalls.
+- Ebenso Pflicht: Datenexport-Endpoint (DSGVO Art. 15/20).
+- Rate Limiting serverseitig pro Nutzer **und** pro IP. Clients behandeln `429` mit Backoff, nie mit sofortigem Retry-Loop.
+
+## A10. Datenmodell (Kern)
+
+`users` · `posts` · `comments` · `votes` (polymorph auf post/comment) · `reports`
+
+- Threads über **Materialized Path** (`path`-Spalte) statt rekursiver Queries — ab Tiefe 5 sonst spürbar langsam.
+- `votes`: ein Vote pro Nutzer und Objekt, per Unique-Constraint erzwungen (nicht nur in der Anwendungsschicht).
+- Umstrittenheit wird **nicht** bei jedem Request live über alle Votes gerechnet: denormalisierte Zähler + Cache.
+- Kontolöschung: Beiträge anonymisieren oder löschen — dokumentiert im Löschkonzept, nicht ad hoc entschieden.
+- Migrationen sind immer reversibel (`down()` implementiert).
+
+## A11. Datenschutz & Recht (DE/EU)
+
+- **Datensparsamkeit ist Feature, nicht Auflage.** Kein Feld erheben, das kein Nutzungsszenario hat.
+- Keine personenbezogenen Daten in Logs (keine IP-Klartextspeicherung über das Nötige hinaus, keine E-Mail-Adressen, keine Beitragsinhalte in Fehler-Logs).
+- Notice-and-Action-Verfahren (DSA) ist Teil des Produkts: Melden, Bearbeitungsstatus, Begründung.
+- Impressum (DDG), Datenschutzerklärung, Community-Richtlinien, AVV mit Mittwald.
+- Rechtstexte und Löschkonzept sind Code-Nachbarn: `docs/`, versioniert, nicht nur im CMS.
+
+**Drittdienste und externe Ressourcen** (seit Streichung des Pauschalverbots in A3):
+
+- Jeder eingebundene Drittdienst wird in `docs/drittdienste.md` erfasst: Anbieter, Zweck, verarbeitete Daten, Rechtsgrundlage, Serverstandort, AVV vorhanden ja/nein. Kein Eintrag → keine Einbindung.
+- Alles, was nicht **technisch notwendig** ist (Analytics, Heatmaps, eingebettete Inhalte Dritter), lädt **erst nach Einwilligung** (§ 25 TDDDG). Nicht „nach Seitenaufruf mit Banner darüber".
+- Reichweitenmessung bevorzugt serverseitig oder cookiefrei (z. B. selbst gehostetes Matomo/Plausible) — dann entfällt der Consent-Layer und E1 bleibt heil.
+- US-Anbieter nur mit geprüfter Transfergrundlage. Ein SDK im App-Build ist datenschutzrechtlich dasselbe wie ein Skript auf der Website.
+- **Keine Session-Recorder auf Seiten mit Eingabefeldern.** Beitrags- und Kommentarfelder enthalten unveröffentlichte Meinungsäußerungen — deren Mitschnitt ist ein eigener Verarbeitungsvorgang.
+
+> Das ist eine operative Checkliste, keine Rechtsberatung. Juristische Prüfung bleibt Pflicht.
+
+## A12. Sicherheit
+
+- Keine Secrets im Repo. `.env` ist ignoriert, `.env.example` gepflegt.
+- Jede Ausgabe von Nutzerinhalt ist escaped. Nie `{!! !!}`, nie `innerHTML`, nie `AttributedString`-HTML-Parsing für Nutzerinhalt.
+- Autorisierung über Policies, geprüft **serverseitig** bei jedem Endpoint — nicht durch Ausblenden von Buttons.
+- Uploads existieren im MVP nicht. Wer sie einbaut, öffnet einen eigenen Sicherheits- und Rechtsraum.
+- Abhängigkeiten: `composer audit` / `npm audit` in CI, Dependabot aktiv.
+
+## A13. Arbeitsweise für KI-Assistenten
+
+1. **Prüfen, nicht annehmen.** Vor Änderungen den Ist-Zustand lesen (Dateien, Migrationen, Konfiguration). Keine Bibliothek, kein Hosting-Feature, keine API als vorhanden voraussetzen.
+2. **Kleine Diffs.** Eine Aufgabe = ein Commit-fähiger Schritt. Diff zeigen, bevor breit umgebaut wird.
+3. **Keine ungefragten Zusatzfeatures.** Besonders nicht die unter A3 verbotenen. „Ich habe gleich noch Avatare/Karma/Follow ergänzt" ist ein Fehler, kein Service.
+4. **Keine neuen Abhängigkeiten ohne Rückfrage.** Begründung: was löst sie, was kostet sie, was ist die Alternative in Bordmitteln.
+5. **Unsicherheit benennen**, statt plausibel klingend zu raten. Offene Punkte als `TODO(entscheidung):` markieren.
+6. Nichts löschen, was nicht Teil der Aufgabe ist — auch keine „aufräumenden" Umformatierungen.
+
+## A14. Git & Definition of Done
+
+- Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`
+- Commits: Conventional Commits, englisch, Imperativ (`feat(comments): add materialized path`)
+- `main` ist immer deploybar. Kein Direkt-Push auf `main`.
+
+**Definition of Done:** siehe die PR-Checkliste in **E9**. Sie ist die einzige gültige Liste — nicht duplizieren.
+
+---
+
+# Teil B — Web (Laravel 11 / PHP 8.3 / MySQL / Livewire 3)
+
+**Hosting:** Mittwald Managed Hosting, Domain `klatxt.de`, Document Root auf `/public`.
+
+- PHP 8.3, `declare(strict_types=1)` in jeder Datei, Typen an allen Signaturen.
+- Standard: **Laravel-Bordmittel vor Paketen.** Breeze für Auth, Sanctum für API.
+- **Livewire 3** fürs Frontend. Kein React/Vue-Build, solange es nicht zwingend nötig ist — spart auf Mittwald das Node-Add-on und die Deploy-Komplexität.
+- Alpine.js nur für lokalen UI-Zustand (Zeichenzähler, Toggles). Kein Datenfluss über Alpine.
+- **Geschäftslogik nicht in Livewire-Komponenten.** Komponente orchestriert, Action-/Service-Klasse entscheidet, Model bleibt schlank.
+- `wire:key` bei jeder Schleife über Beiträge und Kommentare — sonst rendert der Thread falsch.
+- **Larastan Level 6**, Laravel Pint (PSR-12) als Formatter. Beides in CI.
+- Tests mit **Pest**: Feature-Tests für jeden Endpoint und jede Livewire-Komponente, Unit-Tests für die Umstrittenheits-Berechnung.
+- N+1 vermeiden: `with()` explizit, `Model::preventLazyLoading()` in lokaler Umgebung aktiv.
+- Cache/Session über **Redis**, wenn verfügbar; sonst `database`. Nie `file` in Produktion.
+- Queue-Worker auf Managed Hosting per Cronjob: `queue:work --stop-when-empty --max-time=55`. Kein Supervisor vorhanden.
+- **CSS/Fonts lokal.** Fonts als WOFF2 in `public/fonts`, `font-display: swap`, Preload für den 400er-Schnitt.
+- **Content-Security-Policy** mit expliziter **Allowlist** statt Pauschalverbot: `default-src 'self'`, jede externe Quelle wird einzeln eingetragen und in `docs/drittdienste.md` begründet (A11). Kein `unsafe-inline` für Skripte — Livewire und Alpine kommen mit Nonces aus.
+- Jede neu eingetragene CSP-Quelle ist im PR sichtbar. Das ist die technische Stelle, an der „mal eben ein Skript einbinden" auffällt.
+- Kein `target="_blank"` und kein Auto-Linking in Nutzerinhalten. URLs bleiben Text.
+- OG-Bilder pro Diskussion werden **serverseitig** generiert (Balken groß, Monospace, ink/paper) — sie sind das zentrale Distributionsasset.
+- Semantisches HTML: `<article>`, `<ol>` für Threads, Überschriftenhierarchie ohne Sprünge. Der Widerspruchsbalken braucht ein textliches Äquivalent für Screenreader (z. B. „62 % Widerspruch bei 148 Bewertungen").
+
+---
+
+# Teil C — iOS
+
+> Die App ist **Post-MVP**. Diese Regeln gelten ab dem ersten Commit im iOS-Repo — der API-Vertrag (A9) gilt aber schon vorher.
+
+- **SwiftUI**, Swift 5.9+, Ziel iOS 16+. Kein UIKit außer wo SwiftUI nachweislich nicht trägt.
+- Architektur: Views dumm, `@Observable`-ViewModels für Zustand, eigener `APIClient` als einzige Netzwerkschicht. Kein Netzwerkaufruf aus einer View.
+- Async/await, kein Combine für neuen Code. Kein Force-Unwrap in produktivem Code.
+- **Drittanbieter-SDKs nur nach Freigabe** und nur mit Eintrag in `docs/drittdienste.md` (A11). Analytics- und Crash-SDKs starten erst nach Einwilligung, nicht im `applicationDidFinishLaunching`. Werbe-SDKs bleiben ausgeschlossen. Abhängigkeiten grundsätzlich minimal, per SwiftPM.
+- Wenn ein SDK Tracking im Sinne von ATT betreibt, ist die `AppTrackingTransparency`-Abfrage Pflicht und die Privacy-Manifest-Datei (`PrivacyInfo.xcprivacy`) muss die Gründe korrekt deklarieren.
+- IBM Plex Mono **im Bundle**, nicht nachgeladen. Dynamic Type wird unterstützt: relative Größen statt fixer Punktwerte, Layout muss bei XXL noch lesbar sein.
+- Farbtoken als **Color Set im Asset Catalog** mit hinterlegter Dark-Variante. Kein `Color(hex:)` im Code.
+- **URLs in Nutzerinhalt nicht antippbar:** Datendetektoren aus, kein `LinkedText`, kein `AttributedString`-Auto-Linking.
+- Kein Zugriff auf Fotobibliothek oder Kamera — es gibt keine Avatare und keine Uploads. Entsprechend **keine** solchen Berechtigungen in der `Info.plist`.
+- Push ist zulässig, aber nach Relevanz gestaffelt: Antworten standardmäßig an, Bewertungen standardmäßig **aus** und einzeln abschaltbar. Ein Push pro Bewertung ist bei einem strittigen Thread ein Dauerfeuer — Bewertungen werden gebündelt und höchstens einmal täglich zugestellt.
+- App Store: In-App-Kontolöschung (Guideline 5.1.1) über `DELETE /api/v1/account`; Privacy Nutrition Labels ehrlich ausfüllen („Data Not Collected", wo es stimmt); **kein reiner WebView-Wrapper** (Guideline 4.2 Minimum Functionality).
+- Tests: XCTest für ViewModels und Dekodierung, Snapshot-Tests für den Widerspruchsbalken.
+- VoiceOver: Balken mit `accessibilityLabel` und `accessibilityValue`, Thread-Position vorlesbar.
+
+---
+
+# Teil D — Android
+
+> Ebenfalls Post-MVP. Gleiche Regeln, andere Plattform-Details.
+
+- **Kotlin**, **Jetpack Compose**, `minSdk 26`, aktuelles `targetSdk`. Kein XML-Layout für neue Screens.
+- Architektur: Compose-UI + `ViewModel` + Repository, `StateFlow` als Zustands-Träger. Netzwerk über Retrofit/Ktor + `kotlinx.serialization` in **einer** Schicht.
+- Coroutines/Flow, kein RxJava. Kein `!!`.
+- **Drittanbieter-SDKs nur nach Freigabe** und mit Eintrag in `docs/drittdienste.md` (A11). Analytics/Crash-Reporting erst nach Einwilligung initialisieren, niemals im `Application.onCreate()`. Keine Werbe-SDKs. Beitragsinhalte gehören nie in einen Crash-Report.
+- Material 3 als technische Basis, aber **vollständig überschriebenes Theme** — klatxt-Token statt Material-Defaults, kein Dynamic Color / Material You.
+- IBM Plex Mono als **Bundled Font Resource**, nicht über Downloadable Fonts — sonst hängt die Textdarstellung an einem Netzabruf.
+- Größen in `sp` für Text (Skalierung der Systemeinstellung respektieren), `dp` für Abstände. Touch-Ziele ≥ 48 dp.
+- **URLs in Nutzerinhalt nicht antippbar:** `autoLink="none"`, kein `LinkifyText`, keine `ClickableText` auf erkannten URLs.
+- Keine Berechtigungen für Kamera, Speicher, Kontakte, Standort. `INTERNET` reicht.
+- Play Console: Data-Safety-Formular ehrlich, Konto-Löschweg (in-App **und** als Web-URL) hinterlegen.
+- Zurück-Navigation und Predictive Back müssen funktionieren; Zustand übersteht Konfigurationswechsel und Prozess-Tod (`SavedStateHandle`).
+- Tests: JUnit für ViewModels, Compose-UI-Tests für Thread-Rendering und Zeichengrenzen.
+- TalkBack: Balken mit `contentDescription`, die den Prozentwert und die Anzahl nennt.
+
+---
+
+# Teil E — Qualitätsziele & Quality Gates
+
+> Regeln, die nicht automatisiert geprüft werden, werden nicht eingehalten.
+> Teil E macht die Vorgaben aus A–D messbar und erzwingt sie in Hooks und CI.
+
+## E1. Performance-Budget (verbindlich)
+
+Referenz: mobil, gedrosseltes 4G, 430 px, Thread-Seite mit 50 Kommentaren.
+
+| Kennwert | Budget | Anmerkung |
+|---|---|---|
+| LCP | **< 2,0 s** | strenger als der CWV-Standard von 2,5 s — klatxt liefert Text, kein Hero-Bild |
+| CLS | **< 0,1** | Hauptrisiko ist der Font-Swap, siehe unten |
+| INP | **< 200 ms** | |
+| Lighthouse Performance (mobil) | **≥ 90** | ohne Bild- und Video-Content erreichbar |
+| HTML-Dokument | **< 60 KB** gzip | |
+| JS gesamt | **< 40 KB** gzip | Livewire + Alpine sind bereits das Budget |
+| Fonts gesamt | **< 80 KB** | 3 Schnitte, WOFF2, auf `latin` subsetted |
+
+- 400er-Schnitt **preloaden**, `font-display: swap`, gegen den Sprung beim Tausch `size-adjust`/`ascent-override` am Fallback setzen. Monospace-Fallback und IBM Plex Mono haben unterschiedliche Laufweiten — ohne Metrik-Angleich entsteht CLS genau im Fließtext.
+- Bilder gibt es nur als OG-Grafiken (nicht im Viewport). Falls je Bilder in die Seite kommen: `width`/`height` gesetzt, unterhalb der Falz `loading="lazy"`, LCP-Kandidat nie lazy sondern `fetchpriority="high"`.
+- Budget-Verstoß = **Merge gesperrt**, nicht „später optimieren".
+
+## E2. Fehlerbehandlung
+
+- Jeder Netzwerk- oder `wire:`-Aufruf hat einen Fehlerpfad mit **sichtbarer Rückmeldung**. Kein stiller Abbruch.
+- **Keine leeren `catch`-Blöcke.** Minimum: Logging ohne personenbezogene Daten + Fallback-Zustand in der Oberfläche.
+- `JSON.parse` / Dekodierung immer abgesichert. Ein Feldtyp-Wechsel in der API darf einen Client nie zum Absturz bringen, sondern führt zu einem lesbaren Zustand.
+- Der Nutzer sieht nie einen rohen Fehlercode ohne Handlungsoption („Erneut versuchen", „Entwurf ist gespeichert").
+- Ein verlorener Beitragsentwurf ist ein schwerer Fehler: Entwürfe überleben Verbindungsabbruch, Neuladen und App-Wechsel.
+
+## E3. Textbausteine an genau einer Stelle
+
+- **Keine hartcodierten nutzersichtbaren Strings.** Web: `lang/de.json` + `__()`. iOS: `Localizable.strings`. Android: `strings.xml`.
+- Auch bei nur einer Sprache: die drei Clients müssen dieselben Formulierungen zeigen, sonst driften Fehlermeldungen und Hinweistexte auseinander.
+- `aria-label` / `contentDescription` ebenfalls über Textbausteine, nie inline.
+- Serverfehler kommen als stabiler `code` (A9); die Anzeige-Formulierung liegt beim Client.
+
+## E4. Dateigrößen & Zuständigkeit
+
+| Artefakt | Grenze | Danach |
+|---|---|---|
+| Blade-View | 250 Zeilen | in Partials aufteilen |
+| Livewire-Komponente | 200 Zeilen | Logik in Action-/Service-Klasse |
+| Inline-CSS | 30 Zeilen | eigene Datei |
+| Inline-JS | 20 Zeilen | Alpine-Komponente oder ES-Modul |
+| SwiftUI View / Composable | 150 Zeilen | in Unteransichten zerlegen |
+
+- Keine globalen JS-Funktionen — ES-Module oder `Alpine.data()`.
+- Magic Numbers in benannte Konstanten (`MAX_COMMENT_LENGTH`, `RAIL_WIDTH`), nicht verstreut im Code.
+
+## E5. Geteilte Bausteine zuerst prüfen
+
+Vor jeder neuen Komponente nachsehen, ob es sie schon gibt. Diese existieren **genau einmal pro Plattform**:
+
+Widerspruchsbalken · Zeichenzähler (80-%-Regel) · Thread-Positionsnummer · relative Zeitangabe · Roh-URL-Renderer · Melden-Dialog · Bestätigungsdialog
+
+Zwei Implementierungen des Balkens sind zwei Wahrheiten über das wichtigste Element des Produkts.
+
+## E6. Barrierefreiheit — messbar
+
+- Kontrast ≥ 4,5:1 für Text (Werte siehe A4), ≥ 3:1 für Bedienelement-Umrisse.
+- **Sichtbarer Fokusring** überall, nie `outline: none` ohne Ersatz.
+- Skip-Link zum Hauptinhalt, Überschriftenhierarchie ohne Sprünge.
+- Jede interaktive Komponente per Tastatur bedienbar (Enter/Space); kein `onclick` im Markup.
+- Jede asynchrone Änderung (Vote gezählt, Kommentar eingefügt) meldet sich über `aria-live` bzw. eine Screenreader-Ansage.
+- Dialoge: Fokus-Falle, ESC schließt, Fokus kehrt zum Auslöser zurück.
+- Der Balken hat immer ein Textäquivalent mit Prozentwert **und** Bewertungsanzahl.
+
+## E7. Ehrlichkeitsregel
+
+Das Gegenstück zur „Deceptive Code Policy" — hier keine Store-Auflage, sondern die Geschäftsgrundlage.
+
+- **Keine erfundenen Zahlen.** Kein „142 Leute diskutieren gerade", wenn es nicht stimmt. Keine aufgefüllten Votes, keine Bot-Konten, keine simulierte Aktivität.
+- Keine künstliche Verknappung, keine Countdowns, keine Dringlichkeitsmechanik.
+- Beiträge aus der Kaltstart-Phase stammen von echten Personen mit echter Position.
+- Ein manipulierter Widerspruchsbalken entwertet das einzige Element, das klatxt von allem anderen unterscheidet. Das ist kein Wachstums-Trick, sondern Produktzerstörung.
+
+## E8. Automatisierte Gates
+
+**Pre-Commit (Husky oder Lefthook):**
+```
+Commit
+  ├─ 1. Laravel Pint --test        ──(Fehler)──► abgelehnt
+  ├─ 2. Larastan Level 6           ──(Fehler)──► abgelehnt
+  └─ 3. Pest (betroffene Tests)    ──(rot)────► abgelehnt
+                                    (grün) ──► Commit erlaubt
+```
+
+**CI bei Pull Request:**
+```
+PR
+  ├─ 1. Pest — vollständige Suite
+  ├─ 2. Larastan Level 6
+  ├─ 3. composer audit / npm audit
+  ├─ 4. Lighthouse CI mobil gegen E1  ──(Budget gerissen)──► Merge gesperrt
+  ├─ 5. Migrationstest: migrate:fresh + rollback
+  ├─ 6. Kontrast-Check aller Token-Paare (A4)
+  └─ 7. Strukturierte Daten der Beitragsseite validiert (F5)
+                                        (alles grün) ──► Review
+```
+
+**Apps:** SwiftLint bzw. ktlint + detekt als Pre-Commit; Build + Unit-Tests in CI. Gleiche Logik, andere Werkzeuge.
+
+**Nicht automatisierbar** und deshalb Pflicht in der PR-Checkliste: die Verbote aus A3, die Ehrlichkeitsregel E7, Tonalität und der manuelle Screenreader-Spotcheck.
+
+## E9. PR-Checkliste
+
+- [ ] Pint · Larastan · Pest grün (bzw. SwiftLint/ktlint + Tests)
+- [ ] Lighthouse mobil im Budget (E1)
+- [ ] Keine Regel aus **A3** verletzt — kein Avatar, kein Karma, kein Follow, kein Hashtag, kein klickbarer Link
+- [ ] Neue Drittdienste in `docs/drittdienste.md` erfasst, CSP-Eintrag begründet (A11/A12)
+- [ ] Keine Farb-, Größen- oder Font-Literale statt Token (A4/A5)
+- [ ] `muted` nicht als Textfarbe auf `paper` (A4)
+- [ ] Zeichengrenzen in DB, Server und Client identisch (A7)
+- [ ] Neue Strings in Textbausteinen, nicht hartcodiert (E3)
+- [ ] Jeder Fehlerpfad mit sichtbarer Rückmeldung (E2)
+- [ ] Fokusring, Tastaturbedienung, `aria-live`, Textäquivalent des Balkens (E6)
+- [ ] Keine erfundenen Zahlen oder simulierte Aktivität (E7)
+- [ ] Bei Datenänderung: Migration reversibel, Löschkonzept weiterhin gültig (A10/A11)
+- [ ] Keine neue Abhängigkeit ohne Begründung im PR-Text (A13)
+- [ ] Bei neuen Routen: Sperrliste, Canonical, noindex-Status und Sitemap-Eintrag geprüft (F1/F3/F6)
+- [ ] Strukturierte Daten: korrekter Typ, Zahlen stimmen mit der Anzeige überein, kein Review/AggregateRating (F5)
+- [ ] Inhalt steht ohne JavaScript im HTML (F7)
+- [ ] Manueller Screenreader-Spotcheck durchgeführt
+
+---
+
+# Teil F — SEO & KI-Sichtbarkeit
+
+> Gilt für das Web-Repo. Für die Apps nur mittelbar (Universal Links / App Links zeigen auf dieselben URLs).
+> Grundsatz: klatxt hat kaum interne Wachstumsmechanik (A3). **Suche und KI-Assistenten sind der wichtigste dauerhafte Zulaufkanal** — nicht ein Nachgedanke nach dem Launch.
+> Stand der Recherche: August 2026. Die Vorgaben von Google, OpenAI und Anthropic ändern sich mehrmals im Jahr — **F wird quartalsweise geprüft**, mit Datum im PR vermerkt.
+
+## F1. URL-Struktur
+
+**Beiträge liegen direkt hinter der Domain:** `https://klatxt.de/{slug}` — kein `/beitrag/`, kein `/t/`, kein Datum, keine ID im Pfad.
+
+- **Slug-Bildung:** aus dem Titel, kleingeschrieben, Umlaute transliteriert (`ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`), alles Nicht-Alphanumerische zu `-`, Mehrfach-Bindestriche zusammengefasst, max. **80 Zeichen**, an der Wortgrenze gekürzt. Reines ASCII — keine Prozentkodierung, kein Punycode im Pfad.
+- **Eindeutigkeit** per Unique-Index auf `slug`, bei Kollision Suffix `-2`, `-3`.
+- **Reservierte Slugs sind ein Blocker, kein Detail.** Weil Beiträge auf der Wurzelebene liegen, konkurrieren sie mit jeder Systemroute. Es gibt eine gepflegte Sperrliste (`login`, `registrieren`, `konto`, `einstellungen`, `impressum`, `datenschutz`, `richtlinien`, `melden`, `suche`, `ueber`, `api`, `feed`, `sitemap`, `robots`, `assets`, `.well-known` …), die als Validierungsregel bei jeder Veröffentlichung greift. Im Routing stehen Systemrouten **vor** der Catch-all-Route.
+- **Slugs sind nach Veröffentlichung unveränderlich.** Eine Titelkorrektur ändert die URL nicht. Muss sie doch geändert werden: alter Slug wandert in eine `post_slugs`-Historie und liefert dauerhaft `301`.
+- **Kommentare bekommen kein eigenes Dokument.** Deep Link als Fragment: `https://klatxt.de/{slug}#k4711`. Canonical ist immer die Thread-URL.
+- Genau **eine** kanonische Form: kleingeschrieben, ohne abschließenden Schrägstrich, ohne `www`. Abweichungen werden per `301` zusammengeführt, nicht per Canonical „geduldet".
+- Sortier- und Filterparameter (`?sort=`, `?cursor=`) sind nie indexierbar: Canonical zeigt auf die parameterlose URL. **Echte Paginierung** (`/{slug}/seite/2`) ist dagegen selbst-kanonisch und indexierbar — sonst finden Crawler tiefe Kommentare nie.
+
+## F2. robots.txt
+
+Wird **aus Config generiert**, nicht als statische Datei gepflegt (sonst driftet sie).
+
+```
+User-agent: *
+Disallow: /api/
+Disallow: /konto
+Disallow: /einstellungen
+Disallow: /login
+Disallow: /registrieren
+Disallow: /suche
+Disallow: /*?sort=
+Disallow: /*?cursor=
+Allow: /
+
+Sitemap: https://klatxt.de/sitemap.xml
+```
+
+**Die wichtigste Erkenntnis: Trainings-Crawler und Antwort-Crawler sind getrennte User-Agents.** Wer pauschal „die KI-Bots" sperrt, verschwindet aus den Antworten und verhindert das Training trotzdem nicht zuverlässig.
+
+| Anbieter | Training | Suche / Antworten mit Quellenlink | Nutzergesteuerter Abruf |
+|---|---|---|---|
+| OpenAI | `GPTBot` | `OAI-SearchBot` | `ChatGPT-User` |
+| Anthropic | `ClaudeBot` | `Claude-SearchBot` | `Claude-User` |
+| Perplexity | — | `PerplexityBot` | `Perplexity-User` |
+| Google | `Google-Extended` (steuert KI-Nutzung, **nicht** die Indexierung) | `Googlebot` | — |
+
+- **Sperrt man den Suchbot statt des Trainingsbots, verschwindet man aus den KI-Antworten.** Das ist der häufigste Konfigurationsfehler — meist durch eine aus 2023 kopierte robots.txt.
+- Veraltete Tokens wie `Claude-Web` oder `anthropic-ai` gehören nicht mehr in die Datei.
+- Empfehlung für klatxt: **Suche und Antwort-Bots erlauben**, Trainings-Crawler bewusst entscheiden (siehe F8, Rechtsteil).
+- `robots.txt` ist **keine Zugriffskontrolle**. Für mindestens einen Anbieter ist dokumentiert, dass nicht deklarierte Crawler die Direktiven umgehen; die Durchsetzung passiert über Rate Limiting und WAF (F8).
+
+## F3. Sitemap
+
+- **Sitemap-Index** (`/sitemap.xml`) plus Teilsitemaps, je max. 50.000 URLs und 50 MB unkomprimiert.
+- Enthalten sind ausschließlich **kanonische, indexierbare URLs mit Status 200**. Kein `noindex`, keine Weiterleitungen, keine parametrisierten Varianten.
+- `lastmod` muss **stimmen** — Suchmaschinen ignorieren das Feld, wenn es unglaubwürdig ist. Regel: `lastmod` = Zeitpunkt des letzten Kommentars. **Bewertungen ändern `lastmod` nicht**, sonst flattert das Feld ständig, ohne dass sich Text ändert.
+- Erzeugung per geplantem Command in den Storage, Auslieferung aus dem Cache. **Nie pro Request aufbauen.**
+- Keine Bild- oder News-Sitemap.
+- **IndexNow** an Bing melden (Bing, Yandex, Seznam; Google beteiligt sich nicht). Für klatxt relevant, weil der Bing-Index in ChatGPT-Suchergebnisse einfließt: ein neuer Thread ist damit in Stunden statt Tagen auffindbar. Ein Ping pro neuem Beitrag, **nicht** pro Kommentar.
+
+## F4. Metadaten
+
+- `<html lang="de">`, `<title>`: `{Titel} — klatxt`, Ziel ≤ 60 Zeichen; ist der Titel länger als 55 Zeichen, entfällt das Suffix.
+- `meta description` 150–160 Zeichen aus den ersten Sätzen des Beitrags, an der Wortgrenze gekürzt, **nie identisch** über mehrere Seiten. Kein `meta keywords`.
+- **Absolutes Canonical auf jeder Seite.**
+- Open Graph + `twitter:card = summary_large_image`; OG-Bild ist die generierte Balken-Grafik (Teil B).
+- **Kein `nosnippet`, kein restriktives `max-snippet`** auf Beitragsseiten. Eine Seite muss indexiert **und** snippet-fähig sein, um überhaupt in generativen Suchfunktionen erscheinen zu können — `nosnippet` schließt sie dort aus.
+
+## F5. Strukturierte Daten — verbindliche Umsetzung
+
+### F5.1 Typenwahl — und was ausdrücklich falsch wäre
+
+| Objekt in klatxt | Korrekter Typ |
+|---|---|
+| Beitrag (These) | **`DiscussionForumPosting`** |
+| Kommentar / Antwort | **`Comment`**, verschachtelt im `comment`-Baum |
+| Zustimmung / Widerspruch | **`InteractionCounter`** mit `LikeAction` bzw. `DislikeAction` |
+| Themenseite | `CollectionPage` + `ItemList`, Beiträge per `isPartOf` verknüpft |
+| Profilseite | `ProfilePage` mit `mainEntity: Person` |
+| Marke / Betreiber | `Organization` + `WebSite` |
+| Navigationspfad | `BreadcrumbList` |
+
+**Drei Typen, die hier nicht verwendet werden — und warum:**
+
+- **`Article` / `BlogPosting`:** `DiscussionForumPosting` ist bereits ein Untertyp von `Article` (über `SocialMediaPosting`) und erbt dessen Eigenschaften. Eine doppelte Auszeichnung bringt nichts. Google nennt als **ungültigen** Anwendungsfall ausdrücklich einen vom Websitebetreiber verfassten Artikel oder Blogbeitrag — auch mit Kommentaren. klatxt-Beiträge sind nutzergeneriert, also gilt Forum, nicht Blog. Andersherum gilt: Betreibertexte (Über-Seite, Richtlinien, Rechtstexte) bekommen **kein** `DiscussionForumPosting`, sondern `WebPage` bzw. `Article`.
+- **`Review` / `AggregateRating`:** Das ist der Punkt, an dem ich widerspreche. Google führt „Nutzerbewertungen zu einem Produkt" explizit als ungültigen Anwendungsfall für Forum-Markup — und umgekehrt setzt `Review` ein bewertetes Objekt (`itemReviewed`) und eine Bewertungsskala voraus. Ein Widerspruchsbalken bei 62/38 ist **keine Bewertung einer Sache**, sondern eine Auszählung von Zustimmung und Widerspruch zu einer Meinung. Es gibt kein `itemReviewed` und keine Skala. Diese Auszeichnung wäre inhaltlich falsch, riskiert eine manuelle Maßnahme wegen Spam-Markup — und würde, wenn sie ausgespielt würde, Sterne unter einer Meinungsäußerung anzeigen. Das widerspricht dem Produktkern (Umstrittenheit ist keine Qualität) genauso wie E7.
+- **`QAPage`:** nur, wenn die Plattform primär aus Fragen mit Antworten bestünde. klatxt besteht aus Thesen mit Widerspruch. Auch wenn das Flag `stance_toggle` mit der Option „Nachfrage" aktiv wird, bleibt es dabei.
+
+**Das, was der Balken maschinenlesbar machen soll, leisten die `InteractionCounter`.** Google unterstützt dafür ausdrücklich Zähler für Zustimmung und Ablehnung. Das ist der korrekte, unterstützte und ehrliche Weg — nicht `AggregateRating`.
+
+### F5.2 Format: Microdata für den Thread, JSON-LD für den Rest
+
+Abweichend von der sonst üblichen Empfehlung: **Für `DiscussionForumPosting` und `Comment` wird Microdata direkt im Markup verwendet.** Google empfiehlt das für diesen Typ ausdrücklich, weil man sonst große Textblöcke doppelt ausliefert.
+
+Für klatxt ist das kein Detail, sondern eine Budgetfrage: Ein Beitrag darf 5.000 Zeichen haben, ein Kommentar 2.000, und mindestens 20 Kommentare stehen im ersten HTML (F7). Als JSON-LD dupliziert wären das bis zu ~45 KB zusätzlich — **das allein reißt das 60-KB-Dokumentbudget aus E1.** Microdata schreibt dieselben Aussagen ohne Verdopplung.
+
+JSON-LD bleibt für alles, was nicht am Text hängt: `Organization`, `WebSite`, `BreadcrumbList`, `ProfilePage`, `ItemList` auf Themenseiten.
+
+### F5.3 Pflichtfelder je Objekt
+
+**`DiscussionForumPosting`** (Pflicht): `author` mit `author.name`, `datePublished`, `text`.
+Ergänzend umzusetzen: `headline` (der Titel), `url` (kanonische Thread-URL), `dateModified` bei Bearbeitung, `interactionStatistic` (Zustimmung/Widerspruch), `commentCount`, `isPartOf` (Themenseite), `author.url` (Profilseite).
+
+**`Comment`** (Pflicht): `author` mit `author.name`, `datePublished`, `text`.
+Ergänzend: `url` mit dem Fragment (`…#k4711`), `interactionStatistic`, verschachtelte `comment`-Kinder entsprechend der Thread-Struktur, `commentCount` bei nicht vollständig gerenderten Ästen.
+
+**`InteractionCounter`**: `userInteractionCount` + `interactionType`.
+Zustimmung → `https://schema.org/LikeAction`, Widerspruch → `https://schema.org/DislikeAction`, Antwortzahl → `https://schema.org/ReplyAction`.
+
+### F5.4 Regeln, die bei klatxt besonders greifen
+
+- **Verschachtelung spiegelt den Thread.** Die Materialized-Path-Struktur (A10) wird 1:1 in verschachtelte `comment`-Elemente übersetzt — nicht flach ausgegeben.
+- **Vollständiger Text.** Jeder auf der Seite sichtbare Beitrag und Kommentar muss vollständig ausgezeichnet sein. Abgeschnittene Texte mit „mehr anzeigen" verletzen das und schaden zusätzlich in F7.
+- **Zahlen müssen übereinstimmen.** Steht sichtbar „148 Bewertungen, 42 Antworten", dürfen im Markup keine anderen Werte stehen. Abweichende Zähler sind ein Widerspruchssignal — und gleichzeitig ein E7-Verstoß.
+- **Gelöschte Beiträge, die für die Thread-Struktur erhalten bleiben**, bekommen `creativeWorkStatus: "Deleted"` statt eines erfundenen Platzhaltertexts.
+- **`digitalSourceType` ist ab sofort mitzuführen.** Seit März 2026 unterscheidet Google im Forum-Markup zwischen menschlich und maschinell erzeugten Beiträgen. Ohne Angabe wird menschliche Urheberschaft angenommen — was für klatxt der Normalfall und die korrekte Voreinstellung ist. Sobald irgendwo maschinell erzeugte Inhalte entstehen (Moderationsantworten, automatische Hinweise, ein späterer KI-Faktencheck), **muss** der entsprechende Wert gesetzt werden. Das ist die technische Entsprechung von E7 und keine Kür.
+- **Roh-URLs im Beitragstext:** Zitiert ein Beitrag eine fremde Quelle, gehört sie als `sharedContent` vom Typ `WebPage` ins Markup. Das macht die Quelle maschinenlesbar, **ohne** sie im Interface anklickbar zu machen — A3 bleibt unberührt.
+- **Kein `agentInteractionStatistic` beim Autor.** Google empfiehlt dort einen Beitragszähler; klatxt zeigt aber bewusst keine Leistungszahlen pro Person (A3). Da strukturierte Daten dem sichtbaren Inhalt entsprechen müssen, wird das Feld **weggelassen** statt erfunden. Bewusster Verzicht auf eine empfohlene Eigenschaft.
+- Validierung mit dem Rich Results Test als CI-Schritt; nach dem ersten Deploy die Berichte in der Search Console beobachten.
+
+### F5.5 Profilseiten
+
+`author.url` ist eine empfohlene Eigenschaft und zeigt auf die Profilseite, die ihrerseits `ProfilePage`-Markup tragen soll. Daraus folgt eine Korrektur an F6: Profilseiten werden **nicht pauschal** auf `noindex` gesetzt.
+
+Regel: Ein Profil ist indexierbar und trägt `ProfilePage` mit `mainEntity: Person` (`name`, `url`, `dateCreated`), sobald die Person **mindestens drei veröffentlichte Beiträge oder Kommentare** hat. Darunter `noindex, follow`. So entsteht kein Karteileichen-Index, und die Autorenverknüpfung bleibt trotzdem intakt.
+
+## F6. Indexierungshygiene
+
+- **Thread ohne Antwort: `noindex, follow`** bis zur ersten Antwort. In der Kaltstartphase entstehen sonst hunderte Seiten mit einem Absatz Text — genau das Thin-Content-Muster, das eine junge Domain ausbremst.
+- Profilseiten nach der Schwelle aus F5.5. Konto-, Melde- und Suchseiten immer `noindex`.
+- Gelöschte Beiträge liefern **`410 Gone`**, nicht 404 und niemals 200 mit Hinweistext (Soft-404).
+- Leere Suchergebnisse und leere Themenseiten: `noindex`.
+- **Keine skalierte Seitenvermehrung.** Für jede denkbare Suchvariante eine eigene Seite zu erzeugen — Themenseiten-Kombinationen, automatisch generierte Frage-Varianten — fällt unter Googles Spam-Richtlinie zu massenhaft erzeugten Inhalten. Themenseiten entstehen aus echten Beiträgen, nicht aus Keyword-Listen.
+- **Interne Verlinkung ist der wunde Punkt.** Weil Nutzer-URLs nicht klickbar sind (A3), entstehen interne Links ausschließlich durch die Plattform selbst. Es braucht deshalb von Anfang an: Themenseiten, „verwandte strittige Thesen" unter jedem Beitrag, ein Archiv nach Zeitraum. Ohne diese Struktur bleiben Threads für Crawler verwaist, egal wie gut der einzelne Text ist.
+- Doppelte Inhalte reduzieren: dieselbe These nicht über mehrere Einstiegs-URLs erreichbar machen.
+
+## F7. Sichtbarkeit in KI-Antworten
+
+**Zuerst das, was laut Google *nicht* nötig ist** — damit niemand Zeit darin versenkt:
+
+- `llms.txt` und ähnliche Sonderdateien: Google wertet sie **nicht** aus. Sie schaden nicht, helfen dort aber auch nicht. Anlegen nur, wenn ein anderer Dienst sie tatsächlich nutzt.
+- Inhalte künstlich in „Chunks" zerlegen: nicht erforderlich, Google versteht mehrere Themen auf einer Seite.
+- Texte in einer speziellen „KI-Sprache" umschreiben oder jede Frage-Variante abdecken: nicht erforderlich und im Übermaß ein Spam-Signal.
+- Erkaufte oder inszenierte Erwähnungen auf anderen Seiten: unwirksam.
+- Perfekt validiertes semantisches HTML: hilfreich, aber keine Voraussetzung.
+
+*(Diese Punkte gelten für Google Search. Für andere Retrieval-Systeme gibt es keine vergleichbare offizielle Aussage — deshalb: nichts davon aktiv sabotieren, aber auch nicht optimieren.)*
+
+**Was tatsächlich zählt:**
+
+- **Serverseitig gerendertes HTML.** Alles, was erst durch `wire:`-Nachladen oder „Mehr anzeigen" erscheint, ist für viele Crawler nicht vorhanden — und verletzt zugleich die Vollständigkeitsregel aus F5.4. Mindestens die ersten ~20 Kommentare stehen im ersten HTML-Dokument.
+- **Ohne Login lesbar.** Registrierungszwang zum Lesen beendet Suche und KI-Sichtbarkeit gleichzeitig.
+- **Indexiert und snippet-fähig** (F4). Zusätzlich muss die Property in der Search Console für generative Funktionen freigeschaltet sein — das ist eine Einstellung, kein Automatismus.
+- **Eigenständige Perspektive statt Allerweltsinhalt.** Googles Leitlinie für generative Funktionen stellt genau darauf ab: Erstquellen und persönliche Standpunkte schlagen zusammengefasstes Allgemeinwissen. Das ist der eine Punkt, an dem klatxt strukturell im Vorteil ist — eine Plattform, die ausschließlich aus Erstpositionen besteht, produziert genau die Art Inhalt, die in KI-Antworten zitiert wird. Der Kaltstart mit echten Gegenpositionen (E7) ist damit auch eine SEO-Maßnahme.
+- **Die zitierfähige Aussage steht weit oben im DOM.** These als `<h1>`, unmittelbar darunter ein Fließtextsatz mit dem Stand: „62 % Widerspruch bei 148 Bewertungen (Stand: 1. August 2026)". Ein reiner CSS-Balken ohne Textentsprechung ist für Maschinen unsichtbar — dieselbe Anforderung wie in E6, nur aus einem anderen Grund.
+- **Datumsangaben** sichtbar und als `<time datetime="…">`.
+- **Markenklarheit.** „klatxt" ist ein kleingeschriebenes Kunstwort, das phonetisch nah an einem gebräuchlichen deutschen Wort liegt. Ohne konsistente Entitätssignale — Impressum, Über-Seite, `Organization`-Markup, `sameAs` auf die offiziellen Profile — ordnen Systeme Aussagen der falschen Sache zu. Bei diesem Namen ein realer Risikofaktor, kein Schönheitsfehler.
+- **Agenten-Tauglichkeit im Blick behalten.** Browser-Agenten lesen DOM und Accessibility-Baum. Alles aus E6 zahlt direkt darauf ein — Barrierefreiheit und Maschinenlesbarkeit sind hier dieselbe Arbeit.
+
+## F8. Crawler-Zugang, Durchsetzung und Lizenz
+
+- Rate Limiting (A9) darf legitime Crawler nicht aussperren. Erkennung über **verifizierte IP-Bereiche** aus den veröffentlichten JSON-Dateien der Anbieter bzw. Reverse-DNS — **nicht** über den User-Agent-String, der frei wählbar ist.
+- Anhaltende `429`/`503` an Googlebot führen zur Deindexierung. Crawler-Antworten gesondert überwachen.
+- Bot-Traffic getrennt vom Nutzer-Traffic loggen, damit Reichweitenzahlen nicht verfälscht werden.
+- **Rechtlicher Knoten, vor dem Launch zu lösen:** Die Inhalte gehören den Nutzern, nicht klatxt. Ob die Plattform sie für Training Dritter freigeben darf, entscheiden die Nutzungsbedingungen — nicht die robots.txt. Ein Nutzungsvorbehalt nach § 44b Abs. 3 UrhG muss **maschinenlesbar** erklärt werden; robots.txt ist dafür der übliche Ort, gehört aber zusätzlich in die Rechtstexte.
+- **Beobachten, nicht sofort umsetzen:** Seit 2025 gibt es mit **RSL (Really Simple Licensing)** einen offenen Standard, der robots.txt um maschinenlesbare Lizenz- und Vergütungsbedingungen erweitert (Attribution, Pay-per-Crawl, Pay-per-Inference), und parallel die IETF-Arbeit an „AI Preferences" mit Direktiven wie `train-ai=n`. Für klatxt derzeit kein Aufwand wert — aber der Vorbehalt sollte so formuliert werden, dass ein späterer Wechsel auf ein solches Format keine Änderung der Nutzungsbedingungen erzwingt.
+- **Quartalsweiser Crawler-Audit** als wiederkehrende Aufgabe: neue User-Agents aufnehmen, veraltete entfernen, prüfen ob versehentlich ein Antwort-Bot gesperrt wurde.
+
+## F9. Messung
+
+- Google Search Console **und** Bing Webmaster Tools ab Tag 1 (der Bing-Index speist auch ChatGPT-Suchergebnisse).
+- In der Search Console zusätzlich den Bericht zu generativen KI-Funktionen auswerten — das ist die einzige Quelle mit echten Daten dazu. **Drittanbieter-Werkzeugen, die interne Ranking- oder KI-Metriken versprechen, ist nicht zu glauben**; sie haben keinen Zugriff darauf.
+- Reichweitenmessung cookiefrei/serverseitig bevorzugt (A11) — sonst blockiert der Consent-Layer genau die Daten, die man braucht.
+- Kennzahlen, die zählen: Anteil indexierter Threads an veröffentlichten · Zeit bis zur Indexierung · Anteil Threads mit organischem Einstieg · Referrer aus `chatgpt.com`, `perplexity.ai` und Copilot · Logfile-Auswertung der Antwort-Bots · stichprobenartige Prüfung, ob klatxt zu den eigenen Thesen zitiert wird.
+
+## F10. Was die Produktentscheidungen strukturell kosten
+
+Ehrlich benannt, damit es niemand später als Fehler diagnostiziert:
+
+- Keine klickbaren Links bedeutet: **kein Linkspam-Anreiz** — ein echter Vorteil gegenüber jedem offenen Forum. Aber eben auch keine ausgehende Verlinkung und keinen natürlichen Rückverlinkungs-Anreiz. Backlinks entstehen fast nur über die OG-Balken und die LinkedIn-Verteilung.
+- Kein Folgen und keine Hashtags bedeutet: **die Seitenstruktur entsteht nicht von selbst.** Themenseiten und Verwandtschaftslogik müssen gebaut werden, sonst ist die Domain eine flache Liste ohne Hierarchie.
+- Kein Profilbild und keine Beitragszähler bedeutet: zwei empfohlene Autoren-Eigenschaften im Forum-Markup entfallen (F5.4). Das ist verkraftbar, aber es ist ein Verzicht — kein Versehen.
+
+## Anhang — Häufige Fehler, die hier nicht passieren dürfen
+
+| Fehler | Warum er falsch ist |
+|---|---|
+| Sortierung auf „Neu" oder „Top" umstellen | Widerspricht dem Kernversprechen (A1) |
+| Avatar-Platzhalter „für die Optik" | A3, ersatzlos gestrichen |
+| Follower-Zahl im Profil | A3 |
+| URLs klickbar machen „weil Nutzer das erwarten" | A3, bewusste Entscheidung |
+| Google Fonts per CDN einbinden | A5 + Datenschutz + CLS |
+| Zweite Schriftfamilie für Überschriften | A5, Monospace ist durchgehend |
+| `muted` als Textfarbe auf `paper` | 4,4:1, unter AA (A4) |
+| Zeichengrenze nur im Client prüfen | A7, Server ist die Wahrheit |
+| Offset-Paginierung | A9, springt bei aktiver Sortierung |
+| „Klartext" im Interface-Text | A2, kollidiert mit dem Markennamen |
+| Votes auffüllen, damit der Balken „besser" aussieht | E7, zerstört das Kernelement |
+| „X Leute diskutieren gerade" ohne echte Zahl | E7 |
+| Leerer `catch`, stiller Abbruch | E2 |
+| `outline: none` ohne Ersatz-Fokusring | E6 |
+| Performance-Regression „später beheben" | E1, Budget ist ein Gate |
+| Kontrastwerte nach Farbänderung nicht neu berechnet | A4, Merge-Blocker |
+| Slug ändern, weil der Titel korrigiert wurde | F1, bricht bestehende Verlinkungen |
+| Beitrags-Slug kollidiert mit einer Systemroute | F1, Sperrliste fehlt |
+| Kommentare erst per Nachladen im DOM | F7, für KI-Crawler nicht vorhanden |
+| Review/AggregateRating auf Bewertungen | F5.1, falscher Typ, Spam-Risiko |
+| Article/BlogPosting zusätzlich zum Forum-Markup | F5.1, ungültiger Anwendungsfall |
+| Thread-Markup als JSON-LD mit dupliziertem Volltext | F5.2, reißt das HTML-Budget |
+| OAI-SearchBot oder Claude-SearchBot gesperrt | F2, entfernt die Seite aus KI-Antworten |
+| Zähler im Markup weichen von der Anzeige ab | F5.4 + E7 |
+| Gelöschter Beitrag liefert 200 mit Hinweistext | F6, Soft-404 |
+| lastmod bei jeder Bewertung aktualisiert | F3, entwertet das Feld |
+| Drittanbieter-Skript ohne Eintrag in docs/drittdienste.md | A11/A12 |

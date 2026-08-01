@@ -10,6 +10,61 @@
 
 ---
 
+## Abgleich mit den Entwicklerregeln (Stand 1. August 2026)
+
+`docs/entwicklerregeln.md` ist nach diesem Sprintplan entstanden und ist an den
+Stellen, an denen beide etwas sagen, **die neuere und verbindliche Fassung**.
+Was auseinanderläuft, steht hier — nicht damit es jemand später als Fehler
+diagnostiziert.
+
+**Der Sprintplan ist überholt:**
+
+| Stelle | Sprintplan sagt | Regeln sagen | Umgesetzt ist |
+|---|---|---|---|
+| Links in Beiträgen | Markdown-Subset mit Links, `rel="nofollow ugc noopener"`, `target="_blank"` (Sprint 2) | A3: **keine klickbaren Links**, URLs bleiben roher Text | Regeln. `x-body-text` escapet und verlinkt nichts. |
+| Markdown / HTMLPurifier | commonmark + HTMLPurifier als zweite Stufe | kein Markup in Nutzertext | Regeln — beide Pakete werden nicht gebraucht und sind nicht installiert. |
+| Kein Bild-Upload | „Post-MVP" | A12: Uploads existieren nicht; wer sie einbaut, öffnet einen eigenen Rechtsraum | identisch |
+| Betroffenenrechte | Sprint 1 | A9: Pflicht ab Tag 1 | identisch, erledigt |
+
+**Die Regeln sind an einer Stelle überholt:**
+
+- Teil B nennt **Livewire 3** als Frontend. Gebaut ist serverseitig gerendertes
+  Blade mit klassischen Controllern. Das ist kein Rückstand, sondern für F7 der
+  bessere Zustand: Inhalt, der erst per `wire:`-Nachladen erscheint, ist für
+  viele Crawler nicht vorhanden. Livewire kommt erst dazu, wo es einen echten
+  Grund gibt. Teil B ist entsprechend anzupassen, nicht der Code.
+- Teil B nennt Laravel 11 / PHP 8.3. Installiert ist Laravel 12.
+
+**Offene Widersprüche — Entscheidung nötig:**
+
+1. **Standardsortierung.** A1 der Regeln: „Standardsortierung `Umstritten`.
+   Nicht ‚Neu', nicht ‚Top'" — und ausdrücklich nicht verhandelbar. Sprint 3
+   plant „Neu, Top, Aktiv". `config/klatxt.php` steht heute auf `neu` mit
+   `['neu', 'positiv', 'negativ']`, `umstritten` ist bewusst deaktiviert
+   (Commit 18f5c5c). Drei Quellen, drei Antworten. Der Umstritten-Wert wird
+   weiterhin berechnet; ein Eintrag in `sorts.available` genügt, um ihn
+   zurückzuholen. **Das ist die einzige Stelle, an der die Umsetzung dem
+   Kernversprechen des Produkts widerspricht.**
+
+2. **API-first.** A9: „API-first ist Pflicht, von Anfang an", inklusive
+   `/api/v1/…`, Sanctum-Token und `DELETE /api/v1/account`. Der Sprintplan
+   führt „öffentliche API" unter *Bewusst nicht im MVP*. Es gibt heute keine
+   `routes/api.php`. Solange keine App gebaut wird, kostet die API Zeit ohne
+   Nutzen — aber die Regel sagt etwas anderes, und ein nachträglich
+   aufgesetzter API-Vertrag wird teuer. Entscheiden, nicht aussitzen.
+
+3. **Trainings-Crawler.** Siehe `docs/drittdienste.md`. Gesetzt ist derzeit
+   „gesperrt", weil sich diese Richtung später öffnen lässt und die umgekehrte
+   nicht. Die Entscheidung gehört in die Nutzungsbedingungen (Sprint 5).
+
+**Vom Sprintplan gar nicht erfasst:** Teil F (SEO und KI-Sichtbarkeit) kommt in
+keinem der sechs Sprints vor — ebenso wenig das Performance-Budget aus E1, der
+Kontrast-Check und Lighthouse CI aus E8. Der erste Punkt ist als **Sprint 7**
+unten nachgetragen und in Teilen bereits umgesetzt; die Gates aus E8 gehören in
+Sprint 6.
+
+---
+
 ## Sprint 0 — Fundament: Hosting, Repo, Rechtsrahmen
 
 **Sprintziel:** Eine leere Laravel-App läuft per Git-Deploy auf Staging und Produktion, und der datenschutzrechtliche Papierkram existiert, bevor der erste Datensatz entsteht.
@@ -149,6 +204,8 @@ Diffs, bevor du weitermachst.
 
 ### Claude-Code-Prompt (Sprint 2)
 
+> ⚠️ **Punkt 4 dieses Prompts ist überholt.** Er verlangt ein Markdown-Subset mit Links, `rel="nofollow ugc noopener"` und `target="_blank"`. A3 der Entwicklerregeln verbietet klickbare Links vollständig: URLs bleiben roher Text, sichtbar und kopierbar, aber nicht anklickbar. Umgesetzt ist die Regel, nicht dieser Prompt — `x-body-text` escapet den Text und schickt ihn durch keinen Parser. Der Prompt bleibt hier als Protokoll stehen, nicht als Anleitung.
+
 ```
 Sprint 2: Beiträge und verschachtelte Kommentare.
 
@@ -211,6 +268,8 @@ Punkt für Punkt, Diffs zeigen.
 **Bewusste Entscheidung gegen den personalisierten Algorithmus:** Ein Feed, der auf Basis von individuellem Verhalten sortiert, ist eine automatisierte Profilbildung. Das zieht Informationspflichten nach Art. 13 Abs. 2 lit. f DSGVO, DSA-Transparenzpflichten zum Empfehlungssystem (Art. 27) und ein deutlich komplexeres VVT nach sich. Eine rein zeit- und score-basierte Sortierung, die für alle Nutzer identisch ist, kostet dich beim MVP praktisch keine Nutzerqualität und spart dir eine ganze Compliance-Ebene.
 
 **Definition of Done:** Doppelvotes sind auf DB-Ebene unmöglich (Unique-Index). Feed-Sortierung ist für alle Nutzer identisch und nachvollziehbar dokumentiert.
+
+> ⚠️ **Zur Sortierung offen:** Dieser Sprint plant „Neu, Top, Aktiv". A1 der Entwicklerregeln setzt `Umstritten` als Standard und nennt das nicht verhandelbar. `config/klatxt.php` steht heute auf `neu` mit `['neu', 'positiv', 'negativ']`. Siehe den Abgleich am Anfang dieser Datei — die Entscheidung steht aus.
 
 ### Claude-Code-Prompt (Sprint 3)
 
@@ -472,6 +531,53 @@ Lies CLAUDE.md.
 
 Punkt für Punkt, Diffs zeigen.
 ```
+
+---
+
+## Sprint 7 — Auffindbarkeit: Suche und KI-Antworten
+
+**Sprintziel:** Ein veröffentlichter Thread ist über Suchmaschinen und Antwortmaschinen auffindbar, eindeutig adressiert und maschinenlesbar ausgezeichnet.
+
+> **Warum das kein Nachgedanke ist:** klatxt hat kaum interne Wachstumsmechanik — kein Folgen, keine Hashtags, keine klickbaren Links (A3). Damit fallen Empfehlungsschleifen, Backlink-Anreize und virale Verbreitung als Kanäle praktisch aus. Was bleibt, ist Suche, KI-Antworten und die geteilte URL. Diese drei Kanäle hängen an denselben technischen Voraussetzungen, und alle drei sind nach dem Launch teurer nachzurüsten als davor — vor allem die URL-Struktur, die sich nach der ersten geteilten Adresse nicht mehr folgenlos ändern lässt.
+>
+> **Stand der Recherche: August 2026.** Die Vorgaben von Google, OpenAI und Anthropic ändern sich mehrmals im Jahr. Teil F wird quartalsweise geprüft, mit Datum im PR.
+
+| Prio | Item | Schätzung | Status |
+|------|------|-----------|--------|
+| P0 | Slug-URLs auf Wurzelebene (`/{slug}`), Sperrliste, 301 von `/beitrag/{id}` | 4 h | ✅ erledigt |
+| P0 | Slug-Historie (`post_slugs`) für dauerhafte Weiterleitungen | 1 h | ✅ erledigt |
+| P0 | Kanonische Form erzwingen: Kleinschreibung, kein Schrägstrich, kein `www` | 1 h | ✅ erledigt |
+| P0 | `robots.txt` aus Config, Trainings- und Antwortbots getrennt | 2 h | ✅ erledigt |
+| P0 | Sitemap-Index + Teilsitemaps, `lastmod` aus dem letzten Kommentar | 3 h | ✅ erledigt |
+| P0 | Metadaten: Title, Description, Canonical, robots-Meta, Open Graph | 2 h | ✅ erledigt |
+| P0 | Strukturierte Daten: Microdata für Thread und Kommentare, JSON-LD für den Rest | 5 h | ✅ erledigt |
+| P0 | Indexierungshygiene: Thread ohne Antwort, Profilschwelle, leere Themenseite | 2 h | ✅ erledigt |
+| P0 | Themenseiten und „verwandte strittige Thesen" — die interne Verlinkung | 3 h | ✅ erledigt |
+| P0 | Zitierfähige Aussage weit oben im DOM, `<time datetime>` | 1 h | ✅ erledigt |
+| P0 | **OG-Bilder serverseitig erzeugen** (Balken groß, Monospace, ink/paper) | 6 h | offen |
+| P0 | **Gelöschte Beiträge liefern `410 Gone`**, nicht 404 und nie 200 mit Hinweis | 2 h | offen |
+| P1 | IndexNow-Ping an Bing bei jedem neuen Beitrag (nicht je Kommentar) | 2 h | offen |
+| P1 | Search Console und Bing Webmaster Tools einrichten, generative Funktionen freischalten | 2 h | offen |
+| P1 | Crawler-Zugang: verifizierte IP-Bereiche statt User-Agent-String, Bot-Traffic getrennt loggen | 3 h | offen |
+| P2 | Echte Kommentar-Paginierung (`/{slug}/seite/2`), selbst-kanonisch | 3 h | offen |
+| P2 | Quartalsweiser Crawler-Audit als wiederkehrender Termin | 0,5 h | offen |
+
+**Was an den offenen Punkten hängt:**
+
+- **OG-Bilder** sind bei dieser Plattform das zentrale Distributionsasset: Backlinks entstehen fast nur über eine geteilte Balken-Grafik. Blockiert ist es an einer Kleinigkeit — die Schrift liegt nur als WOFF2 in `public/fonts`, GD und Imagick brauchen TTF. Solange kein Bild existiert, steht `twitter:card` bewusst auf `summary`: eine große Karte ohne Bild sieht kaputt aus.
+- **410 statt 404** lässt sich erst sinnvoll bauen, wenn es einen Weg gibt, einen veröffentlichten Beitrag zu entfernen. Den bringt Sprint 4 mit der Moderation. Ein 200 mit Hinweistext („dieser Beitrag wurde entfernt") wäre ein Soft-404 und der schlechteste der drei Wege.
+- **IndexNow** ist ein ausgehender Request an einen Dritten und braucht deshalb vorher den Eintrag in `docs/drittdienste.md`. Relevant, weil der Bing-Index in ChatGPT-Suchergebnisse einfließt: ein neuer Thread ist damit in Stunden statt Tagen auffindbar.
+
+**Was ausdrücklich nicht gebaut wird** — damit niemand Zeit darin versenkt:
+
+- `llms.txt` und ähnliche Sonderdateien. Google wertet sie nicht aus. Anlegen nur, wenn ein konkreter anderer Dienst sie nachweislich nutzt.
+- Inhalte künstlich in „Chunks" zerlegen oder Texte in einer speziellen „KI-Sprache" umschreiben. Nicht erforderlich, im Übermaß ein Spam-Signal.
+- Für jede denkbare Suchvariante eine eigene Seite erzeugen — Themenkombinationen, generierte Frage-Varianten. Das fällt unter die Spam-Richtlinie zu massenhaft erzeugten Inhalten.
+- `Review` oder `AggregateRating` auf den Widerspruchsbalken. Falscher Typ, Spam-Risiko, und ausgespielt wären es Sterne unter einer Meinungsäußerung.
+
+**Der eine Punkt, an dem klatxt strukturell im Vorteil ist:** Googles Leitlinie für generative Funktionen stellt auf Erstquellen und eigenständige Standpunkte ab statt auf zusammengefasstes Allgemeinwissen. Eine Plattform, die ausschließlich aus Erstpositionen besteht, produziert genau die Art Inhalt, die in KI-Antworten zitiert wird. Der Kaltstart mit echten Gegenpositionen (E7) ist damit auch eine SEO-Maßnahme — und die einzige, die sich nicht kaufen lässt.
+
+**Definition of Done:** Ein Thread mit mindestens einer Antwort ist über seinen Slug erreichbar, steht in der Sitemap, trägt gültiges Forum-Markup und liefert seine Kommentare im ersten HTML aus. Der Rich Results Test läuft ohne Fehler. `tests/Feature/AuffindbarkeitTest.php` ist grün.
 
 ---
 
