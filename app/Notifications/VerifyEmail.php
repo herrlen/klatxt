@@ -34,12 +34,12 @@ class VerifyEmail extends BaseVerifyEmail implements ShouldQueue
     protected function buildMailMessage($url): MailMessage
     {
         return (new MailMessage)
-            ->subject('klatxt: adresse bestaetigen')
+            ->subject('klatxt: adresse bestätigen')
             ->greeting('hallo,')
-            ->line('du hast dir auf klatxt ein konto angelegt. bitte bestaetige, dass dir diese adresse gehoert.')
-            ->action('adresse bestaetigen', $url)
+            ->line('du hast dir auf klatxt ein konto angelegt. bitte bestätige, dass dir diese adresse gehört.')
+            ->action('adresse bestätigen', $url)
             ->line('der link gilt 60 minuten.')
-            ->line('warst du das nicht, ist nichts weiter zu tun - ohne bestaetigung bleibt das konto stumm und wird nach kurzer zeit entfernt.')
+            ->line('warst du das nicht, ist nichts weiter zu tun - ohne bestätigung bleibt das konto stumm und wird nach kurzer zeit entfernt.')
             ->salutation('klatxt');
     }
 }

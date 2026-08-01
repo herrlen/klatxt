@@ -32,12 +32,12 @@ class PasswordResetLink extends ResetPassword implements ShouldQueue
         $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 
         return (new MailMessage)
-            ->subject('klatxt: passwort zuruecksetzen')
+            ->subject('klatxt: passwort zurücksetzen')
             ->greeting('hallo,')
-            ->line('fuer diese adresse wurde ein neues passwort angefordert.')
+            ->line('für diese adresse wurde ein neues passwort angefordert.')
             ->action('neues passwort setzen', $url)
             ->line("der link gilt {$minutes} minuten.")
-            ->line('hast du das nicht angefordert, ignoriere diese mail - dein passwort bleibt unveraendert.')
+            ->line('hast du das nicht angefordert, ignoriere diese mail - dein passwort bleibt unverändert.')
             ->salutation('klatxt');
     }
 }

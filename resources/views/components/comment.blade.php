@@ -1,19 +1,23 @@
-@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false])
+@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false, 'eigeneStimme' => null])
 
 @php
     use App\Models\Comment;
 
-    // Ab der Grenztiefe nicht weiter einruecken - sonst bleibt auf einem
-    // schmalen Viewport kein Text mehr uebrig. Die Position traegt die
+    // Ab der Grenztiefe nicht weiter einrücken - sonst bleibt auf einem
+    // schmalen Viewport kein Text mehr übrig. Die Position trägt die
     // Verschachtelung dann allein.
     $grenze = (int) config('klatxt.max_visual_depth');
     $stufen = min($comment->depth, $grenze) - 1;
 
-    // Gegenrede: ein Kommentar, der der uebergeordneten Position
-    // widerspricht. Die Haltung wird nur erfasst, wenn der Umschalter an
-    // ist - solange er aus ist, gibt es hier nichts zu markieren, und das
-    // Badge erscheint von selbst nicht.
-    $gegenrede = $comment->stance === Comment::STANCE_DISSENT;
+    // Die Haltung, die beim Schreiben gewählt wurde. Gegenrede wird als
+    // Badge markiert; Zustimmung und Nachfrage stehen als Wort in der
+    // Metazeile, damit die Richtung nicht allein an einer Farbe hängt.
+    $haltung = match ($comment->stance) {
+        Comment::STANCE_AGREE => [__('klatxt.stance.agree'), false],
+        Comment::STANCE_DISSENT => [__('klatxt.stance.badge'), true],
+        Comment::STANCE_QUESTION => [__('klatxt.stance.question'), false],
+        default => null,
+    };
 @endphp
 
 <div style="margin-left: calc(var(--rail) * {{ $stufen }})">
@@ -22,8 +26,8 @@
          style="margin-bottom: var(--space-md)">
 
         {{-- Die Position steht dort, wo andere Plattformen ein Bild setzen.
-             Sie kodiert die tatsaechliche Antwortkette, deshalb ist die
-             Nummerierung hier gerechtfertigt: die Reihenfolge traegt
+             Sie kodiert die tatsächliche Antwortkette, deshalb ist die
+             Nummerierung hier gerechtfertigt: die Reihenfolge trägt
              Information. --}}
         <p class="meta" style="margin-bottom: var(--space-xs)">
             <span class="position">{{ $comment->position }}</span> &middot;
@@ -36,8 +40,13 @@
             &middot;
             <span>{{ $comment->created_at->diffForHumans() }}</span>
 
-            @if ($gegenrede)
-                &middot; <span class="badge">gegenrede</span>
+            @if ($haltung)
+                &middot;
+                @if ($haltung[1])
+                    <span class="badge">{{ $haltung[0] }}</span>
+                @else
+                    <span>{{ $haltung[0] }}</span>
+                @endif
             @endif
         </p>
 
@@ -52,12 +61,18 @@
             <div style="margin-top: var(--space-sm)">
                 <x-contest-bar :agree="$comment->agree_count" :dissent="$comment->dissent_count"/>
             </div>
+
+            <x-vote-buttons
+                :votable="$comment"
+                :route="route('votes.comment', $comment)"
+                :eigene="$eigeneStimme"
+            />
         @endif
 
         @if ($canReply && $post && ! $deleted)
             <div class="actions">
                 <x-act-button :href="route('comments.create', ['post' => $post, 'parent' => $comment])">
-                    Antwort schreiben
+                    antworten
                 </x-act-button>
             </div>
         @endif

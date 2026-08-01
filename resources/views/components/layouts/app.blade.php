@@ -24,8 +24,8 @@
         </a>
         <nav class="meta" aria-label="Konto" style="display: flex; gap: var(--space-md)">
             @auth
-                {{-- Schreiben erscheint erst mit bestaetigter Adresse. Ein
-                     Link, der nur zu einer Sperre fuehrt, ist kein Angebot. --}}
+                {{-- Schreiben erscheint erst mit bestätigter Adresse. Ein
+                     Link, der nur zu einer Sperre führt, ist kein Angebot. --}}
                 @if (auth()->user()->hasVerifiedEmail())
                     <a href="{{ route('posts.create') }}" class="plain">schreiben</a>
                 @endif
@@ -38,32 +38,32 @@
 </header>
 
 <main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">
-    {{-- Die Bestaetigung einer Kontoloeschung. Sie erscheint auf der
+    {{-- Die Bestätigung einer Kontolöschung. Sie erscheint auf der
          Startseite, weil das Konto in dem Moment schon weg ist und es
-         keine Kontoseite mehr gibt, auf der sie stehen koennte. --}}
+         keine Kontoseite mehr gibt, auf der sie stehen könnte. --}}
     @if (session('deletion_reference'))
         <div class="notice" role="status">
-            <p class="notice__title">konto geloescht</p>
+            <p class="notice__title">konto gelöscht</p>
             <p>
                 vorgangsnummer
                 <span class="mono">{{ session('deletion_reference') }}</span>.
-                notiere sie, falls du dich auf die loeschung beziehen willst -
-                wir koennen sie dir nicht mehr zuordnen.
+                notiere sie, falls du dich auf die löschung beziehen willst -
+                wir können sie dir nicht mehr zuordnen.
             </p>
         </div>
     @endif
 
     @auth
-        {{-- Solange die Adresse nicht bestaetigt ist, bleibt das Konto stumm.
+        {{-- Solange die Adresse nicht bestätigt ist, bleibt das Konto stumm.
              Der Hinweis steht auf jeder Seite, nicht nur einmal nach der
              Registrierung - sonst geht er im ersten Klick unter. --}}
         @if (! auth()->user()->hasVerifiedEmail() && ! request()->routeIs('verification.*'))
             <div class="notice notice--warning" role="status">
                 <p>
-                    deine adresse ist noch nicht bestaetigt - bis dahin kannst du
+                    deine adresse ist noch nicht bestätigt - bis dahin kannst du
                     lesen, aber nicht schreiben.
                     <a href="{{ route('verification.notice') }}" class="plain">
-                        jetzt bestaetigen
+                        jetzt bestätigen
                     </a>
                 </p>
             </div>

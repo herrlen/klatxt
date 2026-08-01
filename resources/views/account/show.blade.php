@@ -4,14 +4,14 @@
     <x-profile-head :user="$user" :statistik="$statistik" eigenes/>
 
     <x-tabs :aktiv="$reiter"
-            :reiter="['beitraege' => 'beitraege', 'entwuerfe' => 'entwuerfe', 'konto' => 'konto']"/>
+            :reiter="['beitraege' => 'beiträge', 'entwuerfe' => 'entwürfe', 'konto' => 'konto']"/>
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)
             <x-post-item :post="$post"/>
         @empty
             <p class="empty-note" style="margin-top: var(--space-lg)">
-                noch nichts veroeffentlicht.
+                noch nichts veröffentlicht.
                 <a href="{{ route('posts.create') }}" class="plain">jetzt schreiben</a>
             </p>
         @endforelse
@@ -42,16 +42,16 @@
                 <p class="item__excerpt">
                     @if ($laenge >= $min)
                         {{ $laenge }} von mindestens {{ $min }} zeichen &mdash;
-                        {{ $draft->topic_id === null ? 'es fehlt noch das thema.' : 'bereit zum veroeffentlichen.' }}
+                        {{ $draft->topic_id === null ? 'es fehlt noch das thema.' : 'bereit zum veröffentlichen.' }}
                     @else
                         {{ $laenge }} von mindestens {{ $min }} zeichen &mdash;
-                        noch {{ $min - $laenge }} bis zur mindestlaenge.
+                        noch {{ $min - $laenge }} bis zur mindestlänge.
                     @endif
                 </p>
             </article>
         @empty
             <p class="empty-note" style="margin-top: var(--space-lg)">
-                keine entwuerfe.
+                keine entwürfe.
                 <a href="{{ route('posts.create') }}" class="plain">neuen beitrag anfangen</a>
             </p>
         @endforelse
@@ -75,12 +75,12 @@
             </li>
             <li>
                 <span class="rowlist__key" style="display: flex; justify-content: space-between; padding: 12px 0">
-                    adresse bestaetigt
+                    adresse bestätigt
                     <span class="rowlist__value">
                         @if ($user->hasVerifiedEmail())
                             ja
                         @else
-                            <a href="{{ route('verification.notice') }}" class="plain">jetzt bestaetigen</a>
+                            <a href="{{ route('verification.notice') }}" class="plain">jetzt bestätigen</a>
                         @endif
                     </span>
                 </span>
@@ -88,7 +88,7 @@
         </ul>
 
         <p class="empty-note" style="margin-top: var(--space-md)">
-            pseudonym, adresse und passwort lassen sich noch nicht aendern.
+            pseudonym, adresse und passwort lassen sich noch nicht ändern.
         </p>
 
         <x-eyebrow class="sect">daten</x-eyebrow>
@@ -101,16 +101,16 @@
             </li>
             <li>
                 <a href="{{ route('account.delete') }}">
-                    <span class="rowlist__key rowlist__key--danger">konto loeschen</span>
+                    <span class="rowlist__key rowlist__key--danger">konto löschen</span>
                     <span class="rowlist__value">&rsaquo;</span>
                 </a>
             </li>
         </ul>
 
         <p class="empty-note" style="margin-top: var(--space-md)">
-            der export enthaelt alles, was klatxt zu diesem konto gespeichert
+            der export enthält alles, was klatxt zu diesem konto gespeichert
             hat &mdash; auskunft nach art. 15 dsgvo und
-            datenuebertragbarkeit nach art. 20 dsgvo in einem download.
+            datenübertragbarkeit nach art. 20 dsgvo in einem download.
         </p>
 
         <form method="POST" action="{{ route('logout') }}" style="margin-top: var(--space-xl)">

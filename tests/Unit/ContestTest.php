@@ -28,11 +28,11 @@ it('leitet die einordnung aus der abweichung von 50 prozent ab', function (int $
 
     // Abweichung genau 28 Punkte.
     'grenze tendenz' => [78, 22, 'tendenz erkennbar'],
-    'darueber' => [79, 21, 'weitgehend einmuetig'],
+    'darueber' => [79, 21, 'weitgehend einmütig'],
 
     // Die Extremfaelle.
-    'einhellig zustimmend' => [100, 0, 'weitgehend einmuetig'],
-    'einhellig ablehnend' => [0, 100, 'weitgehend einmuetig'],
+    'einhellig zustimmend' => [100, 0, 'weitgehend einmütig'],
+    'einhellig ablehnend' => [0, 100, 'weitgehend einmütig'],
 ]);
 
 it('haengt nicht an der zahl der stimmen, sondern am verhaeltnis', function (): void {

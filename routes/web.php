@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VoteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PostController::class, 'index'])->name('posts.index');
@@ -73,6 +74,18 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('/beitrag/{post}/antwort/{parent?}', [CommentController::class, 'store'])
         ->middleware('throttle:kommentar')
         ->name('comments.store');
+
+    /*
+     * Bewerten ohne zu antworten. Ein eigenes Limit, weil ein Klick
+     * billiger ist als ein geschriebener Satz und sich entsprechend
+     * leichter automatisieren laesst.
+     */
+    Route::post('/beitrag/{post}/stimme', [VoteController::class, 'post'])
+        ->middleware('throttle:stimme')
+        ->name('votes.post');
+    Route::post('/kommentar/{comment}/stimme', [VoteController::class, 'comment'])
+        ->middleware('throttle:stimme')
+        ->name('votes.comment');
 });
 
 Route::middleware('auth')->group(function (): void {

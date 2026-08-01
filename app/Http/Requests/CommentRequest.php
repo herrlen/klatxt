@@ -19,11 +19,12 @@ class CommentRequest extends FormRequest
         return [
             'body' => ContentRules::comment(),
 
-            // Die Haltung nimmt nur an, wer sie auch anzeigt. Ohne diese
-            // Pruefung liesse sich ein abgeschaltetes Feature ueber ein
-            // nachgebautes Formular trotzdem befuellen.
+            // Pflicht, solange der Umschalter an ist: wer antwortet, legt
+            // sich zuerst fest. Ist er aus, wird das Feld abgewiesen statt
+            // still verworfen - sonst liesse sich ein abgeschaltetes
+            // Merkmal ueber ein nachgebautes Formular trotzdem befuellen.
             'stance' => config('klatxt.features.stance_selector')
-                ? ['nullable', Rule::in([
+                ? ['required', Rule::in([
                     Comment::STANCE_AGREE,
                     Comment::STANCE_DISSENT,
                     Comment::STANCE_QUESTION,
@@ -40,7 +41,9 @@ class CommentRequest extends FormRequest
         return [
             'body.required' => 'die antwort ist noch leer.',
             'body.min' => 'eine antwort braucht mindestens :min zeichen.',
-            'body.max' => 'eine antwort darf hoechstens :max zeichen haben.',
+            'body.max' => 'eine antwort darf höchstens :max zeichen haben.',
+            'stance.required' => 'wähle zuerst, ob das zustimmung, widerspruch oder eine nachfrage ist.',
+            'stance.in' => 'diese haltung gibt es nicht.',
         ];
     }
 
@@ -49,6 +52,6 @@ class CommentRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['body' => 'Antwort'];
+        return ['body' => 'Antwort', 'stance' => 'Haltung'];
     }
 }

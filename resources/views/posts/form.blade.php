@@ -44,9 +44,9 @@
             @enderror
         </div>
 
-        {{-- Genau ein Thema, kuratiert. Radiobuttons statt Schaltflaechen:
+        {{-- Genau ein Thema, kuratiert. Radiobuttons statt Schaltflächen:
              so funktioniert die Auswahl ohne JavaScript, und die
-             Sprachausgabe kuendigt die Gruppe als das an, was sie ist. --}}
+             Sprachausgabe kündigt die Gruppe als das an, was sie ist. --}}
         <fieldset class="write">
             <legend class="write__label">Thema &mdash; genau eines</legend>
 
@@ -76,7 +76,7 @@
             <textarea class="write__body"
                       id="body"
                       name="body"
-                      placeholder="Was behauptest du &mdash; und woran laesst sich das pruefen?"
+                      placeholder="Was behauptest du &mdash; und woran lässt sich das prüfen?"
                       data-write-body
                       data-min="{{ $text['min'] }}"
                       data-max="{{ $text['max'] }}"
@@ -87,7 +87,7 @@
             </div>
 
             <p class="minnote">
-                <span data-minlabel>mindestlaenge {{ $text['min'] }} zeichen</span>
+                <span data-minlabel>mindestlänge {{ $text['min'] }} zeichen</span>
                 <span data-minleft></span>
             </p>
 
@@ -101,7 +101,7 @@
             sichtbar und kopierbar, aber nicht anklickbar.
         </p>
 
-        {{-- Die Daumenzone. Der Statustext wird von JavaScript gefuellt;
+        {{-- Die Daumenzone. Der Statustext wird von JavaScript gefüllt;
              ohne JavaScript steht dort, was ohnehin gilt. --}}
         <div class="dock">
             <span class="dock__state" data-dock-state aria-live="polite">
@@ -117,7 +117,7 @@
                     name="absicht"
                     value="veroeffentlichen"
                     class="button"
-                    data-publish>veroeffentlichen</button>
+                    data-publish>veröffentlichen</button>
         </div>
     </form>
 
@@ -125,11 +125,11 @@
         <form method="POST"
               action="{{ route('posts.destroy', $post) }}"
               style="margin-top: var(--space-lg)"
-              onsubmit="return confirm('entwurf loeschen? das laesst sich nicht rueckgaengig machen.')">
+              onsubmit="return confirm('entwurf löschen? das lässt sich nicht rückgängig machen.')">
             @csrf
             @method('DELETE')
             <button type="submit" class="appbar__action" style="color: var(--dissent)">
-                entwurf loeschen
+                entwurf löschen
             </button>
         </form>
     @endif

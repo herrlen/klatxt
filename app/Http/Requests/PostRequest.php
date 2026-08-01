@@ -55,7 +55,7 @@ class PostRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'topic_id.required' => 'waehle ein thema - genau eines.',
+            'topic_id.required' => 'wähle ein thema - genau eines.',
             'title.required' => 'ohne titel geht es nicht.',
             'title.min' => 'der titel braucht mindestens :min zeichen.',
             'body.required' => 'der beitrag ist noch leer.',

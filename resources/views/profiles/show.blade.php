@@ -1,14 +1,14 @@
 <x-layouts.app :title="$user->pseudonym">
     <x-profile-head :user="$user" :statistik="$statistik"/>
 
-    <x-tabs :aktiv="$reiter" :reiter="['beitraege' => 'beitraege', 'kommentare' => 'kommentare']"/>
+    <x-tabs :aktiv="$reiter" :reiter="['beitraege' => 'beiträge', 'kommentare' => 'kommentare']"/>
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)
             <x-post-item :post="$post"/>
         @empty
             <p class="empty-note" style="margin-top: var(--space-lg)">
-                noch keine veroeffentlichten beitraege.
+                noch keine veröffentlichten beiträge.
             </p>
         @endforelse
 

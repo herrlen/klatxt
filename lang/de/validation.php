@@ -167,16 +167,16 @@ return [
             'unique' => 'dieses pseudonym ist schon vergeben.',
             'regex'  => 'erlaubt sind kleinbuchstaben, ziffern, binde- und unterstriche.',
             'min'    => 'das pseudonym braucht mindestens :min zeichen.',
-            'max'    => 'das pseudonym darf hoechstens :max zeichen haben.',
+            'max'    => 'das pseudonym darf höchstens :max zeichen haben.',
         ],
         'email' => [
-            'unique' => 'fuer diese adresse gibt es bereits ein konto.',
+            'unique' => 'für diese adresse gibt es bereits ein konto.',
         ],
         'age_confirmed' => [
-            'accepted' => 'ohne diese bestaetigung koennen wir kein konto anlegen.',
+            'accepted' => 'ohne diese bestätigung können wir kein konto anlegen.',
         ],
         'terms_accepted' => [
-            'accepted' => 'ohne zustimmung zu nutzungsbedingungen und datenschutzerklaerung geht es nicht weiter.',
+            'accepted' => 'ohne zustimmung zu nutzungsbedingungen und datenschutzerklärung geht es nicht weiter.',
         ],
         'password_confirmation_of_current' => [
             'current_password' => 'das passwort stimmt nicht.',

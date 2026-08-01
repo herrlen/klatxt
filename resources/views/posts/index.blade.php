@@ -1,8 +1,4 @@
 <x-layouts.app>
-    {{-- Der Claim steht hier und nicht im Kopf: an dieser Stelle erklaert
-         er, warum "umstritten" die Standardsortierung ist. --}}
-    <p class="claim">was strittig ist, steht oben.</p>
-
     <div class="sortbar" role="navigation" aria-label="Sortierung">
         @foreach (config('klatxt.sorts.available') as $option)
             <a href="{{ route('posts.index', ['sort' => $option]) }}"
@@ -32,10 +28,12 @@
                 <a href="{{ route('posts.show', $post) }}" class="plain">{{ $post->title }}</a>
             </h2>
 
+            {{-- Bewertet wird im Beitrag, nicht in der Liste: ein Urteil
+                 über einen Titel ist kein Urteil über eine Position. --}}
             <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count"/>
         </article>
     @empty
-        <p class="empty-note">noch keine beitr&auml;ge.</p>
+        <p class="empty-note">noch keine beiträge.</p>
     @endforelse
 
     {{ $posts->links() }}

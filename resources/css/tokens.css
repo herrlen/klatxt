@@ -20,7 +20,11 @@
        ------------------------------------------------------------------ */
 
     --ink: #14171B;
-    --paper: #E7EAE4;
+
+    /* Gebrochenes Beige, wie leicht vergilbtes Schreibmaschinenpapier.
+       Warm genug, um nicht nach Bildschirm auszusehen, und zurueckhaltend
+       genug, dass --agree und --dissent darauf ihre Wirkung behalten. */
+    --paper: #EFE9D9;
     --surface: #FCFCFA;
     --rule: #CBCFC6;
     --muted: #666D63;

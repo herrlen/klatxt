@@ -1,5 +1,5 @@
-<x-layouts.app title="adresse bestaetigen">
-    <h1 class="page-title">adresse bestaetigen</h1>
+<x-layouts.app title="adresse bestätigen">
+    <h1 class="page-title">adresse bestätigen</h1>
 
     <x-status/>
 

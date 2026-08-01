@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PostRequest;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Topic;
 use App\Services\CommentService;
 use App\Services\PostService;
+use App\Services\VoteService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +25,7 @@ class PostController extends Controller
     public function __construct(
         private readonly PostService $posts,
         private readonly CommentService $comments,
+        private readonly VoteService $votes,
     ) {}
 
     public function index(Request $request): View
@@ -42,9 +45,18 @@ class PostController extends Controller
             throw new NotFoundHttpException;
         }
 
+        $comments = $this->comments->forPost($post);
+
+        // Die eigenen Stimmen in zwei Abfragen statt in einer pro
+        // Kommentar - sonst kostet das Einfaerben der Pfeile mehr als das
+        // Laden des Threads.
         return view('posts.show', [
             'post' => $post->load(['user:id,pseudonym', 'topic:id,name,slug']),
-            'comments' => $this->comments->forPost($post),
+            'comments' => $comments,
+            'eigeneBeitragsstimme' => $this->votes
+                ->valuesFor($request->user(), Post::class, [$post->id])[$post->id] ?? null,
+            'eigeneStimmen' => $this->votes
+                ->valuesFor($request->user(), Comment::class, $comments->pluck('id')->all()),
         ]);
     }
 
@@ -107,7 +119,7 @@ class PostController extends Controller
 
         return redirect()
             ->route('posts.show', $post)
-            ->with('status', 'veroeffentlicht.');
+            ->with('status', 'veröffentlicht.');
     }
 
     public function destroy(Post $post): RedirectResponse
@@ -118,6 +130,6 @@ class PostController extends Controller
 
         return redirect()
             ->route('account.show', ['reiter' => 'entwuerfe'])
-            ->with('status', 'entwurf geloescht.');
+            ->with('status', 'entwurf gelöscht.');
     }
 }

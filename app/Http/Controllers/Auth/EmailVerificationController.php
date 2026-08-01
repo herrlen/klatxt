@@ -40,7 +40,7 @@ class EmailVerificationController extends Controller
         }
 
         return redirect()->route('posts.index')
-            ->with('status', 'deine adresse ist bestaetigt.');
+            ->with('status', 'deine adresse ist bestätigt.');
     }
 
     public function send(Request $request): RedirectResponse

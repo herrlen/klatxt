@@ -97,4 +97,28 @@ class VoteService
             ->where('votable_id', $votable->getKey())
             ->value('value');
     }
+
+    /**
+     * Die eigenen Stimmen zu vielen Objekten auf einmal, als
+     * [id => richtung].
+     *
+     * Ein Thread mit hundert Kommentaren braucht sonst hundert Abfragen,
+     * nur um hundertmal einen Pfeil einzufaerben.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public function valuesFor(?User $user, string $votableType, array $ids): array
+    {
+        if ($user === null || $ids === []) {
+            return [];
+        }
+
+        return Vote::query()
+            ->where('user_id', $user->id)
+            ->where('votable_type', $votableType)
+            ->whereIn('votable_id', $ids)
+            ->pluck('value', 'votable_id')
+            ->all();
+    }
 }

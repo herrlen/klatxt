@@ -1,6 +1,6 @@
 @php
     // Die Grenzen kommen aus config/klatxt.php, damit Hinweistext und
-    // Validierung nicht auseinanderlaufen koennen.
+    // Validierung nicht auseinanderlaufen können.
     $min = config('klatxt.account.pseudonym.min');
     $max = config('klatxt.account.pseudonym.max');
     $minAge = config('klatxt.account.min_age');
@@ -22,7 +22,7 @@
             name="pseudonym"
             label="{{ __('klatxt.auth.pseudonym') }}"
             autocomplete="username"
-            hint="{{ $min }} bis {{ $max }} zeichen, kleinbuchstaben, ziffern, binde- und unterstrich. steht unter jedem deiner beitraege."
+            hint="{{ $min }} bis {{ $max }} zeichen, kleinbuchstaben, ziffern, binde- und unterstrich. steht unter jedem deiner beiträge."
         />
 
         <x-field
@@ -30,7 +30,7 @@
             label="{{ __('klatxt.auth.email') }}"
             type="email"
             autocomplete="email"
-            hint="nur fuer anmeldung, benachrichtigungen und passwort-reset. nie oeffentlich sichtbar."
+            hint="nur für anmeldung, benachrichtigungen und passwort-reset. nie öffentlich sichtbar."
         />
 
         <x-field
@@ -38,7 +38,7 @@
             label="{{ __('klatxt.auth.password') }}"
             type="password"
             autocomplete="new-password"
-            hint="mindestens 10 zeichen. laenge hilft mehr als sonderzeichen."
+            hint="mindestens 10 zeichen. länge hilft mehr als sonderzeichen."
         />
 
         <x-field
@@ -53,7 +53,7 @@
         </x-checkbox-field>
 
         <x-checkbox-field name="terms_accepted">
-            ich habe die nutzungsbedingungen und die datenschutzerklaerung
+            ich habe die nutzungsbedingungen und die datenschutzerklärung
             gelesen und stimme ihnen zu.
         </x-checkbox-field>
 

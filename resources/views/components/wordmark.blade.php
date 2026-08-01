@@ -2,7 +2,7 @@
     Die Wortmarke. Monospace, 0.22em Laufweite, "kla" in ink, "txt" in
     dissent. Immer klein.
 
-    Als <span> mit aria-label, damit Screenreader "klatxt" am Stueck lesen
+    Als <span> mit aria-label, damit Screenreader "klatxt" am Stück lesen
     statt zweimal zu stolpern.
 --}}
 <span {{ $attributes->merge(['class' => 'wordmark']) }} aria-label="klatxt">

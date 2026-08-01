@@ -6,9 +6,13 @@ Verbindliche Gestaltungsgrundlage für alle Sprints. Der Klickprototyp (`prototy
 
 ## Leitgedanke
 
-**Umstrittenheit statt Beliebtheit.** Die Plattform sortiert nicht nach Zustimmung, sondern nach Kontroverse. Ein Beitrag bei 50/50 ist der interessanteste, nicht der schlechteste. Jede Gestaltungsentscheidung muss sich daran messen lassen.
+**Umstrittenheit statt Beliebtheit.** Ein Beitrag bei 50/50 ist der interessanteste, nicht der schlechteste. Jede Gestaltungsentscheidung muss sich daran messen lassen.
 
 Daraus abgeleitet: keine Bühne für Personen, keine Reputationszahlen, keine Aufmerksamkeitsschleifen.
+
+**Stand 01.08.2026:** Die Sortierung nach Kontroverse ist vorerst ausgesetzt — angeboten werden `neu`, `positiv`, `negativ`. Der Umstritten-Wert wird weiter berechnet, und der Widerspruchsbalken samt Einordnung steht unverändert an jedem Beitrag; nur als Sortierung ist er nicht wählbar. Ein Eintrag in `config/klatxt.php` holt ihn zurück, `Post::scopeSorted()` kennt ihn weiterhin.
+
+Solange das so ist, trägt die Oberfläche den Claim nicht. „was strittig ist, steht oben." beschreibt eine Sortierung, die es gerade nicht gibt — ein Versprechen, das die Liste nicht einlöst, ist schlechter als gar keins.
 
 ---
 
@@ -17,7 +21,7 @@ Daraus abgeleitet: keine Bühne für Personen, keine Reputationszahlen, keine Au
 | Token | Hex | Verwendung |
 |-------|-----|-----------|
 | `--ink` | `#14171B` | Fließtext, Überschriften, primäre Flächen |
-| `--paper` | `#E7EAE4` | Seitenhintergrund (kühles Salbeigrau) |
+| `--paper` | `#EFE9D9` | Seitenhintergrund (gebrochenes Beige, altes Briefpapier) |
 | `--surface` | `#FCFCFA` | Inhaltskarten, Beitragsflächen |
 | `--rule` | `#CBCFC6` | Trennlinien, Thread-Rails, Rahmen |
 | `--muted` | `#666D63` | Metadaten, sekundärer Text |
@@ -123,9 +127,77 @@ Der Balken braucht ein `role="img"` mit `aria-label`, das beide Anteile in Proze
 
 `klatxt`, **immer klein**, ohne Bindestrich, ohne Großbuchstaben — auch am Satzanfang, auch in Überschriften. Gesetzt mit 0.22em Laufweite. „kla" steht in `--ink`, „txt" in `--dissent`.
 
-Claim: **„was strittig ist, steht oben."** Kleingeschrieben, mit Punkt.
+Claim: **„was strittig ist, steht oben."** Kleingeschrieben, mit Punkt. Steht derzeit **nicht** in der Oberfläche, siehe Leitgedanke.
 
 **Regel für die Oberfläche:** Das Wort „Klartext" kommt in Bedienelementen, Hilfetexten und Rechtstexten nicht vor. Es ist die hörbare Wurzel des Markennamens und würde beim Lesen mit ihm kollidieren — der Nutzer weiß dann nicht mehr, ob von der Plattform oder von einer Eigenschaft die Rede ist. Wo die Bedeutung gebraucht wird, heißt es „deutlich", „unmissverständlich" oder „ohne Umschweife".
+
+---
+
+## Sortierung
+
+Angeboten werden drei Sortierungen, in dieser Reihenfolge:
+
+| Schlüssel | Sortiert nach | Standard |
+|-----------|---------------|----------|
+| `neu` | Erstellzeitpunkt, absteigend | ja |
+| `positiv` | Zustimmungen, absteigend | |
+| `negativ` | Widersprüche, absteigend | |
+
+`positiv` und `negativ` sortieren nach **absoluter Menge**, nicht nach Anteil: ein Beitrag mit 80 zu 20 hat mehr Zustimmung erfahren als einer mit 3 zu 0, auch wenn der zweite anteilig besser dasteht. Der Anteil steht ohnehin am Widerspruchsbalken.
+
+Die aktive Sortierung wird in `--dissent` ausgezeichnet — sie ist die inhaltliche Aussage der Liste, nicht bloß ein Zustand.
+
+`umstritten` und `aktiv` sind implementiert, aber nicht angeboten.
+
+---
+
+## Bewerten
+
+Zustimmung und Widerspruch als zwei Pfeile (▲ / ▼) unter jedem Beitrag und jedem Kommentar. **Bewerten setzt keine Antwort voraus** — ein Klick genügt, um einer Position zu widersprechen.
+
+- Eine Stimme pro Person und Objekt, abgesichert über einen Unique-Index in der Datenbank, nicht nur in der Anwendung.
+- Die Gegenrichtung wechselt die Stimme, dieselbe Richtung erneut nimmt sie zurück.
+- Als Formular, nicht über JavaScript: ein Knopf, der ohne Skript nichts tut, ist keiner.
+- Die eigene Stimme ist über `aria-pressed` erkennbar, nicht allein über Farbe.
+- Voraussetzung ist eine bestätigte Adresse. Gäste sehen einen Hinweis statt eines Knopfes, der ohnehin abgewiesen würde.
+- Über Bewertungen wird **nie** benachrichtigt.
+
+---
+
+## Haltung beim Kommentar
+
+Wer antwortet, legt sich zuerst fest: **Zustimmung**, **Widerspruch** oder **Nachfrage**. Die Auswahl ist Pflicht, nicht optional.
+
+Das ist bewusst eine Hürde. Sie verlangt, den eigenen Beitrag einzuordnen, bevor er formuliert wird — und macht aus einer Antwort eine Position statt eines Zurufs.
+
+In der Metazeile erscheint Widerspruch als Badge „Gegenrede" (Rahmen in `--dissent`), Zustimmung und Nachfrage als Wort. Die Richtung hängt damit nie allein an einer Farbe.
+
+Schaltbar über `klatxt.features.stance_selector`; ist der Schalter aus, entfällt das Feld und der Server weist es ab, statt es still zu verwerfen.
+
+---
+
+## Emoji-Kürzel
+
+Getippte Zeichenfolgen werden **beim Anzeigen** zu Emojis: `:)` → 🙂, `:(` → 🙁, `;)` → 😉, `:D` → 😀, `<3` → ❤️ und einige mehr.
+
+Das ist die einzige Stelle, an der klatxt eingegebenen Text verändert. Deshalb eng gefasst:
+
+- Nur beim Anzeigen, nie beim Speichern. Der Datenexport nach Art. 20 DSGVO enthält, was getippt wurde.
+- Die Umwandlung geschieht **nach** dem Escapen und fügt ausschließlich Zeichen ein, kein Markup.
+- Sie verlangt eine Wortgrenze davor und danach. `:)` im Satz wird ersetzt, `http://x/:)` nicht.
+- Feste, kurze Liste. Keine Bibliothek, keine Heuristik.
+
+Emojis über die Emoji-Tastatur funktionieren unabhängig davon und zählen als **ein** Zeichen — die Längenprüfung läuft über `mb_strlen`.
+
+---
+
+## Themen
+
+Kuratiert, kein Freitext, keine nutzergenerierten Themen, keine Hashtags. Ein Beitrag gehört zu genau einem Thema.
+
+Arbeit · Bildung · Digitales · Klima · Medien · Politik · Recht · Social Media · Stadt · Wissenschaft
+
+Themen entstehen ausschließlich über den `TopicSeeder` aus `config/klatxt.php`.
 
 ---
 
@@ -156,6 +228,8 @@ Wer eine Quelle nennen will, schreibt die Adresse hin. Wer sie prüfen will, kop
 
 ## Sprache in der Oberfläche
 
-Deutsch, Satzanfang groß, sonst kleingeschrieben in Labels. Aktive Verben, die genau benennen, was passiert: „Antwort schreiben", nicht „Absenden". Ein Wort behält seine Bedeutung durch den ganzen Ablauf — was mit „Melden" beginnt, endet mit „Meldung eingegangen".
+Deutsch mit **echten Umlauten** — ä, ö, ü, ß, nie ae/oe/ue/ss. Das gilt für jede Zeichenkette, die jemand zu sehen bekommt: Oberfläche, Fehlermeldungen, E-Mails, Rechtstexte.
+
+Satzanfang groß, sonst kleingeschrieben in Labels. Aktive Verben, die genau benennen, was passiert: „Antwort schreiben", nicht „Absenden". Ein Wort behält seine Bedeutung durch den ganzen Ablauf — was mit „Melden" beginnt, endet mit „Meldung eingegangen".
 
 Fehler und leere Zustände erklären, was zu tun ist, und entschuldigen sich nicht.

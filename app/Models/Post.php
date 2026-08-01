@@ -61,15 +61,26 @@ class Post extends Model
     }
 
     /**
-     * Die drei zugelassenen Sortierungen. "umstritten" ist der Standard:
-     * was strittig ist, steht oben.
+     * Die Sortierungen der Beitragsliste.
+     *
+     * Welche davon angeboten werden, steht in config/klatxt.php -
+     * "umstritten" und "aktiv" sind dort vorerst nicht eingetragen. Sie
+     * bleiben hier stehen, weil der Umstritten-Wert weiter berechnet wird
+     * und ein Eintrag in der Konfiguration genuegt, um sie zurueckzuholen.
+     *
+     * "positiv" und "negativ" sortieren nach absoluter Menge, nicht nach
+     * Anteil: ein Beitrag mit 80 zu 20 hat mehr Zustimmung erfahren als
+     * einer mit 3 zu 0, auch wenn der zweite anteilig besser dasteht. Der
+     * Anteil steht ohnehin am Widerspruchsbalken.
      */
     public function scopeSorted(Builder $query, string $sort): Builder
     {
         return match ($sort) {
-            'neu' => $query->orderByDesc('created_at'),
+            'positiv' => $query->orderByDesc('agree_count')->orderByDesc('created_at'),
+            'negativ' => $query->orderByDesc('dissent_count')->orderByDesc('created_at'),
+            'umstritten' => $query->orderByDesc('controversy')->orderByDesc('created_at'),
             'aktiv' => $query->orderByDesc('last_activity_at')->orderByDesc('created_at'),
-            default => $query->orderByDesc('controversy')->orderByDesc('created_at'),
+            default => $query->orderByDesc('created_at'),
         };
     }
 }

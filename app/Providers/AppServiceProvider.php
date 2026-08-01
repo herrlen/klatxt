@@ -78,6 +78,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('kommentar', fn (Request $request) => Limit::perHour(
             (int) config('klatxt.writing.comments_per_hour')
         )->by((string) $request->user()?->id));
+
+        // Bewerten ist ein Klick, kein Satz - entsprechend hoeher gesetzt,
+        // aber nicht offen: 120 in der Stunde reichen fuer jedes echte
+        // Lesepensum und stoppen ein Skript.
+        RateLimiter::for('stimme', fn (Request $request) => Limit::perHour(120)
+            ->by((string) $request->user()?->id));
     }
 
     /**

@@ -160,7 +160,7 @@ it('legt eine antwort an der vorhergesagten position an', function (): void {
     $angekuendigt->assertOk()->assertSee('1', false);
 
     $this->actingAs($this->user)
-        ->post(route('comments.store', $post), ['body' => 'Sehe ich anders.'])
+        ->post(route('comments.store', $post), ['body' => 'Sehe ich anders.', 'stance' => 'dissent'])
         ->assertRedirect();
 
     expect(Comment::sole()->position)->toBe('1');
@@ -179,7 +179,7 @@ it('haengt eine antwort unter den richtigen elternkommentar', function (): void 
 
     $this->actingAs($this->user)->post(
         route('comments.store', ['post' => $post, 'parent' => $eltern]),
-        ['body' => 'Zweite Ebene.']
+        ['body' => 'Zweite Ebene.', 'stance' => 'agree']
     );
 
     expect(Comment::latest('id')->first()->position)->toBe('1.1');
@@ -195,7 +195,7 @@ it('weist einen elternkommentar aus einem fremden beitrag ab', function (): void
     $fremdesEltern = app(CommentService::class)->create($b, $this->user, 'Gehoert zu B.');
 
     $this->actingAs($this->user)
-        ->post(route('comments.store', ['post' => $a, 'parent' => $fremdesEltern]), ['body' => 'Passt nicht.'])
+        ->post(route('comments.store', ['post' => $a, 'parent' => $fremdesEltern]), ['body' => 'Passt nicht.', 'stance' => 'agree'])
         ->assertNotFound();
 
     expect(Comment::count())->toBe(1);
@@ -205,43 +205,67 @@ it('nimmt auf einen entwurf keine antworten an', function (): void {
     $entwurf = Post::factory()->draft()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->user)
-        ->post(route('comments.store', $entwurf), ['body' => 'Geht nicht.'])
+        ->post(route('comments.store', $entwurf), ['body' => 'Geht nicht.', 'stance' => 'agree'])
         ->assertNotFound();
 });
 
-it('nimmt eine haltung nur an, wenn der umschalter an ist', function (): void {
+it('verlangt eine haltung, bevor geantwortet wird', function (): void {
     $post = app(PostService::class)->createPublished(
         $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
     );
 
-    // Aus: das Feld wird abgewiesen, statt still verworfen zu werden.
+    // Ohne Festlegung geht es nicht weiter - das ist der Zweck.
+    $this->actingAs($this->user)
+        ->post(route('comments.store', $post), ['body' => 'Ohne Haltung.'])
+        ->assertSessionHasErrors('stance');
+
+    expect(Comment::count())->toBe(0);
+
+    $this->actingAs($this->user)
+        ->post(route('comments.store', $post), ['body' => 'Mit Haltung.', 'stance' => 'dissent'])
+        ->assertRedirect();
+
+    expect(Comment::sole()->stance)->toBe('dissent');
+});
+
+it('weist eine erfundene haltung ab', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    $this->actingAs($this->user)
+        ->post(route('comments.store', $post), ['body' => 'Test.', 'stance' => 'begeisterung'])
+        ->assertSessionHasErrors('stance');
+});
+
+it('weist die haltung ab, wenn der umschalter aus ist', function (): void {
+    // Ein abgeschaltetes Merkmal soll auch ueber ein nachgebautes
+    // Formular dicht sein - still verwerfen waere schlechter.
+    config()->set('klatxt.features.stance_selector', false);
+
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
     $this->actingAs($this->user)
         ->post(route('comments.store', $post), ['body' => 'Mit Haltung.', 'stance' => 'agree'])
         ->assertSessionHasErrors('stance');
-
-    config()->set('klatxt.features.stance_selector', true);
-
-    $this->actingAs($this->user)
-        ->post(route('comments.store', $post), ['body' => 'Mit Haltung.', 'stance' => 'agree'])
-        ->assertRedirect();
-
-    expect(Comment::sole()->stance)->toBe('agree');
 });
 
-it('zeigt den haltungsumschalter nur, wenn er eingeschaltet ist', function (): void {
+it('zeigt den haltungsumschalter, solange er eingeschaltet ist', function (): void {
     $post = app(PostService::class)->createPublished(
         $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
     );
-
-    $this->actingAs($this->user)->get(route('comments.create', $post))
-        ->assertOk()
-        ->assertDontSee('nachfrage');
-
-    config()->set('klatxt.features.stance_selector', true);
 
     $this->actingAs($this->user)->get(route('comments.create', $post))
         ->assertOk()
         ->assertSee('nachfrage');
+
+    config()->set('klatxt.features.stance_selector', false);
+
+    $this->actingAs($this->user)->get(route('comments.create', $post))
+        ->assertOk()
+        ->assertDontSee('nachfrage');
 });
 
 it('begrenzt kommentare auf die stundenmenge aus der config', function (): void {
@@ -253,12 +277,12 @@ it('begrenzt kommentare auf die stundenmenge aus der config', function (): void 
 
     foreach (range(1, 2) as $i) {
         $this->actingAs($this->user)
-            ->post(route('comments.store', $post), ['body' => "Antwort {$i}."])
+            ->post(route('comments.store', $post), ['body' => "Antwort {$i}.", 'stance' => 'agree'])
             ->assertRedirect();
     }
 
     $this->actingAs($this->user)
-        ->post(route('comments.store', $post), ['body' => 'Eine zu viel.'])
+        ->post(route('comments.store', $post), ['body' => 'Eine zu viel.', 'stance' => 'agree'])
         ->assertStatus(429);
 
     expect(Comment::count())->toBe(2);

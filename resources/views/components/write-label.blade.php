@@ -1,9 +1,9 @@
 @props(['for', 'label', 'max' => null])
 
-{{-- Beschriftung eines Schreibfelds, rechts davon der Zeichenzaehler.
+{{-- Beschriftung eines Schreibfelds, rechts davon der Zeichenzähler.
 
-     Der Zaehler steht im Markup, ist aber unsichtbar, bis JavaScript ihn
-     fuellt und die Schwelle aus counter_reveal_at ueberschritten ist.
+     Der Zähler steht im Markup, ist aber unsichtbar, bis JavaScript ihn
+     füllt und die Schwelle aus counter_reveal_at überschritten ist.
      Ohne JavaScript bleibt er leer statt falsch. --}}
 <span class="write__label">
     <label for="{{ $for }}">{{ $label }}</label>

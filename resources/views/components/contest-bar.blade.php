@@ -10,14 +10,14 @@
 @endphp
 
 {{--
-    Der Widerspruchsbalken - kein Like-Zaehler.
+    Der Widerspruchsbalken - kein Like-Zähler.
 
-    Gezeigt wird das Verhaeltnis, nicht eine Summe. Ein Beitrag mit 40 zu 60
+    Gezeigt wird das Verhältnis, nicht eine Summe. Ein Beitrag mit 40 zu 60
     sieht sichtbar anders aus als einer mit 100 zu 0, auch wenn beide
     hundert Stimmen haben.
 
     Die Einordnung darunter kommt aus App\Support\Contest - Schwellenwerte
-    gehoeren nicht ins Template.
+    gehören nicht ins Template.
 --}}
 <div {{ $attributes->merge(['class' => 'contest-bar']) }}>
     <div class="{{ $compact ? 'item__bar' : 'bar' }} @if ($share === null) bar--empty @endif"
@@ -36,7 +36,7 @@
         @if ($share !== null)
             {{-- Symbol und Position tragen die Bedeutung mit, damit
                  Zustimmung und Widerspruch nicht allein an der Farbe
-                 haengen. --}}
+                 hängen. --}}
             <p class="bar-legend" aria-hidden="true">
                 <span class="bar-legend__agree">&#9650; {{ $agree }}</span>
                 <span class="bar-legend__dissent">{{ $dissent }} &#9660;</span>

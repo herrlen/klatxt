@@ -1,6 +1,6 @@
 @props(['title', 'back' => null, 'backLabel' => 'abbrechen'])
 
-{{-- Kopfzeile der Schreibansichten. Der Rueckweg steht links, weil dort
+{{-- Kopfzeile der Schreibansichten. Der Rückweg steht links, weil dort
      auf einem Telefon der Daumen der Haltehand liegt. --}}
 <header class="appbar">
     @if ($back)

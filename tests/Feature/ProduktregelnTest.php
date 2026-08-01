@@ -28,39 +28,55 @@ class ProduktregelnTest extends TestCase
        Sortierung
        --------------------------------------------------------------- */
 
-    public function test_standardsortierung_ist_umstritten(): void
+    public function test_standardsortierung_ist_neu(): void
     {
-        $this->assertSame('umstritten', config('klatxt.sorts.default'));
-
-        $response = $this->get('/');
-
-        $response->assertOk();
-        $response->assertViewHas('sort', 'umstritten');
+        $this->assertSame('neu', config('klatxt.sorts.default'));
+        $this->assertSame(['neu', 'positiv', 'negativ'], config('klatxt.sorts.available'));
     }
 
-    public function test_umstrittene_themen_stehen_oben(): void
+    public function test_umstritten_und_aktiv_werden_nicht_angeboten(): void
+    {
+        // Beide sind implementiert und jederzeit zurueckholbar - nur nicht
+        // waehlbar. Wer sie in der Leiste sucht, findet sie nicht.
+        $html = $this->get('/')->getContent();
+
+        $this->assertStringNotContainsString('sort=umstritten', $html);
+        $this->assertStringNotContainsString('sort=aktiv', $html);
+    }
+
+    public function test_positiv_und_negativ_sortieren_nach_menge(): void
     {
         $user = User::factory()->create();
 
-        $einhellig = Post::factory()->for($user)->create([
-            'agree_count' => 100, 'dissent_count' => 0, 'controversy' => 0,
-        ]);
-        $gespalten = Post::factory()->for($user)->create([
-            'agree_count' => 40, 'dissent_count' => 38, 'controversy' => 74.1,
-        ]);
+        $wenig = Post::factory()->for($user)->create(['agree_count' => 3, 'dissent_count' => 0]);
+        $viel = Post::factory()->for($user)->create(['agree_count' => 80, 'dissent_count' => 20]);
 
-        $reihenfolge = $this->get('/')->viewData('posts')->pluck('id')->all();
+        // Anteilig steht "wenig" mit 100 Prozent besser da - zugestimmt
+        // haben trotzdem mehr Leute dem anderen.
+        $positiv = Post::query()->published()->sorted('positiv')->pluck('id');
+        $this->assertSame($viel->id, $positiv->first());
 
-        $this->assertSame(
-            [$gespalten->id, $einhellig->id],
-            $reihenfolge,
-            'Bei Standardsortierung muss das umstrittene Thema oben stehen.'
+        $negativ = Post::query()->published()->sorted('negativ')->pluck('id');
+        $this->assertSame($viel->id, $negativ->first());
+    }
+
+    public function test_der_claim_steht_nicht_in_der_oberflaeche(): void
+    {
+        // Er verspricht eine Sortierung, die es gerade nicht gibt.
+        $this->assertStringNotContainsString(
+            'was strittig ist, steht oben',
+            $this->get('/')->getContent()
         );
     }
 
-    /* ---------------------------------------------------------------
-       Keine klickbaren Links, keine Hashtags
-       --------------------------------------------------------------- */
+    public function test_die_kuratierten_themen_stehen_fest(): void
+    {
+        $this->assertSame([
+            'Arbeit', 'Bildung', 'Digitales', 'Klima',
+            'Medien', 'Politik', 'Recht', 'Social Media',
+            'Stadt', 'Wissenschaft',
+        ], config('klatxt.topics'));
+    }
 
     public function test_hashtags_bleiben_roher_text(): void
     {
@@ -98,13 +114,6 @@ class ProduktregelnTest extends TestCase
         $this->assertStringContainsString('>kla<', $html);
         $this->assertStringContainsString('wordmark__dissent', $html);
         $this->assertStringContainsString('>txt<', $html);
-    }
-
-    public function test_der_claim_steht_klein_und_mit_punkt(): void
-    {
-        // Er erklaert an genau der Stelle, an der er steht, warum
-        // "umstritten" die Standardsortierung ist.
-        $this->get('/')->assertSee('was strittig ist, steht oben.', false);
     }
 
     public function test_das_wort_klartext_kommt_in_der_oberflaeche_nicht_vor(): void

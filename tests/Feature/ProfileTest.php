@@ -116,7 +116,7 @@ it('zeigt im eigenen konto beitraege, entwuerfe und einstellungen', function ():
     $this->actingAs($this->user)->get(route('account.show', ['reiter' => 'konto']))
         ->assertOk()
         ->assertSee('alle daten exportieren')
-        ->assertSee('konto loeschen');
+        ->assertSee('konto löschen');
 });
 
 it('nennt bei einem entwurf, ob nur noch das thema fehlt', function (): void {

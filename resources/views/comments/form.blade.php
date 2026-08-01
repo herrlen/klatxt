@@ -1,4 +1,5 @@
 @php
+    use App\Support\Emoticons;
     use App\Validation\ContentRules;
 
     $grenzen = ContentRules::bounds('comment');
@@ -7,24 +8,24 @@
 <x-layouts.app title="antwort">
     <x-appbar title="antwort"
               :back="route('posts.show', $post)"
-              back-label="zurueck"/>
+              back-label="zurück"/>
 
     {{-- Worauf geantwortet wird. Bei einer Antwort auf den Beitrag selbst
          steht hier der Beitrag, sonst der Elternkommentar - in beiden
-         Faellen gekuerzt, damit die eigene Antwort die Seite fuellt und
+         Fällen gekürzt, damit die eigene Antwort die Seite füllt und
          nicht das Zitat. --}}
     <div class="parent">
         @if ($parent)
             <p class="meta">
                 <span class="position">{{ $parent->position }}</span> &middot;
-                <span>{{ $parent->author_name }}</span> &middot;
+                <span class="pseudonym">{{ $parent->author_name }}</span> &middot;
                 <span>{{ $parent->created_at->diffForHumans() }}</span>
             </p>
             <p class="parent__text">{{ Str::limit($parent->body, 240) }}</p>
         @else
             <p class="meta">
                 <span>beitrag</span> &middot;
-                <span>{{ $post->author_name }}</span>
+                <span class="pseudonym">{{ $post->author_name }}</span>
             </p>
             <p class="parent__text">{{ $post->title }}</p>
         @endif
@@ -40,32 +41,36 @@
         @csrf
 
         @if (config('klatxt.features.stance_selector'))
-            {{-- Haltung zur Entscheidung. Liegt hinter einem Schalter in
-                 config/klatxt.php und ist standardmaessig aus: eine
-                 Festlegung vor dem Formulieren ist eine Produktentscheidung,
-                 die noch aussteht. --}}
+            {{-- Haltung zur Entscheidung, und zwar zuerst.
+
+                 Die Auswahl ist Pflicht. Das ist bewusst eine Hürde: sie
+                 verlangt, den eigenen Beitrag einzuordnen, bevor er
+                 formuliert wird - und macht aus einer Antwort eine
+                 Position statt eines Zurufs. --}}
             <fieldset class="write">
-                <legend class="write__label">Haltung &mdash; zur Entscheidung</legend>
+                <legend class="write__label">haltung &mdash; bitte zuerst wählen</legend>
 
                 <div class="stance">
-                    @foreach (['agree' => 'zustimmung', 'dissent' => 'widerspruch', 'question' => 'nachfrage'] as $wert => $beschriftung)
-                        <span style="display: contents">
-                            <input class="stance__input visually-hidden"
-                                   type="radio"
-                                   name="stance"
-                                   id="stance-{{ $wert }}"
-                                   value="{{ $wert }}"
-                                   @checked(old('stance') === $wert)>
-                            <label class="stance__label stance__label--{{ $wert }}"
-                                   for="stance-{{ $wert }}">{{ $beschriftung }}</label>
-                        </span>
+                    @foreach (['agree' => __('klatxt.stance.agree'), 'dissent' => __('klatxt.stance.dissent'), 'question' => __('klatxt.stance.question')] as $wert => $beschriftung)
+                        <input class="stance__input visually-hidden"
+                               type="radio"
+                               name="stance"
+                               id="stance-{{ $wert }}"
+                               value="{{ $wert }}"
+                               @checked(old('stance') === $wert)>
+                        <label class="stance__label stance__label--{{ $wert }}"
+                               for="stance-{{ $wert }}">{{ $beschriftung }}</label>
                     @endforeach
                 </div>
+
+                @error('stance')
+                    <span class="field__error">{{ $message }}</span>
+                @enderror
             </fieldset>
         @endif
 
         <div class="write">
-            <x-write-label for="body" label="Kommentar" :max="$grenzen['max']"/>
+            <x-write-label for="body" label="kommentar" :max="$grenzen['max']"/>
 
             <textarea class="write__body"
                       id="body"
@@ -84,7 +89,14 @@
 
         <p class="empty-note">
             kurze zustimmung ist erlaubt &mdash; ab {{ $grenzen['min'] }} zeichen.
-            die {{ config('klatxt.lengths.post.min') }}-zeichen-regel gilt nur fuer beitraege.
+            die {{ config('klatxt.lengths.post.min') }}-zeichen-regel gilt nur für beiträge.
+        </p>
+
+        <p class="empty-note" style="margin-top: var(--space-sm)">
+            emoji-kürzel werden umgewandelt:
+            @foreach (Emoticons::examples() as $kuerzel => $emoji)
+                <span class="mono">{{ $kuerzel }}</span> wird {{ $emoji }}@if (! $loop->last), @endif
+            @endforeach
         </p>
 
         <div class="dock">

@@ -20,7 +20,7 @@
 
         <div class="form-actions">
             <button type="submit" class="button">link schicken</button>
-            <a href="{{ route('login') }}" class="plain meta">zurueck zur anmeldung</a>
+            <a href="{{ route('login') }}" class="plain meta">zurück zur anmeldung</a>
         </div>
     </form>
 </x-layouts.app>

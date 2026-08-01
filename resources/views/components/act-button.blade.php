@@ -6,21 +6,21 @@
 ])
 
 @php
-    // Als Link, wenn es ein Ziel gibt, sonst als Schaltflaeche. Ein <a>
-    // ohne href ist fuer die Tastatur nicht erreichbar, ein <button> mit
-    // Ziel luegt ueber das, was passiert.
+    // Als Link, wenn es ein Ziel gibt, sonst als Schaltfläche. Ein <a>
+    // ohne href ist für die Tastatur nicht erreichbar, ein <button> mit
+    // Ziel lügt über das, was passiert.
     $tag = $href ? 'a' : 'button';
 
     $classes = 'action'.($variant ? ' action--'.$variant : '');
 @endphp
 
-{{-- Die Aktion an einem Beitrag oder Kommentar. Trefferflaeche mindestens
+{{-- Die Aktion an einem Beitrag oder Kommentar. Trefferfläche mindestens
      44px, auch wenn der Text mit 11px klein gesetzt ist.
 
-     Das Symbol steht vor der Beschriftung und ist fuer die Sprachausgabe
+     Das Symbol steht vor der Beschriftung und ist für die Sprachausgabe
      ausgeblendet: es wiederholt nur, was der Text ohnehin sagt. Sichtbar
-     ist es trotzdem noetig - Zustimmung und Widerspruch duerfen nie allein
-     an der Farbe haengen. --}}
+     ist es trotzdem nötig - Zustimmung und Widerspruch dürfen nie allein
+     an der Farbe hängen. --}}
 <{{ $tag }}
     @if ($href) href="{{ $href }}" @else type="{{ $attributes->get('type', 'submit') }}" @endif
     @if ($pressed !== null) aria-pressed="{{ $pressed ? 'true' : 'false' }}" @endif

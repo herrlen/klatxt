@@ -29,12 +29,16 @@ return [
     'counter_reveal_at' => 0.8,
 
     /*
-     * Sortierungen der Beitragsliste. "Umstritten" ist der Standard -
-     * klatxt zeigt Strittigkeit, nicht Beliebtheit.
+     * Sortierungen der Beitragsliste.
+     *
+     * "umstritten" und "aktiv" sind vorerst nicht angeboten. Der
+     * Umstritten-Wert wird weiter berechnet und steht am Widerspruchsbalken
+     * - nur als Sortierung ist er ausgesetzt. Ein Eintrag hier genügt, um
+     * ihn zurückzuholen; Post::scopeSorted kennt ihn weiterhin.
      */
     'sorts' => [
-        'default' => 'umstritten',
-        'available' => ['umstritten', 'neu', 'aktiv'],
+        'default' => 'neu',
+        'available' => ['neu', 'positiv', 'negativ'],
     ],
 
     /*
@@ -50,7 +54,8 @@ return [
      */
     'topics' => [
         'Arbeit', 'Bildung', 'Digitales', 'Klima',
-        'Medien', 'Recht', 'Stadt', 'Wissenschaft',
+        'Medien', 'Politik', 'Recht', 'Social Media',
+        'Stadt', 'Wissenschaft',
     ],
 
     /*
@@ -111,8 +116,9 @@ return [
      */
     'features' => [
         // Haltung beim Kommentar (Zustimmung / Widerspruch / Nachfrage).
-        // Verlangt eine Festlegung vor dem Formulieren - deshalb aus.
-        'stance_selector' => env('KLATXT_STANCE_SELECTOR', false),
+        // Verlangt eine Festlegung vor dem Formulieren - genau das ist
+        // gewollt: wer antwortet, sagt zuerst, in welche Richtung.
+        'stance_selector' => env('KLATXT_STANCE_SELECTOR', true),
 
         // Widerspruchsschnitt ueber alle Beitraege eines Kontos. Ersetzt
         // kein Karma und kennt keine Rangliste, ist aber eine Kennzahl an

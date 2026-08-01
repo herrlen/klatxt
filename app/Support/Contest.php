@@ -70,7 +70,7 @@ final class Contest
             $deviation <= self::STRONGLY_CONTESTED => 'stark umstritten',
             $deviation <= self::CONTESTED => 'umstritten',
             $deviation <= self::LEANING => 'tendenz erkennbar',
-            default => 'weitgehend einmuetig',
+            default => 'weitgehend einmütig',
         };
     }
 

@@ -204,5 +204,5 @@ it('nennt vor dem loeschen, was mit den beitraegen passiert', function (): void 
         ->assertOk()
         ->assertSee('ohne autorenangabe', false)
         ->assertSee(__('klatxt.deleted_author'), false)
-        ->assertSee('stimmen werden geloescht', false);
+        ->assertSee('stimmen werden gelöscht', false);
 });
