@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use App\Models\Consent;
 use App\Models\User;
+use App\Notifications\PasswordResetLink;
 use App\Notifications\VerifyEmail;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 /**
  * @return array<string, string>
@@ -164,4 +169,31 @@ it('laesst hoechstens drei registrierungen pro stunde und ip zu', function (): v
     ]))->assertStatus(429);
 
     expect(User::count())->toBe(3);
+});
+
+it('ueberlebt einen ausgefallenen mailserver', function (): void {
+    // Der Produktionsfall: der Mailserver nimmt nichts an. Das Konto ist
+    // in diesem Moment bereits angelegt - wer jetzt eine Fehlerseite
+    // sieht, haelt sich fuer nicht registriert und versucht es wieder.
+    Queue::fake();
+
+    $this->app['config']->set('queue.default', 'database');
+
+    Mail::shouldReceive('mailer')->andThrow(new RuntimeException('SMTP tot'));
+
+    $this->post(route('register'), gueltigeAnmeldedaten())
+        ->assertRedirect(route('verification.notice'));
+
+    expect(User::firstWhere('pseudonym', 'seitenblick'))->not->toBeNull()
+        ->and(Consent::count())->toBe(3);
+
+    // Die Mail ist nicht verloren, sie wartet.
+    Queue::assertPushed(SendQueuedNotifications::class);
+});
+
+it('verschickt beide mails ueber die warteschlange', function (): void {
+    // Wenn eine dieser Klassen den Weg ueber die Queue verliert, faellt es
+    // erst in Produktion auf - und zwar als Fehlerseite.
+    expect(new VerifyEmail)->toBeInstanceOf(ShouldQueue::class)
+        ->and(new PasswordResetLink('token'))->toBeInstanceOf(ShouldQueue::class);
 });
