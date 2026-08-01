@@ -9,13 +9,7 @@
     description="klatxt ist eine Meinungsplattform. Nutzerinnen und Nutzer veröffentlichen eine These, andere antworten in Threads und bewerten mit Zustimmung oder Widerspruch. Was strittig ist, steht oben."
     :canonical="url('/')"
 >
-    <div class="sortbar" role="navigation" aria-label="Sortierung">
-        @foreach (config('klatxt.sorts.available') as $option)
-            <a href="{{ route('posts.index', ['sort' => $option]) }}"
-               class="sortbar__option"
-               aria-current="{{ $option === $sort ? 'true' : 'false' }}">{{ $option }}</a>
-        @endforeach
-    </div>
+    <x-sortbar :aktiv="$sort"/>
 
     @forelse ($posts as $post)
         <article class="card" style="margin-bottom: var(--space-md)">

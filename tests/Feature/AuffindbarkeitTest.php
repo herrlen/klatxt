@@ -260,9 +260,23 @@ it('setzt titel, beschreibung und canonical auf der beitragsseite', function ():
 it('zeigt bei der startseite immer auf die parameterlose adresse', function (): void {
     // Eine andere Sortierung ist dieselbe Liste in anderer Reihenfolge, keine
     // eigene Seite.
-    $html = $this->get('/?sort=positiv')->assertOk()->getContent();
+    $html = $this->get('/?sort=like')->assertOk()->getContent();
 
     expect($html)->toContain('<link rel="canonical" href="'.url('/').'">');
+});
+
+it('bietet die sortierung als bedienbares pulldown an', function (): void {
+    $html = $this->get('/')->getContent();
+
+    // Ein natives select: Tastatur, Fokusring und Systemrad ohne eine Zeile
+    // JavaScript.
+    expect($html)->toContain('<select name="sort" id="sort"')
+        ->and($html)->toContain('<label class="sortbar__label" for="sort">')
+        ->and($html)->toContain('value="umstritten" selected');
+
+    // Und ein Absendeknopf, der im Markup steht statt per Skript zu
+    // erscheinen - sonst fehlt er genau dann, wenn er gebraucht wird.
+    expect($html)->toContain('data-sortbar-submit');
 });
 
 it('verzichtet auf nosnippet', function (): void {

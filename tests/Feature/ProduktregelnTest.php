@@ -28,41 +28,84 @@ class ProduktregelnTest extends TestCase
        Sortierung
        --------------------------------------------------------------- */
 
-    public function test_standardsortierung_ist_neu(): void
+    public function test_standardsortierung_ist_umstritten(): void
     {
-        $this->assertSame('neu', config('klatxt.sorts.default'));
-        $this->assertSame(['neu', 'positiv', 'negativ'], config('klatxt.sorts.available'));
+        // Das Kernversprechen aus A1, nicht eine Voreinstellung unter
+        // mehreren gleichwertigen.
+        $this->assertSame('umstritten', config('klatxt.sorts.default'));
+        $this->assertSame(['umstritten', 'like', 'dislike'], config('klatxt.sorts.available'));
     }
 
-    public function test_umstritten_und_aktiv_werden_nicht_angeboten(): void
+    public function test_neu_gibt_es_nicht_mehr(): void
     {
-        // Beide sind implementiert und jederzeit zurueckholbar - nur nicht
-        // waehlbar. Wer sie in der Leiste sucht, findet sie nicht.
-        $html = $this->get('/')->getContent();
+        // Weder als Option noch in der Abfrage. Eine Liste nach
+        // Eingangsdatum sagt nichts darueber, worueber gestritten wird - und
+        // sie war der einzige Weg, auf dem ein Beitrag ohne jede Reaktion
+        // nach oben kam.
+        $this->assertNotContains('neu', config('klatxt.sorts.available'));
 
-        $this->assertStringNotContainsString('sort=umstritten', $html);
-        $this->assertStringNotContainsString('sort=aktiv', $html);
+        $user = User::factory()->create();
+        $alt = Post::factory()->for($user)->create([
+            'created_at' => now()->subYear(),
+            'agree_count' => 50,
+            'dissent_count' => 50,
+            'controversy' => 100.0,
+        ]);
+        Post::factory()->for($user)->create(['created_at' => now(), 'controversy' => 0.0]);
+
+        // Ein unbekannter Sortierwert faellt auf "umstritten" zurueck, nicht
+        // auf die Reihenfolge des Eingangs.
+        $this->assertSame(
+            $alt->id,
+            Post::query()->published()->sorted('neu')->pluck('id')->first(),
+        );
     }
 
-    public function test_positiv_und_negativ_sortieren_nach_menge(): void
+    public function test_like_und_dislike_sortieren_nach_menge(): void
     {
         $user = User::factory()->create();
 
-        $wenig = Post::factory()->for($user)->create(['agree_count' => 3, 'dissent_count' => 0]);
+        Post::factory()->for($user)->create(['agree_count' => 3, 'dissent_count' => 0]);
         $viel = Post::factory()->for($user)->create(['agree_count' => 80, 'dissent_count' => 20]);
 
-        // Anteilig steht "wenig" mit 100 Prozent besser da - zugestimmt
-        // haben trotzdem mehr Leute dem anderen.
-        $positiv = Post::query()->published()->sorted('positiv')->pluck('id');
-        $this->assertSame($viel->id, $positiv->first());
+        // Anteilig steht der kleine Beitrag mit 100 Prozent besser da -
+        // zugestimmt haben trotzdem mehr Leute dem anderen.
+        $this->assertSame(
+            $viel->id,
+            Post::query()->published()->sorted('like')->pluck('id')->first(),
+        );
 
-        $negativ = Post::query()->published()->sorted('negativ')->pluck('id');
-        $this->assertSame($viel->id, $negativ->first());
+        $this->assertSame(
+            $viel->id,
+            Post::query()->published()->sorted('dislike')->pluck('id')->first(),
+        );
+    }
+
+    public function test_umstritten_sortiert_nach_reibung_und_nicht_nach_zustimmung(): void
+    {
+        $user = User::factory()->create();
+
+        // Viel Zustimmung, kein Widerspruch: laut, aber unstrittig.
+        $einhellig = Post::factory()->for($user)->create([
+            'agree_count' => 200, 'dissent_count' => 0, 'controversy' => 0.0,
+        ]);
+
+        // Deutlich weniger Stimmen, dafuer gespalten.
+        $gespalten = Post::factory()->for($user)->create([
+            'agree_count' => 30, 'dissent_count' => 28, 'controversy' => 54.1379,
+        ]);
+
+        $reihenfolge = Post::query()->published()->sorted('umstritten')->pluck('id');
+
+        $this->assertSame($gespalten->id, $reihenfolge->first());
+        $this->assertSame($einhellig->id, $reihenfolge->last());
     }
 
     public function test_der_claim_steht_nicht_in_der_oberflaeche(): void
     {
-        // Er verspricht eine Sortierung, die es gerade nicht gibt.
+        // Die Sortierung haelt ihn inzwischen ein - ausgeschrieben steht er
+        // trotzdem nirgends. Ein Versprechen, das die Liste selbst einloest,
+        // muss nicht auch noch behauptet werden.
         $this->assertStringNotContainsString(
             'was strittig ist, steht oben',
             $this->get('/')->getContent()

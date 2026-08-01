@@ -172,5 +172,29 @@ function antwortformular(form) {
     pruefen();
 }
 
+/**
+ * Sortierung: Auswahl schickt sich selbst ab.
+ *
+ * Der Absendeknopf steht im Markup und verschwindet erst hier - ohne dieses
+ * Skript bleibt er stehen und das Formular funktioniert wie jedes andere.
+ * Umgekehrt waere es eine Sackgasse: ein Knopf, den erst JavaScript
+ * einfuegt, fehlt genau dann, wenn er gebraucht wird.
+ */
+function sortierung(form) {
+    const auswahl = form.querySelector('select');
+    const knopf = form.querySelector('[data-sortbar-submit]');
+
+    if (!auswahl) {
+        return;
+    }
+
+    if (knopf) {
+        knopf.hidden = true;
+    }
+
+    auswahl.addEventListener('change', () => form.submit());
+}
+
 document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);
 document.querySelectorAll('[data-form="antwort"]').forEach(antwortformular);
+document.querySelectorAll('[data-sortbar]').forEach(sortierung);

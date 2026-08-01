@@ -862,35 +862,46 @@ select {
 
 .sortbar {
     display: flex;
-    gap: var(--space-xs);
-    overflow-x: auto;
-    scrollbar-width: none;
+    align-items: center;
+    gap: var(--space-sm);
     padding: var(--space-sm) 0;
 }
 
-.sortbar::-webkit-scrollbar {
-    display: none;
+.sortbar__label {
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
-.sortbar__option {
-    display: inline-flex;
-    align-items: center;
+/* Ein natives <select>: Systemrad auf dem Telefon, Tastaturbedienung und
+   Fokusring ohne eine Zeile JavaScript. Die eigene Gestaltung beschraenkt
+   sich auf Schrift und Rahmen - das Aufklappen bleibt Sache des Systems.
+
+   appearance: none nur fuer den Pfeil, den jede Plattform anders setzt;
+   der Ersatzpfeil steht als Hintergrund rechts. */
+.sortbar__select {
     min-height: var(--touch);
-    padding: 0 var(--space-md);
-    white-space: nowrap;
+    padding: 0 calc(var(--space-md) * 2) 0 var(--space-md);
+    font-family: var(--mono);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
-    color: var(--muted);
-    border: 1px solid transparent;
-    text-decoration: none;
+    color: var(--dissent);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right var(--space-md) center, right calc(var(--space-md) - 4px) center;
+    background-size: 4px 4px, 4px 4px;
+    background-repeat: no-repeat;
 }
 
-/* Die aktive Sortierung in --dissent: sie ist die inhaltliche Aussage der
-   Liste, nicht bloss ein Zustand. */
-.sortbar__option[aria-current="true"] {
-    color: var(--dissent);
-    border-color: var(--rule);
-    background: var(--surface);
+/* Der Absendeknopf fuer den Fall ohne JavaScript. Das Skript blendet ihn
+   aus, sobald es laeuft - im Markup steht er immer. */
+.sortbar__submit[hidden] {
+    display: none;
 }
 
 /* --------------------------------------------------------------------------

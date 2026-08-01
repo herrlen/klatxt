@@ -23,13 +23,7 @@
 
     <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $topic->name }}</h1>
 
-    <div class="sortbar" role="navigation" aria-label="Sortierung">
-        @foreach (config('klatxt.sorts.available') as $option)
-            <a href="{{ route('topics.show', ['topic' => $topic, 'sort' => $option]) }}"
-               class="sortbar__option"
-               aria-current="{{ $option === $sort ? 'true' : 'false' }}">{{ $option }}</a>
-        @endforeach
-    </div>
+    <x-sortbar :aktiv="$sort" :action="route('topics.show', $topic)"/>
 
     @forelse ($posts as $post)
         <x-post-item :post="$post"/>

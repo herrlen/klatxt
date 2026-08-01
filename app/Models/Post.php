@@ -145,24 +145,27 @@ class Post extends Model
     /**
      * Die Sortierungen der Beitragsliste.
      *
-     * Welche davon angeboten werden, steht in config/klatxt.php -
-     * "umstritten" und "aktiv" sind dort vorerst nicht eingetragen. Sie
-     * bleiben hier stehen, weil der Umstritten-Wert weiter berechnet wird
-     * und ein Eintrag in der Konfiguration genuegt, um sie zurueckzuholen.
+     * Welche davon angeboten werden, steht in config/klatxt.php. "umstritten"
+     * ist der Ausgangszustand und faengt hier auch jeden unbekannten Wert ab -
+     * ein Tippfehler im Parameter landet auf dem Kernversprechen, nicht auf
+     * einer beliebigen Liste.
      *
-     * "positiv" und "negativ" sortieren nach absoluter Menge, nicht nach
-     * Anteil: ein Beitrag mit 80 zu 20 hat mehr Zustimmung erfahren als
-     * einer mit 3 zu 0, auch wenn der zweite anteilig besser dasteht. Der
-     * Anteil steht ohnehin am Widerspruchsbalken.
+     * "like" und "dislike" sortieren nach absoluter Menge, nicht nach Anteil:
+     * ein Beitrag mit 80 zu 20 hat mehr Zustimmung erfahren als einer mit
+     * 3 zu 0, auch wenn der zweite anteilig besser dasteht. Der Anteil steht
+     * ohnehin am Widerspruchsbalken.
+     *
+     * Es gibt kein "neu" mehr. Eine Liste nach Eingangsdatum sagt nichts
+     * darueber, worueber gestritten wird - und sie war der einzige Weg, auf
+     * dem ein Beitrag ohne jede Reaktion nach oben kam.
      */
     public function scopeSorted(Builder $query, string $sort): Builder
     {
         return match ($sort) {
-            'positiv' => $query->orderByDesc('agree_count')->orderByDesc('created_at'),
-            'negativ' => $query->orderByDesc('dissent_count')->orderByDesc('created_at'),
-            'umstritten' => $query->orderByDesc('controversy')->orderByDesc('created_at'),
+            'like' => $query->orderByDesc('agree_count')->orderByDesc('created_at'),
+            'dislike' => $query->orderByDesc('dissent_count')->orderByDesc('created_at'),
             'aktiv' => $query->orderByDesc('last_activity_at')->orderByDesc('created_at'),
-            default => $query->orderByDesc('created_at'),
+            default => $query->orderByDesc('controversy')->orderByDesc('created_at'),
         };
     }
 }

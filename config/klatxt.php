@@ -31,14 +31,21 @@ return [
     /*
      * Sortierungen der Beitragsliste.
      *
-     * "umstritten" und "aktiv" sind vorerst nicht angeboten. Der
-     * Umstritten-Wert wird weiter berechnet und steht am Widerspruchsbalken
-     * - nur als Sortierung ist er ausgesetzt. Ein Eintrag hier genügt, um
-     * ihn zurückzuholen; Post::scopeSorted kennt ihn weiterhin.
+     * "umstritten" steht an erster Stelle und ist der Ausgangszustand: ohne
+     * ?sort= sortiert klatxt nach Reibung. Das ist keine Voreinstellung unter
+     * mehreren gleichwertigen, sondern das Kernversprechen - was strittig
+     * ist, steht oben (A1).
+     *
+     * Die beiden anderen tragen die Namen der Bewertungswerte. Nach
+     * Zustimmung zu sortieren ist eine Beliebtheitssortierung und damit eine
+     * bewusste Lockerung von A1: zulässig als Option, nie als Standard.
+     *
+     * "neu" gibt es nicht mehr - weder hier noch in Post::scopeSorted. Eine
+     * Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird.
      */
     'sorts' => [
-        'default' => 'neu',
-        'available' => ['neu', 'positiv', 'negativ'],
+        'default' => 'umstritten',
+        'available' => ['umstritten', 'like', 'dislike'],
     ],
 
     /*

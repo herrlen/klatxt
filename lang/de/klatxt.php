@@ -62,6 +62,21 @@ return [
         'verify_hint' => 'adresse bestätigen, um zu bewerten.',
     ],
 
+    /*
+     * Sortierung.
+     *
+     * Die Schlüssel heißen wie die Werte in config/klatxt.php. "umstritten"
+     * ist der Ausgangszustand und steht deshalb oben - nicht als eine Option
+     * unter mehreren, sondern als das, was die Liste ohne Zutun zeigt.
+     */
+    'sort' => [
+        'label' => 'sortierung',
+        'apply' => 'anwenden',
+        'umstritten' => 'umstritten',
+        'like' => 'zustimmung',
+        'dislike' => 'widerspruch',
+    ],
+
     'stance' => [
         'agree' => 'zustimmung',
         'dissent' => 'widerspruch',
