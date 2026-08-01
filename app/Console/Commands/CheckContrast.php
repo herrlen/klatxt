@@ -145,7 +145,7 @@ class CheckContrast extends Command
         );
 
         foreach ($bloecke as $block) {
-            $name = ($block['theme'] ?? '') !== '' ? $block['theme'] : 'hell';
+            $name = $block['theme'] !== '' ? $block['theme'] : 'hell';
 
             foreach ($this->tokensAus($block['body']) as $token => $wert) {
                 $themes[$name][$token] = $wert;

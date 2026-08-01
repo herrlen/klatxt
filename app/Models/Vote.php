@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Database\Factories\VoteFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
+/**
+ * Bewusst ohne HasFactory.
+ *
+ * Hier stand ein @use HasFactory<VoteFactory> - auf eine Klasse, die es nie
+ * gab. Vote::factory() haette also geworfen; aufgefallen ist es nie, weil
+ * niemand sie aufruft. Gefunden hat es Larastan beim ersten Durchlauf.
+ *
+ * Eine Factory waere hier auch der falsche Weg: eine Stimme entsteht nur
+ * ueber VoteService, weil dabei die denormalisierten Zaehler und der
+ * Umstritten-Wert mitgeschrieben werden. Ein direkt angelegter Vote waere
+ * eine Stimme, die kein Balken kennt.
+ */
 class Vote extends Model
 {
-    /** @use HasFactory<VoteFactory> */
-    use HasFactory;
-
     /**
      * Die beiden Werte, die jemand abgeben kann.
      *

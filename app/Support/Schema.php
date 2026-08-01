@@ -92,7 +92,7 @@ final class Schema
     {
         return [
             '@type' => 'BreadcrumbList',
-            'itemListElement' => array_values(array_map(
+            'itemListElement' => array_map(
                 static fn (int $position, array $station): array => [
                     '@type' => 'ListItem',
                     'position' => $position + 1,
@@ -101,7 +101,7 @@ final class Schema
                 ],
                 array_keys($stationen),
                 $stationen,
-            )),
+            ),
         ];
     }
 

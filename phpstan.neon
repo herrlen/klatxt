@@ -1,0 +1,46 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+    # Der Altbestand. Kein Freibrief, sondern eine Liste offener Arbeit:
+    # ueberwiegend fehlende Generics an Eloquent-Beziehungen und
+    # Template-Typen in Pest-Erwartungen. Neuer Code laeuft ohne Ausnahme
+    # durch, und wer eine Datei anfasst, raeumt ihre Eintraege gleich mit auf.
+    #
+    # Zwei Befunde darin sind nachweislich Fehlalarme und bleiben absichtlich
+    # stehen:
+    #   - Post::lastContentChangeAt "returns string|null": zur Laufzeit ist es
+    #     Carbon, der Cast greift (siehe casts() im Model).
+    #   - nullsafe.neverNull an HasAuthor::author_name: die Beziehung IST zur
+    #     Laufzeit null, naemlich bei anonymisierten Beitraegen. Das "?->"
+    #     hier zu entfernen waere ein echter Fehler.
+    - phpstan-baseline.neon
+
+parameters:
+    level: 6
+
+    paths:
+        - app
+        - config
+        - database
+        - routes
+        - tests
+
+    # Blade-Templates werden nicht analysiert: die kompilierten Fassungen
+    # unter storage/ sind generierter Code, und die Quellen sind kein PHP,
+    # das PHPStan lesen koennte.
+    excludePaths:
+        - app/../storage
+
+    # Level 6 verlangt vollstaendige Typangaben. Fuer Eloquent-Beziehungen und
+    # Blade-Komponenten sind das viele Generics, die nichts erklaeren - die
+    # Modelle sind ueber ihre Rueckgabetypen bereits eindeutig.
+    ignoreErrors:
+        # Pest-Tests binden $this an die TestCase-Instanz; statisch ist das
+        # ein Closure ohne Kontext.
+        -
+            identifier: method.notFound
+            path: tests/*
+
+        -
+            identifier: property.notFound
+            path: tests/*

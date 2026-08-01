@@ -96,12 +96,12 @@ class AppServiceProvider extends ServiceProvider
          * Mobilfunk-NAT alle gemeinsam ausbremsen. Gaeste laufen
          * ausschliesslich ueber die IP-Grenze.
          */
-        RateLimiter::for('suche', fn (Request $request) => array_values(array_filter([
+        RateLimiter::for('suche', fn (Request $request) => array_filter([
             Limit::perMinute(30)->by('ip:'.$request->ip()),
             $request->user() !== null
                 ? Limit::perMinute(60)->by('konto:'.$request->user()->id)
                 : null,
-        ])));
+        ]));
     }
 
     /**
