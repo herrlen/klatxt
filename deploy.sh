@@ -58,14 +58,24 @@ git push origin "$BRANCH"
 # Vor jeder Migration eine Sicherung. Sie ist der einzige Rueckweg: DDL
 # laesst sich in MySQL nicht in einer Transaktion zurueckrollen, und
 # migrate:rollback hilft nicht bei einer Migration, die Daten umtraegt.
+#
+# Die Werte werden mit sed aus der .env geholt, nicht mit parse_ini_file:
+# das scheitert an Zeilen wie MAIL_FROM_NAME="${APP_NAME}" und liefert
+# dann stillschweigend null - mysqldump versucht daraufhin den lokalen
+# Socket und bricht ab.
+#
+# Das Passwort wandert ueber MYSQL_PWD in den Prozess und wird nirgends
+# ausgegeben; auf der Kommandozeile stuende es in der Prozessliste.
 echo "==> Datenbank sichern"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ssh_cmd "cd $REMOTE_DIR && mkdir -p ../backup && \
-  php -r '\$e=parse_ini_file(\".env\"); printf(\"%s\n%s\n%s\n%s\n\", \$e[\"DB_HOST\"], \$e[\"DB_DATABASE\"], \$e[\"DB_USERNAME\"], \$e[\"DB_PASSWORD\"]);' \
-  | { read H; read D; read U; read P; \
-      MYSQL_PWD=\"\$P\" mysqldump --single-transaction --routines -h \"\$H\" -u \"\$U\" \"\$D\" \
-      > ../backup/klatxt-$STAMP.sql; } && \
-  ls -lh ../backup/klatxt-$STAMP.sql"
+  envwert() { sed -n \"s/^\$1=//p\" .env | head -1 | tr -d '\\\"'; } && \
+  MYSQL_PWD=\"\$(envwert DB_PASSWORD)\" mysqldump \
+    --single-transaction --routines --no-tablespaces \
+    -h \"\$(envwert DB_HOST)\" -P \"\$(envwert DB_PORT)\" -u \"\$(envwert DB_USERNAME)\" \
+    \"\$(envwert DB_DATABASE)\" > ../backup/klatxt-$STAMP.sql && \
+  ls -lh ../backup/klatxt-$STAMP.sql && \
+  grep -c 'CREATE TABLE' ../backup/klatxt-$STAMP.sql | xargs echo '    Tabellen in der Sicherung:'"
 
 echo "==> Server zieht den neuen Stand"
 ssh_cmd "cd $REMOTE_DIR && \
