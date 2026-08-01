@@ -28,7 +28,7 @@ beforeEach(function (): void {
 it('bewertet einen beitrag mit einem klick, ohne zu antworten', function (): void {
     // Der Kern der Sache: widersprechen, ohne erst etwas schreiben zu muessen.
     $this->actingAs($this->user)
-        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISSENT])
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
         ->assertRedirect(route('posts.show', $this->post));
 
     expect(Vote::count())->toBe(1)
@@ -40,7 +40,7 @@ it('bewertet einen beitrag mit einem klick, ohne zu antworten', function (): voi
 it('zaehlt hoechstens eine stimme pro person und beitrag', function (): void {
     foreach (range(1, 5) as $i) {
         $this->actingAs($this->user)
-            ->post(route('votes.post', $this->post), ['richtung' => Vote::AGREE]);
+            ->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
     }
 
     // Fuenf Klicks auf dieselbe Richtung sind kein fuenffacher Zuspruch -
@@ -49,16 +49,16 @@ it('zaehlt hoechstens eine stimme pro person und beitrag', function (): void {
 });
 
 it('wechselt die richtung und nimmt die stimme zurueck', function (): void {
-    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::AGREE]);
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
     expect($this->post->fresh()->agree_count)->toBe(1);
 
     // Gegenrichtung wechselt.
-    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::DISSENT]);
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
     expect($this->post->fresh()->agree_count)->toBe(0)
         ->and($this->post->fresh()->dissent_count)->toBe(1);
 
     // Dieselbe Richtung erneut nimmt zurueck.
-    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::DISSENT]);
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
     expect($this->post->fresh()->dissent_count)->toBe(0)
         ->and(Vote::count())->toBe(0);
 });
@@ -67,14 +67,14 @@ it('bewertet auch einen kommentar', function (): void {
     $comment = app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
 
     $this->actingAs($this->user)
-        ->post(route('votes.comment', $comment), ['richtung' => Vote::AGREE])
+        ->post(route('votes.comment', $comment), ['richtung' => Vote::LIKE])
         ->assertRedirect(route('posts.show', $this->post).'#k'.$comment->id);
 
     expect($comment->fresh()->agree_count)->toBe(1);
 });
 
 it('laesst gaeste nicht bewerten', function (): void {
-    $this->post(route('votes.post', $this->post), ['richtung' => Vote::AGREE])
+    $this->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
         ->assertRedirect(route('login'));
 
     expect(Vote::count())->toBe(0);
@@ -84,7 +84,7 @@ it('laesst ohne bestaetigte adresse nicht bewerten', function (): void {
     $unbestaetigt = User::factory()->unverified()->create();
 
     $this->actingAs($unbestaetigt)
-        ->post(route('votes.post', $this->post), ['richtung' => Vote::AGREE])
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
         ->assertRedirect(route('verification.notice'));
 
     expect(Vote::count())->toBe(0);
@@ -98,11 +98,29 @@ it('nimmt keine erfundene richtung an', function (): void {
     expect(Vote::count())->toBe(0);
 });
 
+it('speichert die stimme als like beziehungsweise dislike', function (): void {
+    // Der Wert in der Datenbank ist englisch, die Beschriftung deutsch.
+    // A2 gilt fuer die Oberflaeche, A13 fuer den Code - beides gleichzeitig.
+    $this->actingAs($this->user)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
+
+    expect(Vote::sole()->value)->toBe('dislike');
+
+    // "equal" laesst sich nicht abgeben: es ist der berechnete Stand
+    // zwischen beiden, kein dritter Knopf.
+    $this->actingAs($this->user)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::EQUAL])
+        ->assertSessionHasErrors('richtung');
+
+    expect(Vote::count())->toBe(1)
+        ->and(Vote::sole()->value)->toBe('dislike');
+});
+
 it('bewertet keinen entwurf', function (): void {
     $entwurf = Post::factory()->draft()->create(['user_id' => $this->autor->id]);
 
     $this->actingAs($this->user)
-        ->post(route('votes.post', $entwurf), ['richtung' => Vote::AGREE])
+        ->post(route('votes.post', $entwurf), ['richtung' => Vote::LIKE])
         ->assertNotFound();
 });
 
@@ -120,7 +138,7 @@ it('zeigt die pfeile am beitrag und an jedem kommentar', function (): void {
 });
 
 it('markiert die eigene stimme, nicht nur ueber die farbe', function (): void {
-    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::AGREE]);
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
 
     $html = $this->actingAs($this->user)->get(route('posts.show', $this->post))->getContent();
 
@@ -141,7 +159,7 @@ it('begrenzt das bewerten pro stunde', function (): void {
 
     foreach (range(1, 121) as $i) {
         $antwort = $this->actingAs($this->user)
-            ->post(route('votes.post', $posts->first()), ['richtung' => Vote::AGREE]);
+            ->post(route('votes.post', $posts->first()), ['richtung' => Vote::LIKE]);
 
         if ($antwort->status() === 429) {
             expect($i)->toBeGreaterThan(120);

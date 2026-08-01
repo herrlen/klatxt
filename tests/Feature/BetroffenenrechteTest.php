@@ -39,7 +39,7 @@ beforeEach(function (): void {
 
 it('gibt alle eigenen daten als json-download heraus', function (): void {
     app(CommentService::class)->create($this->post, $this->user, 'Sehe ich anders.');
-    app(VoteService::class)->cast($this->user, $this->post, Vote::AGREE);
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
 
     $response = $this->actingAs($this->user)->get(route('account.export'));
 
@@ -154,8 +154,8 @@ it('loescht die stimmen und zaehlt die betroffenen beitraege neu aus', function 
         Topic::first(),
     );
 
-    app(VoteService::class)->cast($this->user, $fremderBeitrag, Vote::AGREE);
-    app(VoteService::class)->cast($fremd, $fremderBeitrag, Vote::DISSENT);
+    app(VoteService::class)->cast($this->user, $fremderBeitrag, Vote::LIKE);
+    app(VoteService::class)->cast($fremd, $fremderBeitrag, Vote::DISLIKE);
 
     expect($fremderBeitrag->fresh()->agree_count)->toBe(1);
 
@@ -170,7 +170,7 @@ it('loescht die stimmen und zaehlt die betroffenen beitraege neu aus', function 
 
 it('protokolliert die loeschung ohne personenbezug', function (): void {
     app(CommentService::class)->create($this->post, $this->user, 'Sehe ich anders.');
-    app(VoteService::class)->cast($this->user, $this->post, Vote::AGREE);
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
 
     $response = $this->actingAs($this->user)
         ->delete(route('account.destroy'), ['password' => 'wortwolke-mit-luft']);

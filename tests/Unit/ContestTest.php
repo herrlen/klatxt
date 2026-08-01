@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Vote;
 use App\Support\Contest;
 
 /*
@@ -69,6 +70,25 @@ it('nennt im aria-label beide anteile in prozent', function (): void {
         ->toBe('100 Prozent Zustimmung, 0 Prozent Widerspruch bei 1 Bewertung - weitgehend einmütig');
 
     expect(Contest::ariaLabel(0, 0))->toBe('Noch keine Stimmen');
+});
+
+it('leitet equal aus dem verhaeltnis ab, statt es abstimmen zu lassen', function (): void {
+    // equal ist der dritte Bewertungswert - aber keiner, den jemand abgibt.
+    // Wer "unentschieden" waehlen koennte, gaebe eine Stimme ohne Richtung ab;
+    // der Balken misst aber Richtungen, nicht Teilnahme.
+    expect(Contest::state(50, 50))->toBe(Vote::EQUAL)
+        ->and(Contest::state(53, 47))->toBe(Vote::EQUAL)
+        ->and(Contest::state(80, 20))->toBe(Vote::LIKE)
+        ->and(Contest::state(20, 80))->toBe(Vote::DISLIKE);
+
+    // Die Grenze ist dieselbe wie fuer "stark umstritten": sechs
+    // Prozentpunkte um die Mitte. Ein zweiter Schwellenwert fuer denselben
+    // Sachverhalt waere eine zweite Wahrheit.
+    expect(Contest::state(56, 44))->toBe(Vote::EQUAL)
+        ->and(Contest::state(57, 43))->toBe(Vote::LIKE);
+
+    // Ohne Stimmen gibt es keinen Stand.
+    expect(Contest::state(0, 0))->toBeNull();
 });
 
 it('nennt den widerspruch als satz, mit anteil und anzahl', function (): void {

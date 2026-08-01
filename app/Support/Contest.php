@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Vote;
+
 /**
  * Die Einordnung unter dem Widerspruchsbalken.
  *
@@ -83,6 +85,35 @@ final class Contest
         $deviation = self::deviation($agree, $dissent);
 
         return $deviation !== null && $deviation <= self::STRONGLY_CONTESTED;
+    }
+
+    /**
+     * Der Stand als einer von drei Werten: like, dislike oder equal.
+     *
+     * Das ist der dritte "Bewertungswert" - und er wird berechnet, nicht
+     * abgegeben. Niemand stimmt "unentschieden": equal heisst, dass sich
+     * Zustimmung und Widerspruch die Waage halten, und das ergibt sich aus
+     * den beiden anderen.
+     *
+     * Die Grenze ist dieselbe wie fuer "stark umstritten" - sechs
+     * Prozentpunkte um die Mitte. Ein zweiter Schwellenwert fuer denselben
+     * Sachverhalt waere eine zweite Wahrheit.
+     *
+     * Null, solange niemand abgestimmt hat.
+     */
+    public static function state(int $agree, int $dissent): ?string
+    {
+        $share = self::agreeShare($agree, $dissent);
+
+        if ($share === null) {
+            return null;
+        }
+
+        return match (true) {
+            abs($share - 50.0) <= self::STRONGLY_CONTESTED => Vote::EQUAL,
+            $share > 50.0 => Vote::LIKE,
+            default => Vote::DISLIKE,
+        };
     }
 
     /**

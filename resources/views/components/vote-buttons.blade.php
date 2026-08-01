@@ -3,10 +3,12 @@
 @php
     use App\Models\Vote;
 
-    // Zeichen, Beschriftung, Farbvariante je Richtung.
+    // Zeichen, Beschriftung, Farbvariante je Richtung. Die Farbvariante
+    // heißt weiter agree/dissent - das sind die Namen der Gestaltungstoken
+    // aus A4, nicht die der Stimmwerte.
     $richtungen = [
-        Vote::AGREE => ['▲', __('klatxt.vote.agree'), 'agree'],
-        Vote::DISSENT => ['▼', __('klatxt.vote.dissent'), 'dissent'],
+        Vote::LIKE => ['▲', __('klatxt.vote.like'), 'agree'],
+        Vote::DISLIKE => ['▼', __('klatxt.vote.dislike'), 'dissent'],
     ];
 @endphp
 

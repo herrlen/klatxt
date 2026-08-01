@@ -55,14 +55,14 @@ class VoteController extends Controller
     private function cast(Request $request, Model $votable, string $zurueck): RedirectResponse
     {
         $daten = $request->validate([
-            'richtung' => ['required', Rule::in([Vote::AGREE, Vote::DISSENT])],
+            'richtung' => ['required', Rule::in(Vote::castable())],
         ]);
 
         $ergebnis = $this->votes->cast($request->user(), $votable, $daten['richtung']);
 
         return redirect($zurueck)->with('status', match ($ergebnis) {
-            Vote::AGREE => __('klatxt.vote.agreed'),
-            Vote::DISSENT => __('klatxt.vote.dissented'),
+            Vote::LIKE => __('klatxt.vote.liked'),
+            Vote::DISLIKE => __('klatxt.vote.disliked'),
             default => __('klatxt.vote.withdrawn'),
         });
     }

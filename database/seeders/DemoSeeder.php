@@ -167,7 +167,7 @@ class DemoSeeder extends Seeder
             $votes->cast(
                 $person,
                 $votable,
-                $i < $zustimmung ? Vote::AGREE : Vote::DISSENT
+                $i < $zustimmung ? Vote::LIKE : Vote::DISLIKE
             );
         }
     }

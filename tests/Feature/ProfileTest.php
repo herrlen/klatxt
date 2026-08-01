@@ -75,7 +75,7 @@ it('zeigt die kommentare eines kontos mit ihrer position', function (): void {
 
 it('haelt den widerspruchsschnitt hinter seinem schalter', function (): void {
     $andere = User::factory()->create();
-    app(VoteService::class)->cast($andere, $this->post, Vote::AGREE);
+    app(VoteService::class)->cast($andere, $this->post, Vote::LIKE);
 
     $this->get(route('profiles.show', $this->user))
         ->assertOk()

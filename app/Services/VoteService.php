@@ -28,7 +28,7 @@ class VoteService
      */
     public function cast(User $user, Model $votable, string $value): ?string
     {
-        if (! in_array($value, [Vote::AGREE, Vote::DISSENT], true)) {
+        if (! in_array($value, Vote::castable(), true)) {
             throw new InvalidArgumentException("Unbekannte Richtung: {$value}");
         }
 
@@ -75,7 +75,7 @@ class VoteService
             ->selectRaw('
                 SUM(CASE WHEN value = ? THEN 1 ELSE 0 END) AS agree,
                 SUM(CASE WHEN value = ? THEN 1 ELSE 0 END) AS dissent
-            ', [Vote::AGREE, Vote::DISSENT])
+            ', [Vote::LIKE, Vote::DISLIKE])
             ->first();
 
         $agree = (int) ($counts->agree ?? 0);

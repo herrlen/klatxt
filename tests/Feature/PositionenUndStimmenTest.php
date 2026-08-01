@@ -94,17 +94,17 @@ class PositionenUndStimmenTest extends TestCase
         $post = Post::factory()->for($user)->create();
         $votes = app(VoteService::class);
 
-        $votes->cast($user, $post, Vote::AGREE);
+        $votes->cast($user, $post, Vote::LIKE);
         $this->assertSame(1, $post->fresh()->agree_count);
 
         // Wechsel auf Widerspruch: die alte Stimme darf nicht bestehen bleiben.
-        $votes->cast($user, $post, Vote::DISSENT);
+        $votes->cast($user, $post, Vote::DISLIKE);
         $post->refresh();
         $this->assertSame(0, $post->agree_count);
         $this->assertSame(1, $post->dissent_count);
 
         // Dieselbe Richtung erneut nimmt die Stimme zurueck.
-        $result = $votes->cast($user, $post, Vote::DISSENT);
+        $result = $votes->cast($user, $post, Vote::DISLIKE);
         $post->refresh();
         $this->assertNull($result);
         $this->assertSame(0, $post->dissent_count);
@@ -118,10 +118,10 @@ class PositionenUndStimmenTest extends TestCase
         $a = User::factory()->create();
         $b = User::factory()->create();
 
-        $votes->cast($a, $post, Vote::AGREE);
-        $votes->cast($a, $post, Vote::AGREE);  // hebt sich auf
-        $votes->cast($a, $post, Vote::AGREE);  // wieder gesetzt
-        $votes->cast($b, $post, Vote::DISSENT);
+        $votes->cast($a, $post, Vote::LIKE);
+        $votes->cast($a, $post, Vote::LIKE);  // hebt sich auf
+        $votes->cast($a, $post, Vote::LIKE);  // wieder gesetzt
+        $votes->cast($b, $post, Vote::DISLIKE);
 
         $post->refresh();
         $this->assertSame(1, $post->agree_count);

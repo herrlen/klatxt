@@ -29,12 +29,25 @@ return [
         'forgot' => 'passwort vergessen?',
     ],
 
+    /*
+     * Bewerten.
+     *
+     * Die Schlüssel heißen wie die Werte in der Datenbank - like und dislike.
+     * Sichtbar bleibt Deutsch: A2 legt die Oberflächensprache fest, A13 die
+     * Codesprache, und beides gilt gleichzeitig. Wer hier "Like" hinschreibt,
+     * ändert eine Produktregel, nicht nur ein Wort.
+     */
     'vote' => [
-        'agree' => 'zustimmung',
-        'dissent' => 'widerspruch',
+        'like' => 'zustimmung',
+        'dislike' => 'widerspruch',
+
+        // Der ausgeglichene Stand. Wird berechnet, nicht abgegeben - deshalb
+        // steht hier kein Knopftext, sondern eine Zustandsbeschreibung.
+        'equal' => 'ausgeglichen',
+
         'withdraw' => 'zurücknehmen',
-        'agreed' => 'zustimmung vermerkt.',
-        'dissented' => 'widerspruch vermerkt.',
+        'liked' => 'zustimmung vermerkt.',
+        'disliked' => 'widerspruch vermerkt.',
         'withdrawn' => 'stimme zurückgenommen.',
         'login_hint' => 'anmelden, um zu bewerten.',
         'verify_hint' => 'adresse bestätigen, um zu bewerten.',
