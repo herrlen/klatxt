@@ -55,33 +55,28 @@ done
 echo "==> Nach GitHub pushen"
 git push origin "$BRANCH"
 
-# Vor jeder Migration eine Sicherung. Sie ist der einzige Rueckweg: DDL
-# laesst sich in MySQL nicht in einer Transaktion zurueckrollen, und
-# migrate:rollback hilft nicht bei einer Migration, die Daten umtraegt.
-#
-# Die Werte werden mit sed aus der .env geholt, nicht mit parse_ini_file:
-# das scheitert an Zeilen wie MAIL_FROM_NAME="${APP_NAME}" und liefert
-# dann stillschweigend null - mysqldump versucht daraufhin den lokalen
-# Socket und bricht ab.
-#
-# Das Passwort wandert ueber MYSQL_PWD in den Prozess und wird nirgends
-# ausgegeben; auf der Kommandozeile stuende es in der Prozessliste.
-echo "==> Datenbank sichern"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-ssh_cmd "cd $REMOTE_DIR && mkdir -p ../backup && \
-  envwert() { sed -n \"s/^\$1=//p\" .env | head -1 | tr -d '\\\"'; } && \
-  MYSQL_PWD=\"\$(envwert DB_PASSWORD)\" mysqldump \
-    --single-transaction --routines --no-tablespaces \
-    -h \"\$(envwert DB_HOST)\" -P \"\$(envwert DB_PORT)\" -u \"\$(envwert DB_USERNAME)\" \
-    \"\$(envwert DB_DATABASE)\" > ../backup/klatxt-$STAMP.sql && \
-  ls -lh ../backup/klatxt-$STAMP.sql && \
-  grep -c 'CREATE TABLE' ../backup/klatxt-$STAMP.sql | xargs echo '    Tabellen in der Sicherung:'"
 
+# Reihenfolge mit Absicht: erst Code und Abhaengigkeiten, dann die
+# Sicherung, dann erst die Migration. Ein git pull laesst die Datenbank
+# unberuehrt - gesichert werden muss unmittelbar vor dem einzigen Schritt,
+# der sie veraendert. Ausserdem bringt der Pull das Sicherungsskript
+# ueberhaupt erst mit.
+#
+# Die Sicherung ist der einzige Rueckweg: DDL laesst sich in MySQL nicht in
+# einer Transaktion zurueckrollen, und migrate:rollback hilft nicht bei
+# einer Migration, die Daten umtraegt.
 echo "==> Server zieht den neuen Stand"
 ssh_cmd "cd $REMOTE_DIR && \
   git fetch origin $BRANCH && \
   git reset --hard origin/$BRANCH && \
-  composer install --no-dev --optimize-autoloader --no-interaction && \
+  composer install --no-dev --optimize-autoloader --no-interaction"
+
+echo "==> Datenbank sichern"
+ssh_cmd "cd $REMOTE_DIR && php bin/backup-db.php ../backup/klatxt-$STAMP.sql"
+
+echo "==> Migrieren und Caches bauen"
+ssh_cmd "cd $REMOTE_DIR && \
   php artisan migrate --force && \
   php artisan db:seed --class=TopicSeeder --force && \
   php artisan config:cache && \
