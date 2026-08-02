@@ -52,7 +52,14 @@ fi
 
 # --fail laesst curl bei 4xx/5xx mit einem Fehlercode enden. Ohne das
 # meldete ein 401 einen erfolgreichen Lauf.
-AUSGABE="$(curl -sS --fail --max-time 280 \
+#
+# 55 Sekunden, weil der mittwald-Cronjob nach 60 abbricht. Lieber selbst
+# sauber aufhoeren als mittendrin abgeschossen werden. Der erste echte Lauf
+# brauchte 2,3 Sekunden; wenn die Archivierung mit wachsenden Daten daran
+# stoesst, muss das Cronjob-Timeout in mStudio hoch UND dieser Wert mit.
+# Ueber die API liess sich das Timeout nicht setzen: 290000 ms wird mit 400
+# abgewiesen.
+AUSGABE="$(curl -sS --fail --max-time 55 \
   -X POST "${URL%/}/misc/cron/archive.php" \
   --data-urlencode "token_auth=${TOKEN}")"
 

@@ -17,10 +17,14 @@
 | Vorgesehene Adresse | `analytics.klatxt.de` |
 | Anbindung | serverseitig über die HTTP Tracking API |
 | Archiv geprüft | **ja** — GPG-Signatur gültig, siehe „Archiv und Signatur" |
-| Installiert | **ja**, 2. August 2026, als Mittwald-App unter `/html/matomo` |
+| Installiert | **ja**, 2. August 2026, als Mittwald-App `a-j7zvys` |
 | In Betrieb | **ja** — seit 2. August 2026, Site-ID 2, serverseitig gezählt |
 | Erreichbar | `https://analytics.klatxt.de/` — Let's Encrypt, gültig bis 31.10.2026 |
-| PHP der Matomo-App | 8.5.6 (klatxt läuft auf 8.3.31 — zwei Versionen im selben Projekt) |
+| **Projekt** | **`p-mdg6ae` („ursalz") — nicht klatxts Projekt `p-dlpp78`** |
+| Pfad | `/home/p-mdg6ae/html/matomo`, SSH-Nutzer `…@a-j7zvys` |
+| Datenbank | eigene, mit eigenem Admin-Benutzer (`818e48d6…`) |
+| PHP der Matomo-App | 8.5.6 (klatxt läuft auf 8.3.31) |
+| Update-Politik | `patchLevel` — Mittwald spielt Patch-Updates selbst ein |
 
 Was hier steht und **nicht** verifiziert werden konnte, ist als offener Punkt
 markiert. Eine Installationsanleitung, die geraten ist, ist schlechter als
@@ -73,6 +77,30 @@ DB-Benutzer mit Rechten nur auf diese eine Datenbank.
 **Nicht** unter `klatxt.de/analytics`: Beiträge liegen laut F1 auf der
 Wurzelebene, ein Unterverzeichnis kollidierte mit der Catch-all-Route und
 müsste in die Sperrliste in `config/seo.php`. Die Subdomain umgeht das ganz.
+
+### Matomo liegt in einem anderen Projekt
+
+**Das ist der wichtigste Punkt dieser Datei.** Die Installation ist nicht in
+klatxts Projekt gelandet, sondern in `p-mdg6ae` („ursalz"), zusammen mit
+`ursalz.com`, `lensuh.de`, `newtxt.de` und `txtcom.de`. Dort liegen auch die
+VirtualHosts für `klatxt.de` und `analytics.klatxt.de` — der VirtualHost für
+`klatxt.de` zeigt projektübergreifend auf die App in `p-dlpp78`.
+
+Was daraus folgt:
+
+- **Zwei Projekte, zwei Sicherungsbereiche.** Eine Projektsicherung von
+  klatxt enthält Matomo nicht, und umgekehrt.
+- **Zwei SSH-Nutzer.** `…@p-dlpp78` sieht das Matomo-Verzeichnis nicht;
+  dafür braucht es `…@a-j7zvys`.
+- **Die Aussage „dieselbe Umgebung wie klatxt" stimmt nicht mehr.** In
+  `docs/drittdienste.md` ist sie entsprechend korrigiert. Es bleibt dabei,
+  dass kein Dritter beteiligt ist und kein Drittlandtransfer stattfindet —
+  aber es ist eine andere Projektumgebung, in der weitere Websites liegen.
+
+> **TODO(entscheidung):** Ob Matomo in klatxts Projekt umziehen soll. Dafür
+> spricht ein sauberer Sicherungs- und Zugriffsbereich; dagegen der Aufwand
+> einer Migration samt Datenbank. Solange es bleibt, wo es ist, gehört der
+> Umstand in jede Betrachtung von Backup, Zugriff und Löschkonzept.
 
 ### Was Mittwald dafür braucht — geprüft am 2. August 2026
 
@@ -244,16 +272,30 @@ bereits zwei Minuten-Cronjobs nach demselben Muster (geprüft):
 | `klatxt scheduler` | `* * * * *` | `/bin/bash /html/klatxt/bin/scheduler.sh` |
 | `klatxt queue worker` | `* * * * *` | `/bin/bash /html/klatxt/bin/queue.sh` |
 
-Für Matomo analog, aber **stündlich** statt minütlich:
+**Eingerichtet am 2. August 2026** als dritter Cronjob im klatxt-Projekt:
 
-```
-0 * * * *   /usr/bin/php /html/<matomo-pfad>/console core:archive --url=https://analytics.klatxt.de/
-```
+| | |
+|---|---|
+| Beschreibung | `matomo archiving` (`cron-kgkswu`) |
+| Intervall | `0 * * * *` — stündlich |
+| Ziel | `bash /html/klatxt/bin/matomo-archive.sh` |
+| Timeout | 60 s (Standard) |
 
-> **Offener Punkt:** Ob sich der Cronjob über die Mittwald-API anlegen lässt,
-> ist ungeklärt — aus einer früheren Sitzung ist ein 403 bei `cronjob create`
-> notiert. Die beiden bestehenden Cronjobs wurden offenbar in mStudio
-> angelegt. Im Zweifel dort.
+**Nicht `console core:archive`.** Matomo liegt in einem anderen Projekt; der
+SSH-Nutzer von klatxt sieht das Verzeichnis nicht, ein Wrapper direkt neben
+Matomo lässt sich von dort nicht anlegen. Das Skript stößt stattdessen
+`misc/cron/archive.php` per HTTP an — dieselbe Arbeit, ohne Dateizugriff.
+
+**Auch nicht Mittwalds URL-Cronjob**, obwohl es ihn gibt: Matomo nimmt den
+Token nur als POST-Parameter an und weist ihn im Query-String mit 401 ab. Ein
+GET-Aufruf könnte sich nicht anmelden — und der Token stünde dann zusätzlich
+in der Cronjob-Konfiguration statt nur in der `.env`.
+
+> **Das Timeout ist die Sollbruchstelle.** Der Cronjob bricht nach 60 s ab,
+> das Skript hört deshalb nach 55 s von selbst auf. Der erste echte Lauf
+> brauchte 2,3 s. Wächst die Archivierung darüber hinaus, müssen **beide**
+> Werte hoch — das Cronjob-Timeout in mStudio, denn über die API ließ es sich
+> nicht setzen (290000 ms wird mit 400 abgewiesen).
 
 ## Auffindbarkeit: die Subdomain bleibt draußen
 
@@ -284,11 +326,23 @@ Das sind genau die Agents, die klatxts eigene `robots.txt` bewusst
 unterscheidet — und für F7 die heikelsten: eine zweite indexierbare Subdomain
 unter demselben Kunstwort ordnet Aussagen der falschen Sache zu.
 
-> **Offener Punkt:** Ergänzen um einen `User-agent: *` / `Disallow: /`-Block,
-> besser zusätzlich um einen `X-Robots-Tag: noindex, nofollow` auf
-> Server-Ebene. Eine Änderung an Matomos eigener `robots.txt` überlebt ein
-> Update der verwalteten App möglicherweise nicht — der Header ist der
-> haltbarere Weg.
+**Eingerichtet am 2. August 2026**, beides in `/home/p-mdg6ae/html/matomo`:
+
+1. `robots.txt` durch `User-agent: *` / `Disallow: /` ersetzt. Matomos
+   Fassung liegt als `robots.txt.matomo-original` daneben.
+2. `.htaccess` mit `Header always set X-Robots-Tag "noindex, nofollow,
+   noarchive"`. Dass Mittwald `.htaccess` auswertet, ist nachgeprüft — der
+   Header kommt auf `/`, `/index.php` und `/matomo.php` an.
+
+Der Header ist die wichtigere der beiden Maßnahmen: er wirkt auch bei
+Crawlern, die `robots.txt` ignorieren, und bei Adressen, die bereits bekannt
+sind.
+
+> **Nach jedem Matomo-Update prüfen.** Beide Dateien gehören zum Paket
+> beziehungsweise liegen in dessen Verzeichnis; ein Update der verwalteten App
+> kann sie überschreiben. Die Prüfung ist zwei `curl`-Aufrufe wert:
+> `curl -sI https://analytics.klatxt.de/ | grep -i x-robots-tag` und
+> `curl -s https://analytics.klatxt.de/robots.txt`.
 
 ## Updates — die Verantwortung, die sonst niemand hat
 
@@ -315,12 +369,11 @@ Deshalb verbindlich:
 | Punkt | Stand |
 |---|---|
 | DNS, VirtualHost, App-Installation | **erledigt** — in mStudio aus dem App-Katalog, nicht über die API: dort gibt es kein Install-Werkzeug (nur uninstall, get, update, upgrade, ssh) |
-| `robots.txt` der Subdomain | **offen** — sperrt die Antwort- und Trainings-Crawler nicht, siehe oben |
-| Update-Verantwortung | **zu klären** — als Katalog-App könnte Mittwald die Updates übernehmen. Das ändert den Abschnitt unten, ist aber nicht belegt: die API listet die Installation noch nicht |
+| `robots.txt` und `X-Robots-Tag` | **erledigt** — nach jedem Matomo-Update nachprüfen |
+| Cronjob `core:archive` | **erledigt** — stündlich, `cron-kgkswu` |
 | `MATOMO_SITE_ID` | **geklärt: `2`** (Site 1 ist die von Matomo selbst angelegte Standardseite) |
-| `MATOMO_TOKEN_AUTH` | **offen** — Administration → Persönlich → Sicherheit → Auth-Tokens |
+| `MATOMO_TOKEN_AUTH` | **gesetzt** — steht in der Server-`.env`. **Muss gewechselt werden**: er wurde im Klartext übermittelt |
 | Standardseite „Matomo" (Site 1) | **offen** — ihre URL ist mit `https://https://analytics.klatxt.de` fehlerhaft angelegt; sie wird nicht getrackt und sollte gelöscht werden |
-| Cronjob `core:archive` | offen |
 | Datenaufbewahrung auf 180 Tage | offen, in der Matomo-Oberfläche |
 | Zweite MySQL-Datenbank + eingeschränkter Benutzer | offen |
 | Cronjob `core:archive` | offen, Anlageweg ungeklärt |

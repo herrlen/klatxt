@@ -46,7 +46,7 @@ trotzdem, damit die Liste vollständig ist.
 | **Zweck** | Reichweitenmessung: welche Seiten aufgerufen werden, über welchen Kanal |
 | **Verarbeitete Daten** | aufgerufene Adresse, verweisende Seite, User-Agent, Spracheinstellung, Zeitpunkt, IP-Adresse mit drei von vier Bytes auf null gesetzt |
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. f DSGVO — **TODO(entscheidung):** ob § 25 Abs. 1 TDDDG greift, ist offen, siehe `docs/matomo-betrieb.md` |
-| **Serverstandort** | Deutschland, dieselbe Umgebung wie klatxt — **kein Drittlandtransfer** |
+| **Serverstandort** | Deutschland, derselbe Mittwald-Server — **kein Drittlandtransfer**. Aber ein **anderes Projekt** (`p-mdg6ae`) als klatxt, mit eigener Datenbank und eigenem Zugriffs- und Sicherungsbereich; Einzelheiten in `docs/matomo-betrieb.md` |
 | **Cookies** | keine. Gezählt wird serverseitig; der Browser spricht nie mit Matomo |
 | **Widerspruch** | `/einstellungen`, First-Party-Cookie, wirkt sofort und ohne Konto. Zusätzlich wird `Do-Not-Track` ausgewertet |
 | **Speicherdauer** | Rohdaten 180 Tage, danach nur aggregierte Berichte |
