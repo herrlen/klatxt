@@ -16,19 +16,24 @@ return [
     'deleted_author' => '[gelöscht]',
 
     /*
-     * Die Anrede auf der Startseite.
+     * Die Anrede auf der Startseite - eine Zeile, keine zwei.
      *
-     * ":marke" ist der Platzhalter für die Wortmarke - sie wird gesetzt wie
+     * ":marke" ist der Platzhalter für die Wortmarke: sie wird gesetzt wie
      * überall, "kla" in ink und "txt" in dissent. Deshalb steht der Name
-     * nicht ausgeschrieben in der Zeichenkette: sonst gäbe es ihn zweimal,
+     * nicht ausgeschrieben in der Zeichenkette - sonst gäbe es ihn zweimal,
      * einmal als Text und einmal als Marke.
      *
-     * Klein geschrieben wie alles Sichtbare, auch die Subline. Das ist Teil
-     * der Marke, kein Versehen.
+     * Hier stand im Entwurf "wir reden klartext". Das Wort kommt in der
+     * Oberfläche nicht vor (A2): es kollidiert mit dem Markennamen, und ein
+     * Satz, in dem beide nebeneinander stehen, macht aus der Marke einen
+     * Tippfehler. Vorgesehene Ersatzwörter sind "deutlich",
+     * "unmissverständlich" und "ohne Umschweife".
+     *
+     * Klein geschrieben wie alles Sichtbare. Das ist Teil der Marke, kein
+     * Versehen.
      */
     'home' => [
-        'headline' => 'wir reden :marke',
-        'subline' => 'deine meinung zählt',
+        'subline' => 'wir reden :marke - deine meinung zählt',
     ],
 
     'auth' => [

@@ -20,7 +20,11 @@
       action="{{ $action ?? route('posts.index') }}"
       class="sortbar"
       data-sortbar>
-    <label class="sortbar__label" for="sort">{{ __('klatxt.sort.label') }}</label>
+    {{-- Die Beschriftung ist nur optisch weg, nicht aus dem Markup: ein
+         Auswahlfeld ohne Namen kündigt eine Sprachausgabe als "Auswahl" an,
+         und mehr erfährt man nicht. Sichtbar sagt der gewählte Eintrag
+         ohnehin, worum es geht. --}}
+    <label class="visually-hidden" for="sort">{{ __('klatxt.sort.label') }}</label>
 
     <select name="sort" id="sort" class="sortbar__select">
         @foreach (config('klatxt.sorts.available') as $option)

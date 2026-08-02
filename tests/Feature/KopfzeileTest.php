@@ -115,17 +115,29 @@ it('bietet ohne bestaetigte adresse kein schreiben an', function (): void {
         ->and($html)->not->toContain('class="menu__item">schreiben</a>');
 });
 
-it('gruesst auf der startseite und nur dort', function (): void {
+it('gruesst auf der startseite in einer einzigen zeile', function (): void {
     $html = $this->get('/')->getContent();
 
     // Die Marke steht in der Zeile als Wortmarke, nicht als Wort - sonst
     // gaebe es sie zweimal, einmal als Text und einmal gesetzt.
-    expect($html)->toContain('<h1 class="hero__headline">wir reden ')
+    expect($html)->toContain('<h1 class="hero__subline">wir reden ')
         ->and($html)->toContain('wordmark wordmark--inherit')
-        ->and($html)->toContain('deine meinung zählt')
+        ->and($html)->toContain('- deine meinung zählt')
+
+        // Eine Zeile, keine zwei.
+        ->and($html)->not->toContain('hero__headline')
 
         // Klein geschrieben wie alles Sichtbare (A2).
         ->and($html)->not->toContain('Deine Meinung');
+});
+
+it('schreibt das wort klartext nicht in die oberflaeche', function (): void {
+    // A2: es kollidiert mit dem Markennamen. Ein Satz, in dem beide
+    // nebeneinander stehen, macht aus der Marke einen Tippfehler.
+    foreach (['/', '/themen', '/anmelden'] as $pfad) {
+        expect(mb_strtolower($this->get($pfad)->getContent()))
+            ->not->toContain('klartext');
+    }
 });
 
 it('laesst die anrede weg, wo die seite schon eine erste ueberschrift hat', function (): void {

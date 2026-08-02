@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Post;
 use App\Models\Topic;
 use App\Models\User;
 use Database\Seeders\TopicSeeder;
@@ -87,4 +88,38 @@ it('nimmt dem eingabefeld das blau, ohne den fokusring zu nehmen', function (): 
 
         // Der Ring bleibt global bestehen.
         ->and($css)->toContain('outline: 2px solid var(--agree)');
+});
+
+it('setzt die antwortansicht in ink und nur das pseudonym in muted', function (): void {
+    // Ueberall sonst traegt --muted alles Sekundaere. Auf dieser Seite ist
+    // nichts sekundaer - sie tut genau eine Sache. Umgekehrt ist das
+    // Pseudonym im Zitat der einzige Teil, der wirklich Beiwerk ist:
+    // geantwortet wird auf das Argument, nicht auf die Person.
+    $beitrag = Post::factory()->for($this->nutzer)->create(['published_at' => now()]);
+
+    $html = $this->actingAs($this->nutzer)
+        ->get(route('comments.create', $beitrag))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('<div class="reply">');
+
+    $css = File::get(resource_path('css/app.css'));
+
+    expect($css)->toContain('.reply .pseudonym {')
+        ->and($css)->toContain('.reply .write__label,')
+        ->and($css)->toContain('.reply .stance__label,');
+});
+
+it('faerbt die geteilten bausteine nur auf der antwortansicht um', function (): void {
+    // .meta, .write__label und .empty-note stehen auf jeder Ansicht. Sie
+    // global umzufaerben waere keine Aenderung an der Antwortansicht.
+    $css = File::get(resource_path('css/app.css'));
+
+    // Die Grundregel bleibt, wie sie war.
+    expect($css)->toContain(".meta,\n.position,\n.counter,\n.mono {");
+
+    // Und jede Umfaerbung haengt am Praefix.
+    preg_match('/\.reply [^{]*\{[^}]*\}/s', $css, $treffer);
+    expect($treffer[0] ?? '')->toContain('color: var(--ink)');
 });

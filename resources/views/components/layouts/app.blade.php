@@ -129,13 +129,16 @@
             // gesetzt wie die Wortmarke. Geteilt statt mit {!! !!}
             // eingesetzt: die Zeichenkette bleibt an einer Stelle (E3),
             // und es wird nichts ungeprüft ausgegeben.
-            $teile = explode(':marke', __('klatxt.home.headline'));
+            $teile = explode(':marke', __('klatxt.home.subline'));
         @endphp
 
+        {{-- Bleibt ein h1, auch wenn es die kleinere Zeile ist: es ist die
+             einzige Überschrift, die diese Seite hat. Eine Startseite ohne
+             erste Überschrift wäre der Zustand von vorher, nicht der
+             gewünschte. --}}
         <div class="hero">
-            <h1 class="hero__headline">{{ $teile[0] }}<x-wordmark
+            <h1 class="hero__subline">{{ $teile[0] }}<x-wordmark
                     class="wordmark--inherit"/>{{ $teile[1] ?? '' }}</h1>
-            <p class="hero__subline">{{ __('klatxt.home.subline') }}</p>
         </div>
     @endif
 </header>

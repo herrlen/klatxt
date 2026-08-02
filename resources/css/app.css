@@ -198,18 +198,12 @@ select {
     padding: 0 var(--space-md) var(--space-md);
 }
 
-.hero__headline {
-    font-size: var(--size-title-thread);
-    font-weight: var(--weight-strong);
-    line-height: var(--leading-title-thread);
-    letter-spacing: var(--track-title-thread);
-    color: var(--ink);
-}
-
+/* Eine Zeile, nicht zwei. Sie ist die erste Ueberschrift der Startseite und
+   traegt deshalb h1 - dass sie leise gesetzt ist, aendert daran nichts. */
 .hero__subline {
-    margin-top: var(--space-xs);
     font-size: var(--size-post);
     font-weight: var(--weight-text);
+    line-height: var(--leading-secondary);
     color: var(--muted);
 }
 
@@ -1085,6 +1079,39 @@ a.tally:hover {
 }
 
 /* Worauf geantwortet wird - Zitat des Elternkommentars. */
+/* --------------------------------------------------------------------------
+   Die Antwortansicht
+
+   Ueberall sonst traegt --muted alles Sekundaere: Metazeilen,
+   Abschnittslabels, Hinweise. Auf dieser Seite ist nichts davon sekundaer -
+   sie tut genau eine Sache, und wer sie geoeffnet hat, liest jede Zeile
+   darauf. Durchgehend grau sieht ein Formular aus, das abgeschaltet ist.
+
+   Gedreht wird das Verhaeltnis, nicht aufgehoben: das Pseudonym im Zitat
+   steht hier in --muted. Geantwortet wird auf das Argument, nicht auf die
+   Person - es ist der einzige Teil der Seite, der wirklich Beiwerk ist.
+
+   Bewusst als Ueberschreibung an einer Stelle und nicht in den Bausteinen
+   selbst: .meta, .write__label und .empty-note stehen auf jeder Ansicht.
+   Sie dort umzufaerben waere keine Aenderung an dieser Seite.
+   -------------------------------------------------------------------------- */
+
+.reply .meta,
+.reply .write__label,
+.reply .stance__label,
+.reply .newpos,
+.reply .parent__text,
+.reply .empty-note {
+    color: var(--ink);
+}
+
+.reply .pseudonym {
+    color: var(--muted);
+}
+
+/* Der Platzhalter bleibt grau. Er ist kein Text, sondern ein Hinweis auf
+   den fehlenden - in ink gesetzt sieht ein leeres Feld ausgefuellt aus. */
+
 .parent {
     border-left: 1px solid var(--rule);
     padding-left: var(--rail);
@@ -1205,18 +1232,15 @@ a.tally:hover {
    Sortierung
    -------------------------------------------------------------------------- */
 
+/* Die Sortierung sitzt rechts. Sie ist eine Einstellung an der Liste, nicht
+   deren Ueberschrift - links faengt der Blick an, und dort steht seit jeher
+   der erste Beitrag. */
 .sortbar {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-sm);
     padding: var(--space-sm) 0;
-}
-
-.sortbar__label {
-    font-size: var(--size-meta);
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
-    color: var(--muted);
 }
 
 /* Ein natives <select>: Systemrad auf dem Telefon, Tastaturbedienung und
@@ -1227,13 +1251,20 @@ a.tally:hover {
    der Ersatzpfeil steht als Hintergrund rechts. */
 .sortbar__select {
     min-height: var(--touch);
-    padding: 0 calc(var(--space-md) * 2) 0 var(--space-md);
+    /* Rechts bleibt der Platz fuer den Ersatzpfeil stehen, links faellt er
+       weg: ohne Rahmen gibt es nichts mehr, wovon der Text abruecken
+       muesste. */
+    padding: 0 calc(var(--space-md) * 2) 0 0;
     font-family: var(--mono);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
     color: var(--dissent);
     background: var(--surface);
-    border: 1px solid var(--rule);
+    /* Ohne Rahmen. Was das Feld als bedienbar ausweist, ist der Pfeil
+       rechts daneben - und der bleibt. Der rechte Innenabstand haelt ihn
+       auf Abstand zum Text, der linke faellt weg, weil das Feld jetzt am
+       rechten Rand steht und nichts mehr auszurichten hat. */
+    border: 0;
     border-radius: 0;
     appearance: none;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),

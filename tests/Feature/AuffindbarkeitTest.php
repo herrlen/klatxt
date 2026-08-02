@@ -271,8 +271,13 @@ it('bietet die sortierung als bedienbares pulldown an', function (): void {
     // Ein natives select: Tastatur, Fokusring und Systemrad ohne eine Zeile
     // JavaScript.
     expect($html)->toContain('<select name="sort" id="sort"')
-        ->and($html)->toContain('<label class="sortbar__label" for="sort">')
-        ->and($html)->toContain('value="umstritten" selected');
+        ->and($html)->toContain('value="umstritten" selected')
+
+        // Die Beschriftung ist nur optisch weg. Ein Auswahlfeld ohne Namen
+        // kuendigt eine Sprachausgabe als "Auswahl" an, und mehr erfaehrt
+        // man nicht.
+        ->and($html)->toContain('<label class="visually-hidden" for="sort">sortierung</label>')
+        ->and($html)->not->toContain('sortbar__label');
 
     // Und ein Absendeknopf, der im Markup steht statt per Skript zu
     // erscheinen - sonst fehlt er genau dann, wenn er gebraucht wird.

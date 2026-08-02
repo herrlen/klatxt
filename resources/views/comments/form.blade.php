@@ -10,6 +10,23 @@
               :back="route('posts.show', $post)"
               back-label="zurück"/>
 
+{{-- Die Antwortansicht steht in ink.
+
+     Sonst trägt bei klatxt --muted alles Sekundäre - Metazeilen,
+     Abschnittslabels, Hinweise. Hier ist nichts davon sekundär: die Seite
+     tut genau eine Sache, und wer sie geöffnet hat, liest jede Zeile
+     darauf. Ein durchgehend graues Formular sieht aus wie eins, das
+     abgeschaltet ist.
+
+     Gedreht wird das Verhältnis, nicht aufgehoben: das Pseudonym im Zitat
+     steht jetzt in --muted, weil es der einzige Teil ist, der wirklich
+     Beiwerk ist - geantwortet wird auf das Argument, nicht auf die Person.
+
+     Ausdrücklich nur auf dieser Seite. Die Klassen darunter sind geteilte
+     Bausteine; sie global umzufärben wäre keine Änderung an der
+     Antwortansicht, sondern an jeder Ansicht. --}}
+<div class="reply">
+
     {{-- Worauf geantwortet wird. Bei einer Antwort auf den Beitrag selbst
          steht hier der Beitrag, sonst der Elternkommentar - in beiden
          Fällen gekürzt, damit die eigene Antwort die Seite füllt und
@@ -105,4 +122,5 @@
             <button type="submit" class="button" data-publish>antworten</button>
         </div>
     </form>
+</div>
 </x-layouts.app>
