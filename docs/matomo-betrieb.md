@@ -1,0 +1,243 @@
+# Matomo — Betrieb
+
+> Reichweitenmessung für klatxt, selbst gehostet. Diese Datei beschreibt die
+> Instanz, nicht die Anbindung: was im Laravel-Repo steht, ist in
+> `config/analytics.php`, `app/Http/Middleware/TrackPageView.php` und
+> `app/Jobs/SendMatomoPageView.php` dokumentiert.
+>
+> **Matomo selbst gehört nicht in dieses Repo.** Kein Vendoring, kein
+> Composer-Paket, kein Submodul. Es ist eine eigenständige PHP-Anwendung mit
+> eigenem Release- und Update-Zyklus.
+
+## Stand dieser Datei
+
+| | |
+|---|---|
+| Matomo-Version | 5.12.0 |
+| Vorgesehene Adresse | `analytics.klatxt.de` |
+| Anbindung | serverseitig über die HTTP Tracking API |
+| Installiert | **nein — siehe „Offene Punkte"** |
+
+Was hier steht und **nicht** verifiziert werden konnte, ist als offener Punkt
+markiert. Eine Installationsanleitung, die geraten ist, ist schlechter als
+keine: sie sieht aus wie geprüftes Wissen.
+
+## Warum serverseitig, und was das kostet
+
+Gemessen wird über die Tracking-API aus Laravel heraus, nicht mit `matomo.js`
+im Browser.
+
+**Die ursprünglich genannte Begründung trägt nicht.** Gemessen am 2. August
+2026:
+
+| | gzip |
+|---|---|
+| `matomo.js` aus 5.12.0 | 22.162 B |
+| klatxt ausgeliefertes JS heute | 1.148 B |
+| zusammen | 23.310 B — **57 %** des 40-KB-Budgets aus E1 |
+
+Client-seitiges Tracking würde das Budget also **nicht** reißen. Der Grund
+ist, dass Livewire und Alpine — die laut E1 „bereits das Budget" füllen — nie
+eingebaut wurden; die Korrektur dazu steht in `docs/entwicklerregeln.md`
+Teil B.
+
+Serverseitig bleibt es trotzdem, aus Gründen, die die Messung nicht
+widerlegt:
+
+- kein Cookie im Browser
+- kein Request vom Gerät zu einem zweiten Host — die CSP bleibt ohne externe
+  Quelle
+- funktioniert ohne JavaScript
+- A11 nennt genau diesen Weg als bevorzugten
+
+**Der Preis, offen benannt:** ohne Cookie und mit auf drei Bytes gekürzter IP
+bildet Matomo den Besucherschlüssel aus IP-Rest, User-Agent und Sprache. Die
+Unterscheidung von Erst- und Folgeaufrufen ist damit **grob** — zwei Personen
+im selben Netz mit demselben Browser sehen für Matomo gleich aus. Für die
+Kennzahlen aus F9 (welche Threads Einstiege bekommen, über welchen Kanal)
+reicht das; für „wiederkehrende Besucher" nicht.
+
+> **TODO(entscheidung):** Wenn sich die serverseitigen Kennzahlen als zu grob
+> erweisen, ist der Wechsel auf `matomo.js` eine bewusste Entscheidung über
+> das Budget — keine stille Überschreitung. Die Zahlen dafür stehen oben.
+
+## Installationsort
+
+Eigene Subdomain, eigener Document Root, eigene Datenbank, eigener
+DB-Benutzer mit Rechten nur auf diese eine Datenbank.
+
+**Nicht** unter `klatxt.de/analytics`: Beiträge liegen laut F1 auf der
+Wurzelebene, ein Unterverzeichnis kollidierte mit der Catch-all-Route und
+müsste in die Sperrliste in `config/seo.php`. Die Subdomain umgeht das ganz.
+
+### Was Mittwald dafür braucht — geprüft am 2. August 2026
+
+Der Ist-Zustand des Projekts `p-dlpp78`:
+
+- **eine** App-Installation (`a-zkvh08`, PHP 8.3.31, Document Root
+  `/klatxt/public`)
+- **eine** MySQL-Datenbank (`mysql_enwml9`, MySQL 8.4.5)
+- **ein** VirtualHost: `p-dlpp78.project.space` → App `a-zkvh08`
+- im Projekt ist **keine** Domain verwaltet (`domain list` ist leer)
+
+Daraus folgt, geprüft am API-Schema:
+
+1. **Ein VirtualHost ist nötig.** `klatxt.de` funktioniert heute nur, weil die
+   DNS auf die IP des einzigen VirtualHosts zeigt und Mittwald diesen
+   ausliefert. Zeigt `analytics.klatxt.de` auf dieselbe IP ohne eigenen
+   VirtualHost, landet die Anfrage in der Laravel-App, fällt in die
+   Catch-all-Route und endet als 404.
+2. **Matomo braucht eine eigene App-Installation.** Ein VirtualHost mappt
+   einen Pfad auf eine App, einen Container oder eine URL — nicht auf ein
+   bloßes Verzeichnis.
+
+Reihenfolge: Domain ins Projekt → zweite PHP-App anlegen → VirtualHost
+`analytics.klatxt.de` → `/` auf diese App → zweite MySQL-Datenbank samt
+eigenem Benutzer → Matomo hochladen und installieren.
+
+### Archiv und Signatur
+
+Immer frisch von `builds.matomo.org`, nie aus einer herumliegenden Kopie —
+eine lokale ZIP-Datei ist eine Drittquelle, und Matomo warnt davor
+ausdrücklich.
+
+```
+curl -LO https://builds.matomo.org/matomo-5.12.0.zip
+curl -LO https://builds.matomo.org/matomo-5.12.0.zip.asc
+curl -LO https://builds.matomo.org/signature.asc
+gpg --import signature.asc
+gpg --verify matomo-5.12.0.zip.asc matomo-5.12.0.zip
+```
+
+SHA-256 des am 2. August 2026 geladenen Archivs:
+
+```
+2168ba65616afa3863070fa76de531621b5f14d6a54d2e8153d4a05ea4752dda
+```
+
+> **TODO(entscheidung):** Die GPG-Prüfung ist **nicht durchgeführt worden** —
+> auf der Maschine, auf der die Vorbereitung lief, ist kein `gpg` installiert,
+> und ein Paketmanager-Aufruf ungefragt wäre eine neue Abhängigkeit auf einem
+> fremden Rechner. Matomo veröffentlicht keine `.sha256`-Datei (geprüft: 404),
+> die Prüfsumme oben belegt also nur, *was* geladen wurde, nicht *dass es
+> echt ist*. **Vor der Installation nachholen.**
+
+## Serverkonfiguration
+
+Alle Werte gehören in `matomo/config/config.ini.php`.
+
+| Einstellung | Wert | Warum |
+|---|---|---|
+| `force_ssl` | `1` | |
+| `browser_archiving_disabled_when_cron_archiving` | `1` | ohne das rechnet Matomo bei jedem Dashboard-Aufruf neu |
+| `enable_fingerprinting_across_websites` | `0` | kein Wiedererkennen über Websites hinweg |
+| `ip_address_mask_length` | `3` | zweite Sicherung; klatxt kürzt bereits vor dem Senden |
+| `enable_do_not_track` | `1` | die Middleware wertet DNT ohnehin aus |
+| `delete_logs_enable` | `1` | |
+| `delete_logs_older_than` | `180` (Tage) | Rohdaten ein halbes Jahr, aggregierte Berichte bleiben |
+
+Der tägliche Wechsel des Fingerprint-Salt ist Standardverhalten und wird
+**nicht** abgeschaltet.
+
+**Dateirechte:** Schreibrechte nur auf `matomo/tmp/` und `matomo/config/`.
+Nach abgeschlossener Installation `config/` auf `read-only` setzen.
+
+**Zugang:** Superuser mit starkem Passwort und 2FA. Der Login sollte
+zusätzlich eingeschränkt werden (IP-Beschränkung oder Basic-Auth vor
+`/index.php?module=Login`).
+
+**Ausdrücklich nicht aktiviert:** Heatmaps und Session Recording. A11
+verbietet Session-Recorder auf Seiten mit Eingabefeldern, und klatxt besteht
+praktisch nur aus solchen Seiten — Beitrags- und Kommentarfelder enthalten
+unveröffentlichte Meinungsäußerungen.
+
+## Cron für `core:archive`
+
+Ohne ihn rechnet Matomo bei jedem Dashboard-Aufruf neu. Im Projekt laufen
+bereits zwei Minuten-Cronjobs nach demselben Muster (geprüft):
+
+| Beschreibung | Intervall | Ziel |
+|---|---|---|
+| `klatxt scheduler` | `* * * * *` | `/bin/bash /html/klatxt/bin/scheduler.sh` |
+| `klatxt queue worker` | `* * * * *` | `/bin/bash /html/klatxt/bin/queue.sh` |
+
+Für Matomo analog, aber **stündlich** statt minütlich:
+
+```
+0 * * * *   /usr/bin/php /html/<matomo-pfad>/console core:archive --url=https://analytics.klatxt.de/
+```
+
+> **Offener Punkt:** Ob sich der Cronjob über die Mittwald-API anlegen lässt,
+> ist ungeklärt — aus einer früheren Sitzung ist ein 403 bei `cronjob create`
+> notiert. Die beiden bestehenden Cronjobs wurden offenbar in mStudio
+> angelegt. Im Zweifel dort.
+
+## Auffindbarkeit: die Subdomain bleibt draußen
+
+`analytics.klatxt.de` darf die Entitätssignale aus F7 nicht verwässern —
+klatxt ist ein kleingeschriebenes Kunstwort dicht an einem gebräuchlichen
+deutschen Wort, und eine zweite indexierte Subdomain unter demselben Namen
+ordnet Aussagen der falschen Sache zu.
+
+Deshalb (F6):
+
+- eigene `robots.txt` auf der Subdomain mit `User-agent: *` / `Disallow: /`
+- zusätzlich `X-Robots-Tag: noindex, nofollow` als Header
+- kein Eintrag in der Sitemap von klatxt.de
+
+Matomo bringt eine eigene `robots.txt` mit, die genau das tut — **nach der
+Installation prüfen, dass sie ausgeliefert wird.**
+
+## Updates — die Verantwortung, die sonst niemand hat
+
+**Matomo wird von `composer audit` und `npm audit` nicht erfasst.** Es liegt
+außerhalb dieses Repos und außerhalb jeder Abhängigkeitsprüfung, die für
+klatxt läuft. Eine ungepatchte Matomo-Instanz ist ein Einfallstor in dieselbe
+Serverumgebung wie klatxt — dieselbe Maschine, benachbarte Datenbank.
+
+Deshalb verbindlich:
+
+- **Prüfrhythmus: monatlich**, zusätzlich bei jeder Sicherheitsmeldung von
+  Matomo.
+- Sicherheitsreleases von Matomo werden **innerhalb von sieben Tagen**
+  eingespielt.
+- Der Matomo-Sicherheits-Newsletter bzw. die GitHub-Releases von
+  `matomo-org/matomo` werden abonniert.
+- Vor jedem Update: Datenbank sichern. Matomo-Updates führen Migrationen aus.
+
+> **TODO(entscheidung):** Zuständigkeit namentlich festlegen. Ein Prüfrhythmus
+> ohne benannte Person ist eine Absichtserklärung.
+
+## Offene Punkte
+
+| Punkt | Stand |
+|---|---|
+| Domain `klatxt.de` im Mittwald-Projekt | nicht vorhanden — Subdomain wird angelegt, Rückmeldung steht aus |
+| VirtualHost `analytics.klatxt.de` | offen, braucht zuerst die Domain und eine zweite App |
+| Zweite App-Installation für Matomo | offen |
+| Zweite MySQL-Datenbank + eingeschränkter Benutzer | offen |
+| GPG-Prüfung des Archivs | **nicht durchgeführt**, siehe oben |
+| Cronjob `core:archive` | offen, Anlageweg ungeklärt |
+| Rechtsgrundlage cookiefreies Tracking | siehe unten |
+| Zuständigkeit für Updates | nicht festgelegt |
+
+## Rechtsgrundlage — ausdrücklich nicht entschieden
+
+Die Umsetzung kommt **ohne Einwilligungsbanner** aus: cookiefrei,
+serverseitig, mit gekürzter IP. A11 nennt genau diesen Weg als bevorzugten,
+weil dann der Consent-Layer entfällt.
+
+> **TODO(entscheidung):** Ob cookiefreies, serverseitiges Zählen § 25 Abs. 1
+> TDDDG vollständig entgeht, ist **nicht unumstritten**. Die Norm knüpft an
+> das Speichern von Informationen auf dem Endgerät und den Zugriff darauf an —
+> hier wird nichts gespeichert, aber der User-Agent wird ausgelesen und
+> übermittelt. Wenn § 25 greift, wäre eine Einwilligung nötig; wenn nicht,
+> trägt Art. 6 Abs. 1 lit. f DSGVO mit Interessenabwägung.
+>
+> Die Datenschutzerklärung ist deshalb so formuliert, dass sie den
+> **Verarbeitungsvorgang beschreibt** und die Rechtsfrage nicht für
+> entschieden erklärt. Die juristische Prüfung, die A11 ohnehin verlangt,
+> muss diesen Punkt ausdrücklich mitbeantworten.
+>
+> Der Widerspruch unter `/einstellungen` ist unabhängig davon gebaut und
+> funktioniert in beiden Auslegungen.

@@ -13,6 +13,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
@@ -34,6 +35,17 @@ Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
 Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
 
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
+
+/*
+ * Einstellungen, die ohne Konto gelten.
+ *
+ * Derzeit genau eine: der Widerspruch gegen die Reichweitenmessung. Offen
+ * fuer alle und nicht hinter der Anmeldung - wer widersprechen will, soll
+ * dafuer kein Konto anlegen muessen. Aus der Sitemap heraus und auf
+ * noindex: eine Einstellungsseite ist kein Inhalt (F6).
+ */
+Route::get('/einstellungen', [SettingsController::class, 'show'])->name('settings.show');
+Route::post('/einstellungen', [SettingsController::class, 'update'])->name('settings.update');
 
 /*
  * Rechtstexte.

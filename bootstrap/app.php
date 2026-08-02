@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CanonicalUrl;
 use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,6 +35,13 @@ return Application::configure(basePath: dirname(__DIR__))
          * Middleware faellt das an der Content-Type-Kopfzeile auf.
          */
         $middleware->web(append: [ContentSecurityPolicy::class]);
+
+        /*
+         * Reichweitenmessung. Terminierbar: sie laeuft, nachdem die Antwort
+         * das Haus verlassen hat, und reiht dort nur einen Queue-Job ein.
+         * Selbst das soll die Auslieferung nicht anfassen.
+         */
+        $middleware->web(append: [TrackPageView::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

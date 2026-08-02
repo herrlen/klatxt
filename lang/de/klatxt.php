@@ -33,6 +33,34 @@ return [
         'subline' => 'wir reden klatxt - deine meinung zählt',
     ],
 
+    /*
+     * Einstellungen und Reichweitenmessung.
+     *
+     * Formuliert als Widerspruch, nicht als Einwilligung: gemessen wird
+     * cookiefrei und serverseitig. Der Text beschreibt den tatsächlichen
+     * Vorgang und behauptet nicht, dass die Rechtsfrage dahinter geklärt
+     * wäre - die steht als TODO(entscheidung) in docs/matomo-betrieb.md.
+     */
+    'settings' => [
+        'title' => 'einstellungen',
+        'measurement' => 'reichweitenmessung',
+        'measurement_body' => 'klatxt zählt seitenaufrufe auf einem eigenen '
+            .'server. dabei wird kein cookie gesetzt, nichts an dritte '
+            .'weitergegeben und deine adresse um drei viertel gekürzt, bevor '
+            .'sie gespeichert wird. wenn du auch das nicht willst, schalte es '
+            .'hier ab.',
+        'measurement_is_on' => 'zählung ist eingeschaltet',
+        'measurement_is_off' => 'zählung ist ausgeschaltet',
+        'measurement_deny' => 'zählung abschalten',
+        'measurement_allow' => 'zählung wieder einschalten',
+        'measurement_details' => 'was dabei gespeichert wird, steht in der datenschutzerklärung',
+        'measurement_none' => 'derzeit wird nichts gezählt.',
+        'measurement_off_notice' => 'zählung abgeschaltet.',
+        'measurement_on_notice' => 'zählung eingeschaltet.',
+        'account' => 'konto',
+        'account_body' => 'pseudonym, datenexport und löschung stehen unter',
+    ],
+
     // Rückfrage vor einer Handlung, die sich nicht rückgängig machen lässt.
     'draft' => [
         'confirm_delete' => 'entwurf löschen? das lässt sich nicht rückgängig machen.',

@@ -68,14 +68,63 @@
         rechtsgrundlage ist art. 6 abs. 1 lit. f dsgvo.
     </p>
 
+    @if (App\Support\AnalyticsOptOut::measurementConfigured())
+        {{-- Beschreibt den Vorgang, nicht die Rechtslage. Ob cookiefreies,
+             serverseitiges Zählen § 25 Abs. 1 TDDDG vollständig entgeht, ist
+             nicht abschließend geklärt; das steht als TODO(entscheidung) in
+             docs/matomo-betrieb.md und wird hier nicht behauptet. --}}
+        <h2 class="eyebrow">reichweitenmessung</h2>
+        <p class="body-text">
+            klatxt zählt seitenaufrufe mit matomo. die instanz läuft auf einem
+            eigenen server unter unserer kontrolle - <strong>es gibt keinen
+            dritten anbieter, keine übermittlung in ein drittland und keinen
+            auftragsverarbeiter für diese verarbeitung.</strong>
+        </p>
+        <p class="body-text">
+            <strong>wie gezählt wird.</strong> die zählung passiert auf dem
+            server, nicht in deinem browser. es wird <strong>kein cookie
+            gesetzt</strong> und kein skript geladen; ohne javascript
+            funktioniert sie genauso.
+        </p>
+        <p class="body-text">
+            <strong>was gespeichert wird.</strong> die aufgerufene adresse,
+            die verweisende seite, browser- und gerätekennung, spracheinstellung,
+            zeitpunkt - und deine ip-adresse, von der die letzten drei viertel
+            vorher auf null gesetzt werden. aus 203.0.113.42 wird 203.0.0.0,
+            bevor der wert den server verlässt.
+        </p>
+        <p class="body-text">
+            <strong>was nicht gespeichert wird.</strong> keine verknüpfung mit
+            deinem konto, keine nutzer-id, keine beitrags- oder
+            kommentarinhalte und keine beitragstitel - übertragen wird der
+            teil der adresse, der ohnehin in der adresszeile steht. keine
+            heatmaps, keine sitzungsaufzeichnungen.
+        </p>
+        <p class="body-text">
+            <strong>rechtsgrundlage</strong> ist unser berechtigtes interesse
+            an einer groben reichweitenstatistik nach art. 6 abs. 1 lit. f
+            dsgvo. dagegen kannst du jederzeit widersprechen.
+        </p>
+        <p class="body-text">
+            <strong>widerspruch.</strong> unter
+            <a href="{{ route('settings.show') }}" class="plain">einstellungen</a>
+            schaltest du die zählung ab. das wirkt sofort und ohne konto; die
+            entscheidung steht in einem cookie auf deinem gerät. wer
+            „do not track" im browser gesetzt hat, wird ohnehin nicht gezählt.
+        </p>
+        <p class="body-text">
+            <strong>speicherdauer</strong> und weitere betriebsangaben stehen
+            in docs/matomo-betrieb.md im quelltext des projekts.
+        </p>
+    @endif
+
     <h2 class="eyebrow">was nicht passiert</h2>
     <p class="body-text">
         klatxt bindet keine externen ressourcen ein: keine schriften von
-        einem fremden server, keine karten, keine videos, keine
-        analysewerkzeuge, keine werbung. beim aufruf einer seite gehen
-        anfragen ausschließlich an diese domain. es gibt kein
-        nutzungsprofil über seiten hinweg und keine weitergabe zu
-        werbezwecken.
+        einem fremden server, keine karten, keine videos, keine werbung.
+        beim aufruf einer seite gehen anfragen ausschließlich an diese
+        domain. es gibt kein nutzungsprofil über seiten hinweg und keine
+        weitergabe zu werbezwecken.
     </p>
 
     <h2 class="eyebrow">auftragsverarbeiter</h2>

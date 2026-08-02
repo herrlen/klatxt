@@ -189,6 +189,7 @@
         <a href="{{ route('legal.terms') }}" class="plain">nutzungsbedingungen</a>
         <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>
         <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
+        <a href="{{ route('settings.show') }}" class="plain">{{ __('klatxt.settings.title') }}</a>
     </nav>
 </footer>
 </body>

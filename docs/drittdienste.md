@@ -13,7 +13,11 @@
 
 ## Stand
 
-**Die Anwendung bindet derzeit keine externen Ressourcen ein.**
+**Die Anwendung bindet weiterhin keine externen Ressourcen ein.**
+
+Die Reichweitenmessung mit Matomo ist dabei keine Ausnahme: sie läuft
+serverseitig, der Browser spricht nie mit der Matomo-Instanz. Die CSP trägt
+deshalb nach wie vor keine einzige externe Quelle.
 
 Konkret heißt das: keine Web-Fonts von einem CDN, kein Analytics, keine
 eingebetteten Karten oder Videos, keine Bibliothek von unpkg oder jsdelivr,
@@ -32,6 +36,33 @@ schlägt fehl, sobald in `resources/` eine fremde Domain auftaucht.
 Mittwald ist kein „Drittdienst" im Sinne dieser Liste, sondern der
 Auftragsverarbeiter, auf dem die Anwendung läuft. Der Eintrag steht hier
 trotzdem, damit die Liste vollständig ist.
+
+## Eigenbetrieben
+
+| | |
+|---|---|
+| **Anwendung** | Matomo 5.12.0, On-Premise |
+| **Betreiber** | wir selbst — **kein Dritter erhält Daten**, kein Auftragsverarbeitungsvertrag nötig, weil keine Auftragsverarbeitung stattfindet |
+| **Zweck** | Reichweitenmessung: welche Seiten aufgerufen werden, über welchen Kanal |
+| **Verarbeitete Daten** | aufgerufene Adresse, verweisende Seite, User-Agent, Spracheinstellung, Zeitpunkt, IP-Adresse mit drei von vier Bytes auf null gesetzt |
+| **Rechtsgrundlage** | Art. 6 Abs. 1 lit. f DSGVO — **TODO(entscheidung):** ob § 25 Abs. 1 TDDDG greift, ist offen, siehe `docs/matomo-betrieb.md` |
+| **Serverstandort** | Deutschland, dieselbe Umgebung wie klatxt — **kein Drittlandtransfer** |
+| **Cookies** | keine. Gezählt wird serverseitig; der Browser spricht nie mit Matomo |
+| **Widerspruch** | `/einstellungen`, First-Party-Cookie, wirkt sofort und ohne Konto. Zusätzlich wird `Do-Not-Track` ausgewertet |
+| **Speicherdauer** | Rohdaten 180 Tage, danach nur aggregierte Berichte |
+
+Der Eintrag steht hier, obwohl kein Dritter beteiligt ist: diese Tabelle ist
+das Inventar **aller** Verarbeitungen, nicht nur der externen. Eine
+Verarbeitung, die niemand aufschreibt, weil sie „ja bei uns bleibt", ist
+genau die, die beim nächsten Audit fehlt.
+
+**Ausdrücklich nicht aktiviert:** Heatmaps, Session Recording, User-ID,
+Custom Dimensions mit Nutzertext. Übertragen wird der Slug aus der Adresse,
+nie Freitext aus einem Beitrag.
+
+**Nicht von `composer audit` erfasst.** Matomo liegt außerhalb dieses Repos
+und außerhalb jeder Abhängigkeitsprüfung. Prüfrhythmus und Zuständigkeit
+stehen in `docs/matomo-betrieb.md`.
 
 ## Crawler und Antwortmaschinen
 
@@ -71,7 +102,6 @@ Einbindung einen vollständigen Eintrag oben:
 | Google Search Console | Indexierungsstatus, Bericht zu generativen KI-Funktionen | Nur Verifizierung per DNS/Meta-Tag, kein Skript auf der Seite. Kein Consent nötig, solange nichts nachgeladen wird. |
 | Bing Webmaster Tools | Indexierungsstatus; der Bing-Index speist auch ChatGPT-Suchergebnisse | wie oben |
 | IndexNow (Bing/Yandex/Seznam) | Neue Threads in Stunden statt Tagen im Index | Ausgehender Request von unserem Server, keine Nutzerdaten. Ein Ping je neuem Beitrag, nicht je Kommentar. |
-| Reichweitenmessung (Matomo/Plausible, selbst gehostet) | Kennzahlen aus F9 | Cookiefrei und serverseitig, sonst blockiert der Consent-Layer genau die Daten, die man braucht — und E1 bekommt zusätzliches JS. |
 | Error-Monitoring (Sentry, selbst gehostet) | Sprint 6 | Beitragsinhalte dürfen nie in einen Fehlerbericht geraten. |
 
 **Ausgeschlossen, ohne erneute Diskussion:** Session-Recorder und Heatmaps auf
