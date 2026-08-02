@@ -57,39 +57,6 @@ return [
     ],
 
     /*
-     * Zusaetzliche Quellen, sobald die Reichweitenmessung eingeschaltet ist.
-     *
-     * Sie stehen getrennt und werden nur dann angehaengt: ist der Schalter
-     * aus, taucht Google in keinem Header auf. Ein Header, der eine Quelle
-     * erlaubt, die niemand laedt, ist zwar harmlos - aber er behauptet
-     * etwas ueber die Seite, das nicht stimmt.
-     *
-     * Begruendung je Quelle:
-     *
-     *   googletagmanager.com  - liefert gtag.js aus. Trotz des Namens ist
-     *                           das nicht der Tag Manager: die GT-ID wird
-     *                           bewusst nicht verwendet, nur die G-ID.
-     *   *.google-analytics.com,
-     *   *.analytics.google.com - Ziel der Messungs-Requests.
-     *   Bilder von beiden       - GA4 faellt auf Pixel-Requests zurueck,
-     *                             wenn fetch/beacon nicht durchgehen.
-     *
-     * @var array<string, list<string>>
-     */
-    'csp_analytics' => [
-        'script-src' => ['https://www.googletagmanager.com'],
-        'connect-src' => [
-            'https://*.google-analytics.com',
-            'https://*.analytics.google.com',
-            'https://*.googletagmanager.com',
-        ],
-        'img-src' => [
-            'https://*.google-analytics.com',
-            'https://*.googletagmanager.com',
-        ],
-    ],
-
-    /*
      * Weitere Kopfzeilen, die nichts kosten und einiges abfangen.
      */
     'headers' => [

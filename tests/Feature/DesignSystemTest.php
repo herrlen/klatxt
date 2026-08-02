@@ -88,13 +88,6 @@ it('laedt nichts von aussen nach', function (): void {
     // Das LG Muenchen I hat am 20.01.2022 (3 O 17493/20) Schadensersatz
     // zugesprochen, weil eine Seite Google Fonts dynamisch nachlud. Alles,
     // was extern nachgeladen wird, ist ein Datenschutzvorgang.
-    //
-    // Der Fall dort war ein Nachladen OHNE Einwilligung. Genau das bleibt
-    // verboten - und deshalb bleibt diese Liste, wie sie ist. Ausgenommen
-    // ist eine einzige Datei: das Analytics-Partial, das ueberhaupt erst
-    // entsteht, wenn eine Einwilligung vorliegt. Dass es die einzige
-    // Ausnahme ist und dass die Bedingung darin steht, prueft der Test
-    // darunter - ohne ihn waere die Ausnahme ein Freibrief.
     $verboten = [
         'fonts.googleapis', 'fonts.gstatic', 'googleapis.com',
         'google-analytics', 'googletagmanager',
@@ -103,10 +96,6 @@ it('laedt nichts von aussen nach', function (): void {
     ];
 
     foreach (gestaltungsdateien() as $datei) {
-        if ($datei->getRelativePathname() === 'views/partials/analytics.blade.php') {
-            continue;
-        }
-
         $inhalt = $datei->getContents();
 
         foreach ($verboten as $muster) {
@@ -115,25 +104,6 @@ it('laedt nichts von aussen nach', function (): void {
             );
         }
     }
-});
-
-it('haelt die einzige externe quelle hinter der einwilligung', function (): void {
-    // Die Ausnahme oben gilt fuer genau eine Datei, und sie gilt nur, weil
-    // die Datei ohne Einwilligung nichts ausgibt. Faellt diese Bedingung
-    // weg, faellt der Test - dann ist es kein bedingtes Nachladen mehr,
-    // sondern das, was das Urteil oben meint.
-    $partial = File::get(resource_path('views/partials/analytics.blade.php'));
-
-    expect($partial)->toContain('AnalyticsConsent::allowsMeasurement(request())')
-
-        // Die Mess-ID steht in der Konfiguration, nicht im Blade.
-        ->and($partial)->not->toMatch('/G-[A-Z0-9]{8,}/')
-
-        // Und die Werbeparameter bleiben denied - ohne Weg, sie zu heben.
-        ->and($partial)->toContain("ad_storage: 'denied'")
-        ->and($partial)->toContain("ad_user_data: 'denied'")
-        ->and($partial)->toContain("ad_personalization: 'denied'")
-        ->and(substr_count($partial, "'granted'"))->toBe(2);
 });
 
 it('haelt die hausschrift im projekt', function (): void {

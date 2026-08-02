@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\AnalyticsConsentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -35,15 +34,6 @@ Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
 Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
 
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
-
-/*
- * Zustimmung und Widerruf zur Reichweitenmessung.
- *
- * Ein Formular, kein Skript: Art. 7 Abs. 3 DSGVO verlangt, dass der Widerruf
- * so einfach ist wie die Erteilung. Eine Einwilligung, die sich nur mit
- * JavaScript zuruecknehmen laesst, erfuellt das nicht.
- */
-Route::post('/messung', AnalyticsConsentController::class)->name('analytics.consent');
 
 /*
  * Rechtstexte.

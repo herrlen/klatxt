@@ -33,40 +33,6 @@ return [
         'subline' => 'wir reden klatxt - deine meinung zählt',
     ],
 
-    /*
-     * Reichweitenmessung.
-     *
-     * Zustimmen und Ablehnen stehen als gleichwertige Sätze nebeneinander -
-     * keine Formulierung, die eine der beiden Antworten näherlegt, kein
-     * "notwendig" gegen "optional", kein vorausgewähltes Häkchen. Wenn eine
-     * Einwilligung freiwillig sein soll, darf der Text sie nicht schon
-     * vorwegnehmen.
-     *
-     * Ändert sich einer dieser Texte inhaltlich, wird die Fassungsnummer in
-     * config/analytics.php erhöht - dann wird neu gefragt, statt eine
-     * Zustimmung zu einem anderen Text weiterzuverwenden.
-     */
-    'analytics' => [
-        'title' => 'reichweitenmessung',
-        'body' => 'wir würden gern zählen, welche seiten aufgerufen werden. '
-            .'dafür lädt google analytics und setzt cookies. ohne deine '
-            .'zustimmung passiert nichts davon - klatxt funktioniert '
-            .'vollständig ohne.',
-        'accept' => 'zustimmen',
-        'decline' => 'ablehnen',
-        'granted_notice' => 'messung eingeschaltet.',
-        'denied_notice' => 'messung ausgeschaltet.',
-
-        // Im Fuß und auf der Kontoseite, je nach aktuellem Stand.
-        'revoke' => 'messung widerrufen',
-        'allow' => 'messung erlauben',
-        'state_granted' => 'messung ist eingeschaltet',
-        'state_denied' => 'messung ist ausgeschaltet',
-
-        // Verweis auf den Text, in dem die Einzelheiten stehen.
-        'details' => 'einzelheiten stehen in der datenschutzerklärung',
-    ],
-
     // Rückfrage vor einer Handlung, die sich nicht rückgängig machen lässt.
     'draft' => [
         'confirm_delete' => 'entwurf löschen? das lässt sich nicht rückgängig machen.',

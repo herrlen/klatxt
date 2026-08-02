@@ -102,11 +102,6 @@
          andere und würde ohne sie verworfen. --}}
     <script type="application/ld+json"
             nonce="{{ \App\Support\Nonce::value() }}">{!! Schema::graph($knoten) !!}</script>
-
-    {{-- Reichweitenmessung. Rendert nur mit Einwilligung und
-         eingeschaltetem Schalter - sonst entsteht hier kein einziges
-         Zeichen. --}}
-    @include('partials.analytics')
 </head>
 <body>
 <header class="masthead">
@@ -137,9 +132,6 @@
         @endif
     </div>
 </header>
-
-{{-- Die Frage nach der Messung steht im Fluss, nicht über dem Inhalt. --}}
-<x-consent-bar/>
 
 <main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">
     {{-- Die Bestätigung einer Kontolöschung. Sie erscheint auf der
@@ -197,12 +189,6 @@
         <a href="{{ route('legal.terms') }}" class="plain">nutzungsbedingungen</a>
         <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>
         <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
-
-        {{-- Der Widerruf steht hier, weil er hier gesucht wird. Er
-             erscheint nur, wenn die Messung überhaupt eingeschaltet ist -
-             ein Schalter für etwas, das es nicht gibt, ist eine
-             Behauptung. --}}
-        <x-consent-switch class="footer-nav__form"/>
     </nav>
 </footer>
 </body>

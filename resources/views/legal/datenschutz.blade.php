@@ -68,70 +68,14 @@
         rechtsgrundlage ist art. 6 abs. 1 lit. f dsgvo.
     </p>
 
-    @if (App\Support\AnalyticsConsent::featureEnabled())
-        {{-- Steht nur da, wenn die Messung eingeschaltet ist. Ein Abschnitt
-             über eine Verarbeitung, die nicht stattfindet, ist keine
-             Vorsicht, sondern eine falsche Angabe. --}}
-        <h2 class="eyebrow">reichweitenmessung</h2>
-        <p class="body-text">
-            wenn du zustimmst, misst google analytics 4, welche seiten
-            aufgerufen werden. ohne deine zustimmung wird kein google-skript
-            geladen und keine verbindung zu google aufgebaut - nicht
-            „geladen, aber stumm", sondern gar nicht.
-        </p>
-        <p class="body-text">
-            <strong>anbieter.</strong> google ireland limited, gordon house,
-            barrow street, dublin 4, irland. die daten werden auch in den usa
-            verarbeitet. grundlage dafür ist das eu-us data privacy framework,
-            ergänzt um standardvertragsklauseln.
-        </p>
-        <p class="body-text">
-            <strong>was übermittelt wird.</strong> gekürzte ip-adresse, geräte-
-            und browserkennung, verweisende seite, die aufgerufene adresse und
-            der zeitpunkt. <strong>keine beitrags- oder kommentarinhalte</strong>
-            und keine beitragstitel als freitext - übermittelt wird der teil
-            der adresse, der ohnehin in der adresszeile steht.
-        </p>
-        <p class="body-text">
-            <strong>was abgeschaltet ist.</strong> keine nutzer-id, keine
-            zusammenführung über geräte hinweg, keine google-signale, keine
-            werbefunktionen, keine demografie- oder interessenberichte. die
-            werbebezogenen einwilligungsparameter stehen dauerhaft auf
-            „abgelehnt".
-        </p>
-        <p class="body-text">
-            <strong>rechtsgrundlage.</strong> deine einwilligung nach
-            art. 6 abs. 1 lit. a dsgvo in verbindung mit § 25 abs. 1 tdddg.
-        </p>
-        <p class="body-text">
-            <strong>widerruf.</strong> jederzeit über den link im fuß jeder
-            seite oder unter „mein konto". der widerruf wirkt sofort für die
-            zukunft; die rechtmäßigkeit der bis dahin erfolgten verarbeitung
-            bleibt davon unberührt.
-        </p>
-        <p class="body-text">
-            <strong>deine entscheidung</strong> steht in einem
-            first-party-cookie mit zustand, zeitpunkt und der fassung des
-            textes, dem du zugestimmt hast. ändert sich der text, wird neu
-            gefragt. der cookie läuft nach
-            {{ config('analytics.consent.lifetime_days') }} tagen ab.
-        </p>
-    @endif
-
     <h2 class="eyebrow">was nicht passiert</h2>
     <p class="body-text">
-        klatxt bindet keine schriften von einem fremden server ein, keine
-        karten, keine videos, keine werbung.
-        @if (App\Support\AnalyticsConsent::featureEnabled())
-            außer der oben genannten reichweitenmessung - und die nur mit
-            deiner zustimmung - gehen beim aufruf einer seite alle anfragen
-            ausschließlich an diese domain.
-        @else
-            beim aufruf einer seite gehen anfragen ausschließlich an diese
-            domain.
-        @endif
-        es gibt kein nutzungsprofil über seiten hinweg und keine weitergabe
-        zu werbezwecken.
+        klatxt bindet keine externen ressourcen ein: keine schriften von
+        einem fremden server, keine karten, keine videos, keine
+        analysewerkzeuge, keine werbung. beim aufruf einer seite gehen
+        anfragen ausschließlich an diese domain. es gibt kein
+        nutzungsprofil über seiten hinweg und keine weitergabe zu
+        werbezwecken.
     </p>
 
     <h2 class="eyebrow">auftragsverarbeiter</h2>

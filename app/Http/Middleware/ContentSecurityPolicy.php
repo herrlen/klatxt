@@ -44,9 +44,11 @@ class ContentSecurityPolicy
     /**
      * Baut den Header aus config/security.php.
      *
-     * Die Analytics-Quellen kommen nur dazu, wenn der Schalter an ist -
-     * nicht schon dann, wenn jemand eingewilligt hat. Der Header muss auch
-     * die Anfrage tragen, in der die Einwilligung gerade erst erteilt wird.
+     * Es gibt keine externe Quelle mehr. Die Richtlinie ist damit wieder
+     * das, was sie sein soll: alles von hier, nichts von woanders. Kommt je
+     * eine Quelle dazu, steht sie einzeln in config/security.php und hat
+     * eine Begruendung in docs/drittdienste.md - kein Eintrag dort, kein
+     * Eintrag hier.
      */
     private function policy(): string
     {
@@ -54,15 +56,6 @@ class ContentSecurityPolicy
         $direktiven = config('security.csp', []);
 
         $direktiven['script-src'][] = "'nonce-".Nonce::value()."'";
-
-        if ((bool) config('analytics.enabled')) {
-            /** @var array<string, list<string>> $zusatz */
-            $zusatz = config('security.csp_analytics', []);
-
-            foreach ($zusatz as $direktive => $quellen) {
-                $direktiven[$direktive] = array_merge($direktiven[$direktive] ?? [], $quellen);
-            }
-        }
 
         $teile = [];
 

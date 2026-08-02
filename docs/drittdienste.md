@@ -13,61 +13,15 @@
 
 ## Stand
 
-**Ohne Einwilligung bindet die Anwendung keine externe Ressource ein.**
+**Die Anwendung bindet derzeit keine externen Ressourcen ein.**
 
-Konkret heißt das: keine Web-Fonts von einem CDN, keine eingebetteten Karten
-oder Videos, keine Bibliothek von unpkg oder jsdelivr. Der Netzwerk-Tab zeigt
-beim Aufruf jeder Seite ausschließlich Requests an die eigene Domain — solange
-niemand der Reichweitenmessung zugestimmt hat.
+Konkret heißt das: keine Web-Fonts von einem CDN, kein Analytics, keine
+eingebetteten Karten oder Videos, keine Bibliothek von unpkg oder jsdelivr,
+kein Consent-Layer — weil es nichts gibt, wofür er nötig wäre.
 
-Der Wächter dafür steht in `tests/Feature/DesignSystemTest.php` und schlägt
-fehl, sobald in `resources/` eine fremde Domain auftaucht. Genau **eine** Datei
-ist ausgenommen: `views/partials/analytics.blade.php`. Dass sie ausgenommen
-sein darf, prüft ein zweiter Test — er verlangt, dass die Einwilligungsprüfung
-darin steht. Fällt sie weg, fällt der Test.
-
-## Google Analytics 4
-
-| | |
-|---|---|
-| **Anbieter** | Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland |
-| **Zweck** | Reichweitenmessung: welche Seiten aufgerufen werden, über welchen Kanal, mit welchem Gerätetyp |
-| **Verarbeitete Daten** | gekürzte IP-Adresse, Geräte- und Browserkennung, Referrer, aufgerufene URL (Slug), Zeitpunkt, aus dem Cookie abgeleitete pseudonyme Kennung |
-| **Rechtsgrundlage** | Art. 6 Abs. 1 lit. a DSGVO i. V. m. § 25 Abs. 1 TDDDG — Einwilligung, sonst nichts |
-| **Serverstandort** | USA (Drittlandtransfer) |
-| **Transfergrundlage** | EU-US Data Privacy Framework; Google LLC ist zertifiziert. Ergänzend Standardvertragsklauseln über die Google Ads Data Processing Terms |
-| **AV-Vertrag** | Google Ads Data Processing Terms, im Google-Konto zu akzeptieren — **TODO(entscheidung): Stand prüfen und hier eintragen** |
-| **Widerruf** | Link im Fuß jeder Seite und unter „mein konto"; setzt den Einwilligungs-Cookie auf `denied`, das Skript verschwindet mit dem nächsten Seitenaufruf |
-| **Cookie** | `klatxt_messung` (First-Party, Einwilligungsstand) sowie die von Google gesetzten `_ga`-Cookies **erst nach Zustimmung** |
-
-**Was ausdrücklich nicht eingeschaltet ist:**
-
-- keine User-ID, keine Zusammenführung über Geräte hinweg
-- keine Google-Signale (`allow_google_signals: false`)
-- keine Werbefunktionen, keine Demografie- und Interessenberichte
-  (`allow_ad_personalization_signals: false`)
-- Consent Mode v2: `ad_storage`, `ad_user_data`, `ad_personalization`,
-  `functionality_storage` und `personalization_storage` stehen dauerhaft auf
-  `denied`. Es gibt keinen Weg im Code, sie zu heben — klatxt schaltet keine
-  Werbung.
-- **Keine Beitrags- oder Kommentarinhalte** in Events oder Parametern, auch
-  keine Beitragstitel als Freitext. Übermittelt wird der Slug, der ohnehin in
-  der URL steht.
-- keine personenbezogenen Daten in Custom Dimensions
-
-**TODO(entscheidung), beides Oberflächen-Konfiguration in GA4 und nicht Code:**
-
-- Datenaufbewahrung auf **2 Monate** stellen (Standard sind 14).
-- Google-Signale im Property deaktivieren.
-
-**Kein Tag Manager.** Im Google-Konto existiert neben `G-248W42B6P1` auch eine
-GT-ID. Sie wird nicht verwendet: ein Tag Manager ist ein Nachladeweg für
-beliebige weitere Skripte, und was er lädt, steht nicht im Repo — damit wäre
-diese Liste hier nicht mehr vollständig, sondern nur noch eine Momentaufnahme.
-
-**Abschaltbar ohne Deployment.** `KLATXT_ANALYTICS_ENABLED=false` entfernt
-Skript, Einwilligungsfrage und die Google-Quellen aus der CSP — unabhängig
-davon, was in irgendeinem Cookie steht.
+Der Netzwerk-Tab zeigt beim Aufruf jeder Seite ausschließlich Requests an die
+eigene Domain. Ein Test wacht darüber: `tests/Feature/DesignSystemTest.php`
+schlägt fehl, sobald in `resources/` eine fremde Domain auftaucht.
 
 ## Auftragsverarbeiter
 
