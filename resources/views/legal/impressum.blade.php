@@ -46,6 +46,11 @@
         <p class="body-text">{{ $betreiber['email'] }}</p>
     @endif
 
+    @if (($betreiber['register'] ?? '') !== '')
+        <h2 class="eyebrow">registereintrag</h2>
+        <p class="body-text">{{ $betreiber['register'] }}</p>
+    @endif
+
     @if (($betreiber['vat_id'] ?? '') !== '')
         <h2 class="eyebrow">umsatzsteuer-identifikationsnummer</h2>
         <p class="body-text">{{ $betreiber['vat_id'] }}</p>

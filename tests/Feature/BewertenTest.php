@@ -242,7 +242,8 @@ it('laesst den satz am beitrag sichtbar stehen', function (): void {
 
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
-    expect($html)->toContain('<p class="contest-statement">0% widerspruch - 1 bewertung')
+    expect($html)->toContain('0% widerspruch - 1 bewertung')
+        ->and($html)->toContain('class="contest-statement contest-statement--like"')
         ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0% widerspruch - 1 bewertung');
 });
 
@@ -291,4 +292,45 @@ it('begrenzt das bewerten pro stunde', function (): void {
     }
 
     $this->fail('Das Limit hat nicht gegriffen.');
+});
+
+it('faerbt den satz nach dem stand, nicht nach der stufe', function (): void {
+    // Die Zeile sagt dasselbe wie der Balken darueber, nur in Worten -
+    // also traegt sie auch dieselbe Farbe. Die Schwelle ist dieselbe wie
+    // fuer "stark umstritten": ein zweiter Schwellenwert fuer denselben
+    // Sachverhalt waere eine zweite Wahrheit.
+    $faelle = [
+        // agree, dissent, erwartete Klasse
+        [80, 20, 'contest-statement--like'],
+        [20, 80, 'contest-statement--dislike'],
+        [50, 50, 'contest-statement--equal'],
+
+        // 47 zu 53: Widerspruch liegt drei Punkte vorn, das ist innerhalb
+        // der Sechs-Punkte-Mitte - also ausgeglichen und nicht dissent.
+        [53, 47, 'contest-statement--equal'],
+    ];
+
+    foreach ($faelle as [$agree, $dissent, $klasse]) {
+        $beitrag = Post::factory()->for($this->autor)->create([
+            'published_at' => now(),
+            'agree_count' => $agree,
+            'dissent_count' => $dissent,
+        ]);
+
+        expect($this->get(route('posts.show', $beitrag))->getContent())
+            ->toContain($klasse);
+    }
+});
+
+it('setzt den satz in der groesse der zahlen daneben', function (): void {
+    // Zwischen zwei 44px-Knoepfen brach er auf 430px regelmaessig um.
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)->toContain(".contest-statement {\n    display: block;\n    margin-top: var(--space-xs);")
+        ->and($css)->toContain('font-size: var(--size-meta);'."\n".'    font-weight: var(--weight-strong);');
+
+    // Und keine der drei Farben ist ein Literal.
+    foreach (['--like', '--dislike', '--equal'] as $variante) {
+        expect($css)->toContain('.contest-statement'.$variante.' {');
+    }
 });

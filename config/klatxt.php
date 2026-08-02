@@ -104,28 +104,40 @@ return [
          * Anbieterkennzeichnung nach § 5 DDG und Verantwortlicher nach
          * Art. 4 Nr. 7 DSGVO.
          *
-         * TODO(entscheidung): Diese Werte sind leer und muessen vor dem
-         * naechsten Deployment gefuellt werden. Sie stehen hier und nicht
-         * in der .env, weil sie kein Geheimnis sind, sondern der Text, der
-         * auf der Seite steht - und weil eine fehlende Anschrift dann im
-         * Diff auffaellt und nicht erst im Browser.
-         *
-         * Ein Impressum mit erfundenen oder platzhaltenden Angaben ist
-         * schlechter als keins: es ist dann nicht unvollstaendig, sondern
-         * falsch. Deshalb steht hier nichts, was nach einer Adresse
-         * aussieht.
+         * Die Werte stehen hier und nicht in der .env: sie sind kein
+         * Geheimnis, sondern der Text, der auf der Seite steht - und eine
+         * fehlende Pflichtangabe faellt so im Diff auf und nicht erst im
+         * Browser.
          *
          * Pflichtangaben:
-         *   name    - Name der natuerlichen oder juristischen Person
-         *   address - ladungsfaehige Anschrift, kein Postfach
-         *   email   - unmittelbarer Kontakt
-         *   vat_id  - USt-IdNr. nach § 27a UStG, sofern vorhanden
+         *   name     - Name samt Rechtsformzusatz
+         *   address  - ladungsfaehige Anschrift, kein Postfach
+         *   email    - unmittelbarer Kontakt
+         *   register - Registergericht und Registernummer (§ 5 Abs. 1 Nr. 4)
+         *   vat_id   - USt-IdNr. nach § 27a UStG, sofern vorhanden
+         *
+         * Was hier bewusst NICHT steht: die Steuernummer. § 5 DDG verlangt
+         * die Umsatzsteuer-Identifikationsnummer, nicht die Steuernummer -
+         * die ist keine Pflichtangabe und gehoert nicht auf eine
+         * oeffentliche Seite. Sie identifiziert das Finanzamt und das Konto
+         * dort; veroeffentlicht erleichtert sie Missbrauch, ohne eine
+         * einzige Pflicht zu erfuellen.
          */
         'operator' => [
-            'name' => env('KLATXT_OPERATOR_NAME', ''),
-            'address' => env('KLATXT_OPERATOR_ADDRESS', ''),
-            'email' => env('KLATXT_OPERATOR_EMAIL', ''),
-            'vat_id' => env('KLATXT_OPERATOR_VAT_ID', ''),
+            'name' => env('KLATXT_OPERATOR_NAME', 'Len Messerschmidt e.K.'),
+            'address' => env('KLATXT_OPERATOR_ADDRESS', "Norderreihe 21\n22767 Hamburg"),
+            'email' => env('KLATXT_OPERATOR_EMAIL', 'hello@klatxt.de'),
+
+            /*
+             * TODO(entscheidung): Das Registergericht ist aus der Anschrift
+             * abgeleitet - Hamburg, also Amtsgericht Hamburg. Genannt wurde
+             * nur "HRA 131627". Bitte einmal gegen den Registerauszug
+             * pruefen; eine falsche Gerichtsangabe ist ein Fehler in einer
+             * Pflichtangabe.
+             */
+            'register' => env('KLATXT_OPERATOR_REGISTER', 'Amtsgericht Hamburg, HRA 131627'),
+
+            'vat_id' => env('KLATXT_OPERATOR_VAT_ID', 'DE349346603'),
         ],
     ],
 

@@ -541,16 +541,35 @@ select {
 .contest-statement {
     display: block;
     margin-top: var(--space-xs);
-    font-size: var(--size-secondary);
+    /* Dieselbe Groesse wie die Zahlen links und rechts daneben - die Zeile
+       ist eine Zeile. Vorher 13,5px, was zwischen zwei 44px-Knoepfen auf
+       430px regelmaessig umbrach. */
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
     letter-spacing: var(--track-meta);
     color: var(--muted);
 }
 
-/* Nur der strittigste Fall wird farbig hervorgehoben. Bekaeme jede Stufe
-   eine eigene Farbe, waere keine mehr auffaellig. */
-.contest-statement--contested {
+/* Die Farbe folgt dem Stand der Abstimmung, nicht der Stufe: die Zeile sagt
+   dasselbe wie der Balken darueber, nur in Worten.
+
+   Alle drei Kombinationen stehen im Kontrastbefehl - agree 7,73:1 auf
+   Weiss, dissent 8,99:1, ink 21:1, und in der dunklen Darstellung
+   entsprechend. Es kommt kein Token dazu. */
+.contest-statement--like {
+    color: var(--agree);
+}
+
+.contest-statement--dislike {
     color: var(--dissent);
-    font-weight: var(--weight-strong);
+}
+
+/* Der ausgeglichene Stand in --ink und nicht in einer der beiden Farben.
+   Bei 47 zu 53 eine Seite einzufaerben behauptet einen Vorsprung, den es
+   nicht gibt - und ausgerechnet dieser Stand ist der interessanteste, also
+   darf er nicht aussehen wie eine schwache Version von Widerspruch. */
+.contest-statement--equal {
+    color: var(--ink);
 }
 
 /* --------------------------------------------------------------------------

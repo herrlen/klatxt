@@ -90,10 +90,27 @@
                 Aussage aus F7.
             --}}
             @if ($share !== null)
+                {{--
+                    Die Farbe folgt dem Stand, nicht der Stufe.
+
+                    Contest::state() gibt genau das zurück: like, wenn
+                    Zustimmung führt, dislike bei Widerspruch, equal, solange
+                    beide innerhalb von sechs Punkten um die Mitte liegen. Es
+                    ist dieselbe Schwelle wie für "stark umstritten" - ein
+                    zweiter Schwellenwert für denselben Sachverhalt wäre eine
+                    zweite Wahrheit.
+
+                    Der ausgeglichene Stand bekommt --ink und nicht eine der
+                    beiden Farben. Bei 47 zu 53 eine Seite einzufärben
+                    behauptet einen Vorsprung, den es nicht gibt - und
+                    ausgerechnet dieser Stand ist der interessanteste, also
+                    darf er nicht aussehen wie eine schwache Version von
+                    Widerspruch.
+                --}}
                 <p @class([
                        'contest-statement',
                        'visually-hidden' => $stillerSatz,
-                       'contest-statement--contested' => ! $stillerSatz && Contest::isStronglyContested($agree, $dissent),
+                       'contest-statement--'.Contest::state($agree, $dissent) => ! $stillerSatz,
                    ])>{{ $satz }}</p>
             @else
                 <p @class(['contest-statement', 'visually-hidden' => $stillerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
