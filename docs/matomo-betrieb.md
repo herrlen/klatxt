@@ -16,6 +16,7 @@
 | Matomo-Version | 5.12.0 |
 | Vorgesehene Adresse | `analytics.klatxt.de` |
 | Anbindung | serverseitig über die HTTP Tracking API |
+| Archiv geprüft | **ja** — GPG-Signatur gültig, siehe „Archiv und Signatur" |
 | Installiert | **nein — siehe „Offene Punkte"** |
 
 Was hier steht und **nicht** verifiziert werden konnte, ist als offener Punkt
@@ -95,32 +96,60 @@ Reihenfolge: Domain ins Projekt → zweite PHP-App anlegen → VirtualHost
 `analytics.klatxt.de` → `/` auf diese App → zweite MySQL-Datenbank samt
 eigenem Benutzer → Matomo hochladen und installieren.
 
+**Stand 2. August 2026, nachgeprüft:** die DNS für `analytics.klatxt.de` ist
+gesetzt und löst auf `45.144.186.31` auf — dieselbe IP wie `klatxt.de`. Der
+Aufruf erreicht Mittwald und bekommt die Platzhalterseite „Keine Website
+hinterlegt": der Hostname trifft auf kein Ziel. Es fehlen also **App und
+VirtualHost**, nicht die Domain.
+
+Die App-Installation lässt sich **nicht** über die Mittwald-API anlegen: die
+Werkzeugliste kennt `uninstall`, `get`, `update`, `upgrade` und `ssh` — kein
+`install` oder `create`. Das ist ein mStudio-Schritt.
+
 ### Archiv und Signatur
 
 Immer frisch von `builds.matomo.org`, nie aus einer herumliegenden Kopie —
 eine lokale ZIP-Datei ist eine Drittquelle, und Matomo warnt davor
 ausdrücklich.
 
+**Den Schlüssel nicht von `builds.matomo.org` holen.** Er liegt dort neben dem
+Archiv — wäre der Host kompromittiert, kämen Archiv und Schlüssel aus
+derselben Hand und die Prüfung bewiese nichts. Der Schlüssel kommt vom
+Keyserver, der Fingerprint aus Matomos eigener Dokumentation:
+
 ```
 curl -LO https://builds.matomo.org/matomo-5.12.0.zip
 curl -LO https://builds.matomo.org/matomo-5.12.0.zip.asc
-curl -LO https://builds.matomo.org/signature.asc
-gpg --import signature.asc
+gpg --keyserver hkps://keyserver.ubuntu.com \
+    --recv-keys F529A27008477483777FC23D63BB30D0E5D2C749
 gpg --verify matomo-5.12.0.zip.asc matomo-5.12.0.zip
 ```
 
-SHA-256 des am 2. August 2026 geladenen Archivs:
+### Ergebnis der Prüfung, 2. August 2026
 
-```
-2168ba65616afa3863070fa76de531621b5f14d6a54d2e8153d4a05ea4752dda
-```
+| | |
+|---|---|
+| Archiv | `matomo-5.12.0.zip`, 26.672.783 B |
+| SHA-256 | `2168ba65616afa3863070fa76de531621b5f14d6a54d2e8153d4a05ea4752dda` |
+| Signatur | **gültig** — „Korrekte Signatur von Matomo &lt;hello@matomo.org&gt;" |
+| Signierschlüssel | `F529A27008477483777FC23D63BB30D0E5D2C749` (RSA) |
+| Signaturdatum | 14. Juli 2026 |
+| Schlüsselquelle | `keyserver.ubuntu.com`, **nicht** `builds.matomo.org` |
 
-> **TODO(entscheidung):** Die GPG-Prüfung ist **nicht durchgeführt worden** —
-> auf der Maschine, auf der die Vorbereitung lief, ist kein `gpg` installiert,
-> und ein Paketmanager-Aufruf ungefragt wäre eine neue Abhängigkeit auf einem
-> fremden Rechner. Matomo veröffentlicht keine `.sha256`-Datei (geprüft: 404),
-> die Prüfsumme oben belegt also nur, *was* geladen wurde, nicht *dass es
-> echt ist*. **Vor der Installation nachholen.**
+Der Fingerprint ist Matomos aktueller Release-Schlüssel, gültig ab 4.8.0.
+Vorher signierte Matthieu Aubry mit `814E346FA01A20DBB04B6807B5DBD5925590A237`
+— dieser Schlüssel gilt **nicht** mehr und darf bei 5.12.0 nicht erwartet
+werden.
+
+Die Warnung „Dieser Schlüssel trägt keine vertrauenswürdige Signatur" ist
+erwartbar und **kein Fehlschlag**: sie sagt nur, dass der Schlüssel im
+lokalen Web of Trust nicht unterschrieben ist. Die kryptografische Prüfung
+selbst ist bestanden, und der Fingerprint stimmt mit dem dokumentierten
+überein.
+
+Matomo veröffentlicht **keine** `.sha256`-Datei (geprüft: 404). Die Prüfsumme
+oben ist eine eigene Notiz, kein Abgleich mit einem veröffentlichten Wert —
+die Authentizität trägt allein die Signatur.
 
 ## Serverkonfiguration
 
@@ -212,11 +241,10 @@ Deshalb verbindlich:
 
 | Punkt | Stand |
 |---|---|
-| Domain `klatxt.de` im Mittwald-Projekt | nicht vorhanden — Subdomain wird angelegt, Rückmeldung steht aus |
-| VirtualHost `analytics.klatxt.de` | offen, braucht zuerst die Domain und eine zweite App |
-| Zweite App-Installation für Matomo | offen |
+| DNS für `analytics.klatxt.de` | **erledigt** — löst auf 45.144.186.31 auf |
+| VirtualHost `analytics.klatxt.de` | **offen** — der Host erreicht Mittwald, bekommt aber „Keine Website hinterlegt": es gibt kein Ziel |
+| Zweite App-Installation für Matomo | **offen** — muss in mStudio angelegt werden, die Mittwald-API bietet kein App-Install-Werkzeug (nur uninstall, get, update, upgrade, ssh) |
 | Zweite MySQL-Datenbank + eingeschränkter Benutzer | offen |
-| GPG-Prüfung des Archivs | **nicht durchgeführt**, siehe oben |
 | Cronjob `core:archive` | offen, Anlageweg ungeklärt |
 | Rechtsgrundlage cookiefreies Tracking | siehe unten |
 | Zuständigkeit für Updates | nicht festgelegt |
