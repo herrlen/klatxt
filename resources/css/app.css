@@ -177,19 +177,12 @@ select {
     color: var(--dissent);
 }
 
-/* Die Wortmarke innerhalb eines Satzes. Sie behaelt Laufweite, Schnitt und
-   Zweifarbigkeit, uebernimmt aber die Groesse der Zeile, in der sie steht -
-   13px mitten in einer 21px-Ueberschrift waere ein Fremdkoerper. */
-.wordmark--inherit {
-    font-size: inherit;
-}
-
 /* --------------------------------------------------------------------------
-   Die Anrede der Startseite
+   Die Anrede
 
-   Steht im Kopf, wo bis dahin das Suchfeld sass, und nur dort: als erste
-   Ueberschrift gehoert sie der Startseite. Auf jeder anderen Seite ist die
-   erste Ueberschrift die These.
+   Steht im Kopf unter der Wortmarke, auf jeder Seite. Leise gesetzt: in der
+   Groesse der Metazeile und in --muted, den Namen eingeschlossen. Die Marke
+   hat ihren Auftritt eine Zeile darueber - hier ist sie Teil eines Satzes.
    -------------------------------------------------------------------------- */
 
 .hero {
@@ -198,11 +191,10 @@ select {
     padding: 0 var(--space-md) var(--space-md);
 }
 
-/* Eine Zeile, nicht zwei. Sie ist die erste Ueberschrift der Startseite und
-   traegt deshalb h1 - dass sie leise gesetzt ist, aendert daran nichts. */
 .hero__subline {
-    font-size: var(--size-post);
+    font-size: var(--size-meta);
     font-weight: var(--weight-text);
+    letter-spacing: var(--track-meta);
     line-height: var(--leading-secondary);
     color: var(--muted);
 }
@@ -485,17 +477,46 @@ select {
     opacity: 0.5;
 }
 
-/* Die Zeile unter dem Balken. Traegt entweder zwei stille Zahlen oder zwei
-   Bewertungsknoepfe - die Zeile selbst bleibt dieselbe, damit der Balken in
-   beiden Faellen gleich sitzt. */
+/* Die Zeile unter dem Balken. Drei Spalten: Zustimmung aussen links,
+   Widerspruch aussen rechts, der Satz dazwischen in der Mitte.
+
+   Die Reihenfolge im Markup ist eine andere - erst beide Zahlen, dann der
+   Satz. Das ist Absicht: vorgelesen kommen die Bedienelemente zuerst und
+   die Zusammenfassung danach. Was die Augen in der Mitte sehen, ordnet
+   `order` an, ohne die Vorlesereihenfolge anzufassen. */
 .bar-legend {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     margin-top: var(--space-xs);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
+}
+
+.tally-slot--agree {
+    order: 1;
+}
+
+.bar-legend .contest-statement {
+    order: 2;
+    /* Nimmt den Platz, den die beiden Enden uebrig lassen, und bricht
+       darin um, statt die Zahlen zu verschieben. */
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+    text-align: center;
+}
+
+.tally-slot--dissent {
+    order: 3;
+}
+
+/* Der Hinweis fuer Gaeste gehoert unter die Zeile, nicht hinein. */
+.vote-hint {
+    order: 4;
+    flex: 1 1 100%;
 }
 
 /* Zustimmung und Widerspruch nie allein ueber Farbe: das Symbol steht
@@ -537,6 +558,125 @@ select {
 
    Markiert einen Kommentar, der der uebergeordneten Position widerspricht.
    -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Fuss und Rechtstexte
+   -------------------------------------------------------------------------- */
+
+/* Fuenf Eintraege passen auf 430px nicht in eine Zeile - sie brechen um,
+   statt sich zu quetschen. Die Trefferflaeche bleibt dabei greifbar: die
+   Zeilenhoehe traegt sie, nicht ein Rahmen. */
+.footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+}
+
+.footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+}
+
+/* Der Widerrufsschalter im Fuss. Ein Formular in einer Linkzeile - es soll
+   aussehen wie die Links daneben, nicht wie ein Kasten. */
+.footer-nav__form {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+}
+
+.consent__link {
+    font-family: var(--mono);
+    font-size: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Die Frage nach der Reichweitenmessung
+
+   Im normalen Fluss unter dem Kopf, nicht darueber gelegt. Ein Layer, der
+   das Lesen blockiert, erzwingt eine Antwort, statt sie einzuholen.
+
+   Beide Schaltflaechen sind gleich: gleiche Klasse, gleiche Groesse,
+   gleiche Farbe. Wer ablehnen will, soll dafuer nicht suchen muessen.
+   -------------------------------------------------------------------------- */
+
+.consent {
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+}
+
+.consent__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding-top: var(--space-md);
+    padding-bottom: var(--space-md);
+}
+
+.consent__title {
+    font-size: var(--size-meta);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--ink);
+}
+
+.consent__body {
+    max-width: var(--measure);
+    margin-top: var(--space-xs);
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
+    color: var(--ink);
+}
+
+.consent__choice {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+/* Gleiche Breite fuer beide - damit keine der beiden Antworten optisch
+   schwerer wiegt als die andere. */
+.consent__button {
+    min-width: 120px;
+}
+
+/* Die Rechtstexte. Lesbreite wie ueberall - ein Absatz ueber die volle
+   Fensterbreite ist in Monospace nicht mehr lesbar. */
+.legal {
+    max-width: var(--measure);
+}
+
+.legal .eyebrow {
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-xs);
+}
+
+.legal .body-text {
+    margin-bottom: var(--space-sm);
+}
+
+/* Die Anschrift steht mehrzeilig in der Konfiguration. Die Umbrueche kommen
+   von hier und nicht aus einem nl2br - das waere ein {!! !!} auf einem Wert
+   von aussen. */
+.legal__address {
+    white-space: pre-line;
+}
+
+.legal__version {
+    margin-top: var(--space-lg);
+}
 
 .badge {
     display: inline-block;

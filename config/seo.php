@@ -50,7 +50,7 @@ return [
             // Geplante Routen (Sprint 4 und 5)
             'impressum', 'datenschutz', 'nutzungsbedingungen', 'richtlinien',
             'melden', 'meldung', 'moderation', 'suche', 'ueber', 'kontakt',
-            'darstellung',
+            'darstellung', 'messung',
             'einstellungen', 'archiv', 'themen', 'hilfe',
 
             // Erwartete Konventionen und Infrastruktur

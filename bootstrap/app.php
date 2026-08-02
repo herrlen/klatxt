@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CanonicalUrl;
+use App\Http\Middleware\ContentSecurityPolicy;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // Routing, eine falsch geschriebene Adresse waere also schon als 404
         // abgewiesen, bevor die Zusammenfuehrung greifen koennte.
         $middleware->prepend(CanonicalUrl::class);
+
+        /*
+         * Content-Security-Policy und die kleinen Schutz-Header.
+         *
+         * In der web-Gruppe und nicht global: die Nonce muss stehen, bevor
+         * eine View gerendert wird, und gerendert wird nur hier. Auf
+         * sitemap.xml und robots.txt haette der Header nichts zu tun - der
+         * Middleware faellt das an der Content-Type-Kopfzeile auf.
+         */
+        $middleware->web(append: [ContentSecurityPolicy::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

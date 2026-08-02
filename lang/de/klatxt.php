@@ -16,24 +16,60 @@ return [
     'deleted_author' => '[gelöscht]',
 
     /*
-     * Die Anrede auf der Startseite - eine Zeile, keine zwei.
+     * Die Anrede unter der Wortmarke. Steht auf jeder Seite.
      *
-     * ":marke" ist der Platzhalter für die Wortmarke: sie wird gesetzt wie
-     * überall, "kla" in ink und "txt" in dissent. Deshalb steht der Name
-     * nicht ausgeschrieben in der Zeichenkette - sonst gäbe es ihn zweimal,
-     * einmal als Text und einmal als Marke.
+     * Der Name ist hier bewusst gewöhnlicher Text und nicht die zweifarbige
+     * Wortmarke: die steht eine Zeile darüber. Zweimal gesetzt hätte sie
+     * zwei Auftritte in zwei Größen, und die Zeile ist eine Aussage, kein
+     * zweites Logo.
      *
      * Hier stand im Entwurf "wir reden klartext". Das Wort kommt in der
      * Oberfläche nicht vor (A2): es kollidiert mit dem Markennamen, und ein
      * Satz, in dem beide nebeneinander stehen, macht aus der Marke einen
      * Tippfehler. Vorgesehene Ersatzwörter sind "deutlich",
      * "unmissverständlich" und "ohne Umschweife".
-     *
-     * Klein geschrieben wie alles Sichtbare. Das ist Teil der Marke, kein
-     * Versehen.
      */
     'home' => [
-        'subline' => 'wir reden :marke - deine meinung zählt',
+        'subline' => 'wir reden klatxt - deine meinung zählt',
+    ],
+
+    /*
+     * Reichweitenmessung.
+     *
+     * Zustimmen und Ablehnen stehen als gleichwertige Sätze nebeneinander -
+     * keine Formulierung, die eine der beiden Antworten näherlegt, kein
+     * "notwendig" gegen "optional", kein vorausgewähltes Häkchen. Wenn eine
+     * Einwilligung freiwillig sein soll, darf der Text sie nicht schon
+     * vorwegnehmen.
+     *
+     * Ändert sich einer dieser Texte inhaltlich, wird die Fassungsnummer in
+     * config/analytics.php erhöht - dann wird neu gefragt, statt eine
+     * Zustimmung zu einem anderen Text weiterzuverwenden.
+     */
+    'analytics' => [
+        'title' => 'reichweitenmessung',
+        'body' => 'wir würden gern zählen, welche seiten aufgerufen werden. '
+            .'dafür lädt google analytics und setzt cookies. ohne deine '
+            .'zustimmung passiert nichts davon - klatxt funktioniert '
+            .'vollständig ohne.',
+        'accept' => 'zustimmen',
+        'decline' => 'ablehnen',
+        'granted_notice' => 'messung eingeschaltet.',
+        'denied_notice' => 'messung ausgeschaltet.',
+
+        // Im Fuß und auf der Kontoseite, je nach aktuellem Stand.
+        'revoke' => 'messung widerrufen',
+        'allow' => 'messung erlauben',
+        'state_granted' => 'messung ist eingeschaltet',
+        'state_denied' => 'messung ist ausgeschaltet',
+
+        // Verweis auf den Text, in dem die Einzelheiten stehen.
+        'details' => 'einzelheiten stehen in der datenschutzerklärung',
+    ],
+
+    // Rückfrage vor einer Handlung, die sich nicht rückgängig machen lässt.
+    'draft' => [
+        'confirm_delete' => 'entwurf löschen? das lässt sich nicht rückgängig machen.',
     ],
 
     'auth' => [

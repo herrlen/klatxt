@@ -106,6 +106,30 @@ final class Schema
     }
 
     /**
+     * Eine Betreiberseite: Impressum, Datenschutz, Nutzungsbedingungen,
+     * Kontakt.
+     *
+     * WebPage und ausdruecklich nicht DiscussionForumPosting. Die
+     * Unterscheidung ist keine Feinheit: Google nennt einen vom
+     * Websitebetreiber verfassten Text als ungueltigen Anwendungsfall fuer
+     * Forum-Markup (F5.1). Was hier steht, hat niemand gepostet.
+     *
+     * @return array<string, mixed>
+     */
+    public static function webPage(string $titel, string $beschreibung): array
+    {
+        return [
+            '@type' => 'WebPage',
+            'name' => $titel,
+            'description' => $beschreibung,
+            'url' => Seo::canonical(),
+            'inLanguage' => 'de-DE',
+            'isPartOf' => ['@id' => url('/').'#website'],
+            'publisher' => ['@id' => url('/').'#organization'],
+        ];
+    }
+
+    /**
      * Themenseite als Sammlung.
      *
      * @param  Collection<int, Post>|iterable<Post>  $posts

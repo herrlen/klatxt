@@ -101,7 +101,10 @@
     --size-secondary: 13.5px;
     --size-pseudonym: 12.5px;
     --size-meta: 11px;
-    --size-wordmark: 13px;
+    /* Die Wortmarke traegt jetzt dieselbe Groesse wie der Fliesstext. Sie
+       ist das einzige Element im Kopf, das die Seite benennt - bei 13px
+       stand sie kleiner da als die Zeile darunter. */
+    --size-wordmark: 15px;
 
     /* Zeichen, die als Sinnbild stehen und nicht als Text gelesen werden -
        der Menueknopf im Kopf. Sie folgen der Typskala nicht, weil sie keine

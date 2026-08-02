@@ -81,13 +81,13 @@ it('leitet equal aus dem verhaeltnis ab, statt es abstimmen zu lassen', function
 it('nennt den widerspruch als satz, mit anteil und anzahl', function (): void {
     // Der zitierfaehige Satz unter der These. Aus der Sicht des Widerspruchs
     // formuliert, weil der Balken Umstrittenheit misst und nicht Beliebtheit.
-    expect(Contest::statement(38, 62))->toBe('62 % widerspruch bei 100 bewertungen — umstritten');
+    expect(Contest::statement(38, 62))->toBe('62% widerspruch - 100 bewertungen - umstritten');
 
     // Einzahl, nicht "1 bewertungen".
-    expect(Contest::statement(0, 1))->toBe('100 % widerspruch bei 1 bewertung — weitgehend einmütig');
+    expect(Contest::statement(0, 1))->toBe('100% widerspruch - 1 bewertung - weitgehend einmütig');
 
     // Der interessanteste Wert des Produkts, ausgeschrieben.
-    expect(Contest::statement(50, 50))->toBe('50 % widerspruch bei 100 bewertungen — stark umstritten');
+    expect(Contest::statement(50, 50))->toBe('50% widerspruch - 100 bewertungen - stark umstritten');
 
     // Ohne Stimmen keine Zahl - eine Null zu behaupten, wo keine Meinung
     // vorliegt, waere eine erfundene Zahl.

@@ -1,3 +1,7 @@
+@php
+    use App\Support\AnalyticsConsent;
+@endphp
+
 <x-layouts.app title="mein konto">
     <x-status/>
 
@@ -112,6 +116,20 @@
             hat &mdash; auskunft nach art. 15 dsgvo und
             datenübertragbarkeit nach art. 20 dsgvo in einem download.
         </p>
+
+        @if (AnalyticsConsent::featureEnabled())
+            {{-- Der Widerruf auch hier, nicht nur im Fuß: das ist die Seite,
+                 auf der man nach den eigenen Einstellungen sucht. --}}
+            <div style="margin-top: var(--space-lg)">
+                <p class="eyebrow">{{ __('klatxt.analytics.title') }}</p>
+                <p class="meta">
+                    {{ AnalyticsConsent::state(request()) === AnalyticsConsent::GRANTED
+                        ? __('klatxt.analytics.state_granted')
+                        : __('klatxt.analytics.state_denied') }}
+                </p>
+                <x-consent-switch style="margin-top: var(--space-xs)"/>
+            </div>
+        @endif
 
         <form method="POST" action="{{ route('logout') }}" style="margin-top: var(--space-xl)">
             @csrf

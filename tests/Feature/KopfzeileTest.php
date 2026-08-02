@@ -115,20 +115,33 @@ it('bietet ohne bestaetigte adresse kein schreiben an', function (): void {
         ->and($html)->not->toContain('class="menu__item">schreiben</a>');
 });
 
-it('gruesst auf der startseite in einer einzigen zeile', function (): void {
-    $html = $this->get('/')->getContent();
+it('gruesst auf jeder seite, als ueberschrift nur auf der startseite', function (): void {
+    // Der Name steht hier als gewoehnlicher Text und nicht als zweifarbige
+    // Wortmarke: die hat ihren Auftritt eine Zeile darueber. Zweimal
+    // gesetzt haette sie zwei Auftritte in zwei Groessen.
+    expect($this->get('/')->getContent())
+        ->toContain('<h1 class="hero__subline">wir reden klatxt - deine meinung zählt</h1>')
+        ->not->toContain('wordmark--inherit');
 
-    // Die Marke steht in der Zeile als Wortmarke, nicht als Wort - sonst
-    // gaebe es sie zweimal, einmal als Text und einmal gesetzt.
-    expect($html)->toContain('<h1 class="hero__subline">wir reden ')
-        ->and($html)->toContain('wordmark wordmark--inherit')
-        ->and($html)->toContain('- deine meinung zählt')
+    // Auf einer Beitragsseite dieselbe Zeile, aber als Absatz: dort ist die
+    // erste Ueberschrift die These.
+    $beitrag = Post::factory()->for(User::factory())->create(['published_at' => now()]);
 
-        // Eine Zeile, keine zwei.
-        ->and($html)->not->toContain('hero__headline')
+    $html = $this->get(route('posts.show', $beitrag))->getContent();
 
-        // Klein geschrieben wie alles Sichtbare (A2).
-        ->and($html)->not->toContain('Deine Meinung');
+    expect($html)->toContain('<p class="hero__subline">wir reden klatxt - deine meinung zählt</p>')
+        ->and(substr_count($html, '<h1'))->toBe(1);
+});
+
+it('setzt die wortmarke groesser als die zeile darunter', function (): void {
+    $tokens = file_get_contents(resource_path('css/tokens.css'));
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    // Die Marke in --size-wordmark, die Anrede in --size-meta - dieselbe
+    // Groesse wie "vor 5 tagen".
+    expect($tokens)->toContain('--size-wordmark: 15px;')
+        ->and($css)->toContain('font-size: var(--size-wordmark);')
+        ->and($css)->toContain("\n.hero__subline {\n    font-size: var(--size-meta);");
 });
 
 it('schreibt das wort klartext nicht in die oberflaeche', function (): void {

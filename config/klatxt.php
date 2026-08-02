@@ -99,6 +99,34 @@ return [
     'legal' => [
         'terms' => ['version' => '1.0'],
         'privacy' => ['version' => '1.0'],
+
+        /*
+         * Anbieterkennzeichnung nach § 5 DDG und Verantwortlicher nach
+         * Art. 4 Nr. 7 DSGVO.
+         *
+         * TODO(entscheidung): Diese Werte sind leer und muessen vor dem
+         * naechsten Deployment gefuellt werden. Sie stehen hier und nicht
+         * in der .env, weil sie kein Geheimnis sind, sondern der Text, der
+         * auf der Seite steht - und weil eine fehlende Anschrift dann im
+         * Diff auffaellt und nicht erst im Browser.
+         *
+         * Ein Impressum mit erfundenen oder platzhaltenden Angaben ist
+         * schlechter als keins: es ist dann nicht unvollstaendig, sondern
+         * falsch. Deshalb steht hier nichts, was nach einer Adresse
+         * aussieht.
+         *
+         * Pflichtangaben:
+         *   name    - Name der natuerlichen oder juristischen Person
+         *   address - ladungsfaehige Anschrift, kein Postfach
+         *   email   - unmittelbarer Kontakt
+         *   vat_id  - USt-IdNr. nach § 27a UStG, sofern vorhanden
+         */
+        'operator' => [
+            'name' => env('KLATXT_OPERATOR_NAME', ''),
+            'address' => env('KLATXT_OPERATOR_ADDRESS', ''),
+            'email' => env('KLATXT_OPERATOR_EMAIL', ''),
+            'vat_id' => env('KLATXT_OPERATOR_VAT_ID', ''),
+        ],
     ],
 
     /*

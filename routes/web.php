@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AnalyticsConsentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
@@ -33,6 +35,34 @@ Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
 Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
 
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');
+
+/*
+ * Zustimmung und Widerruf zur Reichweitenmessung.
+ *
+ * Ein Formular, kein Skript: Art. 7 Abs. 3 DSGVO verlangt, dass der Widerruf
+ * so einfach ist wie die Erteilung. Eine Einwilligung, die sich nur mit
+ * JavaScript zuruecknehmen laesst, erfuellt das nicht.
+ */
+Route::post('/messung', AnalyticsConsentController::class)->name('analytics.consent');
+
+/*
+ * Rechtstexte.
+ *
+ * Alle vier Slugs standen schon in der Sperrliste in config/seo.php, lange
+ * bevor es die Routen gab - genau dafuer ist die Liste da: ein Beitrag mit
+ * dem Titel "Impressum" haette sonst die Seite verdeckt, die ihn erst
+ * zulaessig macht.
+ *
+ * Indexierbar und in der Sitemap. Bei einem Markennamen, der phonetisch nah
+ * an einem gebraeuchlichen Wort liegt, sind Impressum und Kontakt die
+ * Stellen, an denen sich die Marke einer realen Organisation zuordnen
+ * laesst (F7).
+ */
+Route::get('/impressum', [LegalController::class, 'impressum'])->name('legal.impressum');
+Route::get('/datenschutz', [LegalController::class, 'datenschutz'])->name('legal.datenschutz');
+Route::get('/nutzungsbedingungen', [LegalController::class, 'nutzungsbedingungen'])
+    ->name('legal.terms');
+Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt');
 
 /*
  * Suche. Steht - wie jede Systemroute - vor der Catch-all-Route am Dateiende,

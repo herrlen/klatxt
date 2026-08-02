@@ -394,7 +394,13 @@ it('dupliziert den beitragstext nicht als json-ld', function (): void {
     // Kommentar, zweimal ausgeliefert, reissen die 60 KB im Alleingang.
     $html = $this->get($this->post->canonicalUrl())->getContent();
 
-    preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $treffer);
+    // Das Muster darf nicht am Attribut kleben: seit die CSP eine Nonce
+    // verlangt, steht zwischen type und der schliessenden Klammer noch
+    // etwas. Mit dem alten Muster lief die Schleife ins Leere, und der Test
+    // meldete gruen, ohne etwas geprueft zu haben.
+    preg_match_all('#<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $treffer);
+
+    expect($treffer[1])->not->toBeEmpty('Kein JSON-LD im Dokument gefunden.');
 
     foreach ($treffer[1] as $jsonLd) {
         expect($jsonLd)->not->toContain('Kellerabteil');
@@ -432,7 +438,7 @@ it('stellt die zitierfaehige aussage weit oben ins dokument', function (): void 
 
     // Ein reiner CSS-Balken ist fuer eine Suchmaschine wie fuer eine
     // Sprachausgabe ein leeres Kaestchen.
-    expect($html)->toContain('62 % widerspruch bei 100 bewertungen — umstritten');
+    expect($html)->toContain('62% widerspruch - 100 bewertungen - umstritten');
 
     // Vor dem Fliesstext, nicht irgendwo auf der Seite: was zitiert werden
     // soll, muss weit oben im Dokument stehen.

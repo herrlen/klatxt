@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Post;
+use App\Models\User;
+
+/*
+ * Impressum, Datenschutz, Nutzungsbedingungen, Kontakt.
+ *
+ * Geprueft wird nicht die Formulierung - die ist eine juristische Frage.
+ * Geprueft wird, was technisch schiefgehen kann: dass die Seiten erreichbar
+ * sind, dass ein Beitragstitel sie nicht verdecken kann, dass sie in der
+ * Sitemap stehen, und vor allem, dass die Zahlen darin dieselben sind wie
+ * die, die der Code durchsetzt. Eine Frist, die im Rechtstext anders steht
+ * als in der Konfiguration, ist keine Formsache, sondern eine falsche
+ * Zusicherung.
+ */
+
+it('liefert alle vier seiten aus', function (): void {
+    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+        $this->get(route($name))->assertOk();
+    }
+});
+
+it('verlinkt sie aus dem fuss jeder seite', function (): void {
+    $nutzer = User::factory()->create();
+    $beitrag = Post::factory()->for($nutzer)->create(['published_at' => now()]);
+
+    foreach (['/', route('topics.index'), route('posts.show', $beitrag)] as $pfad) {
+        $html = $this->get($pfad)->getContent();
+
+        foreach (['datenschutz', 'nutzungsbedingungen', 'impressum', 'kontakt'] as $ziel) {
+            expect($html)->toContain('/'.$ziel.'" class="plain">'.$ziel.'</a>');
+        }
+    }
+});
+
+it('haelt einen beitragstitel von den rechtstexten fern', function (): void {
+    // Beitraege liegen auf der Wurzelebene. Ohne die Sperrliste verdeckte
+    // ein Beitrag mit dem Titel "Datenschutz" genau die Seite, die ihn
+    // zulaessig macht.
+    foreach (['Impressum', 'Datenschutz', 'Nutzungsbedingungen', 'Kontakt'] as $titel) {
+        expect(config('seo.slug.reserved'))->toContain(mb_strtolower($titel));
+    }
+});
+
+it('nennt in den bedingungen dieselben grenzen, die der server durchsetzt', function (): void {
+    $html = $this->get(route('legal.terms'))->getContent();
+
+    expect($html)->toContain((string) config('klatxt.account.min_age').' jahre')
+        ->and($html)->toContain((string) config('klatxt.lengths.post.min'))
+        ->and($html)->toContain((string) config('klatxt.lengths.post.max'))
+        ->and($html)->toContain((string) config('klatxt.lengths.comment.max'));
+});
+
+it('nennt im datenschutz dieselbe aufbewahrungsfrist wie die konfiguration', function (): void {
+    $html = $this->get(route('legal.datenschutz'))->getContent();
+
+    expect($html)->toContain(config('klatxt.privacy.ip_retention_days').' tagen')
+
+        // Und die Anonymisierung beim Loeschen, die DeleteUserAccount
+        // ausdruecklich hier verlangt.
+        ->and($html)->toContain('anonymisiert')
+        ->and($html)->toContain('art. 6 abs. 1 lit. f dsgvo');
+});
+
+it('behauptet kein impressum, das es nicht gibt', function (): void {
+    // Ein Impressum mit Platzhaltern ist nicht unvollstaendig, sondern
+    // falsch. Solange die Angaben fehlen, sagt die Seite genau das.
+    config(['klatxt.legal.operator' => ['name' => '', 'address' => '', 'email' => '', 'vat_id' => '']]);
+
+    $this->get(route('legal.impressum'))
+        ->assertOk()
+        ->assertSee('angaben fehlen');
+
+    config(['klatxt.legal.operator' => [
+        'name' => 'Beispielbetreiber',
+        'address' => "Beispielweg 1\n12345 Beispielstadt",
+        'email' => 'post@example.org',
+        'vat_id' => '',
+    ]]);
+
+    $html = $this->get(route('legal.impressum'))->assertOk()->getContent();
+
+    expect($html)->toContain('Beispielbetreiber')
+        ->and($html)->toContain('post@example.org')
+        ->and($html)->not->toContain('angaben fehlen')
+
+        // Keine leere Ueberschrift ueber einer Angabe, die es nicht gibt.
+        ->and($html)->not->toContain('umsatzsteuer-identifikationsnummer');
+});
+
+it('macht aus der kontaktadresse keinen klickbaren link', function (): void {
+    // A3 gilt auch hier: adressen bleiben roher text.
+    config(['klatxt.legal.operator.email' => 'post@example.org']);
+
+    $html = $this->get(route('legal.kontakt'))->getContent();
+
+    expect($html)->toContain('post@example.org')
+        ->and($html)->not->toContain('mailto:');
+});
+
+it('zeichnet sie als webpage aus und nicht als forenbeitrag', function (): void {
+    // F5.1: Betreibertexte sind keine nutzergenerierten Beitraege. Google
+    // nennt einen vom Websitebetreiber verfassten Text ausdruecklich als
+    // ungueltigen Anwendungsfall fuer Forum-Markup.
+    $html = $this->get(route('legal.datenschutz'))->getContent();
+
+    expect($html)->toContain('"@type":"WebPage"')
+        ->and($html)->not->toContain('DiscussionForumPosting');
+});
+
+it('nimmt sie in die sitemap auf und laesst sie indexierbar', function (): void {
+    $xml = $this->get(route('sitemap.part', ['teil' => 'themen']))->assertOk()->getContent();
+
+    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+        expect($xml)->toContain('<loc>'.route($name).'</loc>');
+    }
+
+    // Eine Sitemap mit noindex-Seiten darin ist ein Widerspruchssignal.
+    $this->get(route('legal.impressum'))
+        ->assertSee('<meta name="robots" content="index, follow', false);
+});
+
+it('nennt die fassung, auf die sich die einwilligung bezieht', function (): void {
+    // Beim Registrieren wird festgehalten, welche Fassung akzeptiert wurde.
+    // Ohne sichtbare Nummer liesse sich der Nachweis nicht nachvollziehen.
+    $this->get(route('legal.terms'))
+        ->assertSee('fassung '.config('klatxt.legal.terms.version'));
+
+    $this->get(route('legal.datenschutz'))
+        ->assertSee('fassung '.config('klatxt.legal.privacy.version'));
+});

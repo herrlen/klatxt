@@ -35,10 +35,9 @@
 
      Für Gäste steht hier ein Weg zur Anmeldung statt eines Knopfes, der
      ohnehin abgewiesen würde. --}}
-<div class="bar-legend">
-    @foreach ($richtungen as $richtung => [$zeichen, $zahl, $beschriftung, $variante])
+@foreach ($richtungen as $richtung => [$zeichen, $zahl, $beschriftung, $variante])
         @if ($darfBewerten)
-            <form method="POST" action="{{ $route }}">
+            <form method="POST" action="{{ $route }}" class="tally-slot--{{ $variante }}">
                 @csrf
                 <input type="hidden" name="richtung" value="{{ $richtung }}">
 
@@ -55,25 +54,26 @@
             {{-- Angemeldet, aber ohne bestätigte Adresse: die Zahlen bleiben
                  stehen, nur ohne Handlung. Vorgelesen wird stattdessen der
                  Satz unter dem Balken, deshalb aria-hidden. --}}
-            <span class="tally tally--{{ $variante }} tally--still" aria-hidden="true">
+            <span class="tally tally--{{ $variante }} tally--still tally-slot--{{ $variante }}"
+                  aria-hidden="true">
                 <span class="tally__symbol">{{ $zeichen }}</span>
                 <span class="tally__count">{{ $zahl }}</span>
             </span>
         @else
-            <a href="{{ route('login') }}" class="tally tally--{{ $variante }}">
+            <a href="{{ route('login') }}"
+               class="tally tally--{{ $variante }} tally-slot--{{ $variante }}">
                 <span class="visually-hidden">{{ $beschriftung }}</span>
                 <span class="tally__symbol" aria-hidden="true">{{ $zeichen }}</span>
                 <span class="tally__count">{{ $zahl }}</span>
             </a>
         @endif
     @endforeach
-</div>
 
-{{-- Was fehlt, um bewerten zu dürfen. Steht unter den Zahlen, weil es sich
-     auf sie bezieht - und bleibt stehen, auch wenn die Zahlen anklickbar
-     aussehen. --}}
+{{-- Was fehlt, um bewerten zu dürfen. Bekommt in der Zeile eine eigene
+     Reihe unter den Zahlen, weil es sich auf sie bezieht - und bleibt
+     stehen, auch wenn die Zahlen anklickbar aussehen. --}}
 @if (! $darfBewerten)
-    <p class="meta">
+    <p class="meta vote-hint">
         @if ($angemeldet)
             {{ __('klatxt.vote.verify_hint') }}
         @else

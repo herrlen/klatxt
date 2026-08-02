@@ -97,7 +97,16 @@
     --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <script type="application/ld+json">{!! Schema::graph($knoten) !!}</script>
+    {{-- Nonce, weil die CSP kein 'unsafe-inline' für Skripte kennt. Ein
+         ld+json-Block ist für den Browser ein Skriptelement wie jedes
+         andere und würde ohne sie verworfen. --}}
+    <script type="application/ld+json"
+            nonce="{{ \App\Support\Nonce::value() }}">{!! Schema::graph($knoten) !!}</script>
+
+    {{-- Reichweitenmessung. Rendert nur mit Einwilligung und
+         eingeschaltetem Schalter - sonst entsteht hier kein einziges
+         Zeichen. --}}
+    @include('partials.analytics')
 </head>
 <body>
 <header class="masthead">
@@ -112,36 +121,25 @@
     </div>
 
     {{--
-        Die Anrede der Startseite - dort, wo bis eben das Suchfeld stand.
+        Die Anrede unter der Wortmarke. Steht auf jeder Seite.
 
-        Nur auf der Startseite: als h1 gehört sie der Seite, nicht dem
-        Gerüst. Stünde sie im Layout, trüge jede Beitragsseite zwei erste
-        Überschriften, und die zweite wäre die These - also die, um die es
-        geht.
-
-        Eigene Zeile und nicht neben der Wortmarke: auf 430 px teilen sich
-        Marke und Menü die Kopfzeile bereits, und eine 21-px-Überschrift
-        dazwischen ließe für beides zu wenig übrig (A6).
+        Auf der Startseite als h1: dort ist sie die einzige Überschrift, die
+        es gibt. Überall sonst als Absatz - eine Beitragsseite hat ihre
+        erste Überschrift bereits, und das ist die These. Zwei h1 wären
+        keine Betonung, sondern ein Gleichstand zwischen der Anrede und dem,
+        worum es geht.
     --}}
-    @if (request()->routeIs('posts.index'))
-        @php
-            // Der Markenname steht als Baustein in der Zeile und wird
-            // gesetzt wie die Wortmarke. Geteilt statt mit {!! !!}
-            // eingesetzt: die Zeichenkette bleibt an einer Stelle (E3),
-            // und es wird nichts ungeprüft ausgegeben.
-            $teile = explode(':marke', __('klatxt.home.subline'));
-        @endphp
-
-        {{-- Bleibt ein h1, auch wenn es die kleinere Zeile ist: es ist die
-             einzige Überschrift, die diese Seite hat. Eine Startseite ohne
-             erste Überschrift wäre der Zustand von vorher, nicht der
-             gewünschte. --}}
-        <div class="hero">
-            <h1 class="hero__subline">{{ $teile[0] }}<x-wordmark
-                    class="wordmark--inherit"/>{{ $teile[1] ?? '' }}</h1>
-        </div>
-    @endif
+    <div class="hero">
+        @if (request()->routeIs('posts.index'))
+            <h1 class="hero__subline">{{ __('klatxt.home.subline') }}</h1>
+        @else
+            <p class="hero__subline">{{ __('klatxt.home.subline') }}</p>
+        @endif
+    </div>
 </header>
+
+{{-- Die Frage nach der Messung steht im Fluss, nicht über dem Inhalt. --}}
+<x-consent-bar/>
 
 <main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">
     {{-- Die Bestätigung einer Kontolöschung. Sie erscheint auf der
@@ -189,8 +187,22 @@
     erreichbar.
 --}}
 <footer class="masthead" style="margin-top: var(--space-xl)">
-    <nav class="meta shell" aria-label="Übersicht" style="display: flex; gap: var(--space-md)">
+    {{-- Themen zuerst: das ist der Weg weiter in den Bestand. Die
+         Rechtstexte stehen dahinter, weil sie gesucht werden, wenn man sie
+         braucht, und sonst nicht. Umbruch statt Quetschung - auf 430 px
+         passen fünf Einträge nicht in eine Zeile. --}}
+    <nav class="meta shell footer-nav" aria-label="Übersicht">
         <a href="{{ route('topics.index') }}" class="plain">themen</a>
+        <a href="{{ route('legal.datenschutz') }}" class="plain">datenschutz</a>
+        <a href="{{ route('legal.terms') }}" class="plain">nutzungsbedingungen</a>
+        <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>
+        <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
+
+        {{-- Der Widerruf steht hier, weil er hier gesucht wird. Er
+             erscheint nur, wenn die Messung überhaupt eingeschaltet ist -
+             ein Schalter für etwas, das es nicht gibt, ist eine
+             Behauptung. --}}
+        <x-consent-switch class="footer-nav__form"/>
     </nav>
 </footer>
 </body>

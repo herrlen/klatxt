@@ -143,8 +143,19 @@ final class Contest
         // Durchgehend klein, wie alles Sichtbare bei klatxt. Die Bausteine
         // stehen in lang/de/klatxt.php, damit der Satz an einer Stelle
         // formuliert wird und nicht an dreien.
+        /*
+         * Drei Angaben, durch Striche getrennt - nicht mehr als Satz mit
+         * "bei" und Gedankenstrich. Der Grund ist die neue Position: die
+         * Zeile steht jetzt zwischen den beiden Zahlen und hat dort die
+         * Breite, die zwei Knoepfe uebrig lassen. Was kuerzer ist, bricht
+         * seltener um.
+         *
+         * "stark umstritten" und nicht "starke umstritten": das Wort
+         * beschreibt hier, wie umstritten etwas ist, und steht deshalb
+         * ungebeugt.
+         */
         return sprintf(
-            '%d %% %s bei %s — %s',
+            '%d%% %s - %s - %s',
             round(100 - $share),
             __('klatxt.vote.dislike'),
             trans_choice('klatxt.vote.ratings', $total, ['count' => $total]),

@@ -131,7 +131,13 @@
         <form method="POST"
               action="{{ route('posts.destroy', $post) }}"
               style="margin-top: var(--space-lg)"
-              onsubmit="return confirm('entwurf löschen? das lässt sich nicht rückgängig machen.')">
+              {{-- Die Rückfrage hängt an einem Attribut und nicht an einem
+                   onsubmit im Markup: E6 verbietet Inline-Handler, und die
+                   CSP lässt sie ohnehin nicht mehr zu - eine Nonce hilft da
+                   nicht, sie gilt nur für Skriptblöcke. Ohne JavaScript
+                   entfällt die Rückfrage; der Server fragt beim Löschen
+                   ohnehin nicht nach dem Browser. --}}
+              data-confirm="{{ __('klatxt.draft.confirm_delete') }}">
             @csrf
             @method('DELETE')
             <button type="submit" class="appbar__action" style="color: var(--dissent)">

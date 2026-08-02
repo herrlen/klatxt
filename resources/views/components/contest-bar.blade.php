@@ -55,41 +55,49 @@
             gezählte Null ist keine erfundene Zahl - im Gegensatz zu "0 %
             widerspruch", das weiterhin nicht behauptet wird.
         --}}
-        @if ($slot->isNotEmpty())
-            {{ $slot }}
-        @elseif ($share !== null)
-            {{-- Symbol und Position tragen die Bedeutung mit, damit
-                 Zustimmung und Widerspruch nicht allein an der Farbe
-                 hängen. Vorgelesen wird stattdessen der Satz darunter. --}}
-            <p class="bar-legend" aria-hidden="true">
-                <span class="bar-legend__agree">&#9650; {{ $agree }}</span>
-                <span class="bar-legend__dissent">{{ $dissent }} &#9660;</span>
-            </p>
-        @endif
+        <div class="bar-legend">
+            @if ($slot->isNotEmpty())
+                {{ $slot }}
+            @elseif ($share !== null)
+                {{-- Symbol und Position tragen die Bedeutung mit, damit
+                     Zustimmung und Widerspruch nicht allein an der Farbe
+                     hängen. Vorgelesen wird stattdessen der Satz. --}}
+                <span class="bar-legend__agree tally-slot--agree"
+                      aria-hidden="true">&#9650; {{ $agree }}</span>
+                <span class="bar-legend__dissent tally-slot--dissent"
+                      aria-hidden="true">{{ $dissent }} &#9660;</span>
+            @endif
 
-        {{--
-            Textäquivalent des Balkens (E6) und zitierfähige Aussage für
-            Antwortmaschinen (F7) in einem Satz. Echter Text im ersten HTML,
-            kein aria-label und kein Nachladen.
+            {{--
+                Textäquivalent des Balkens (E6) und zitierfähige Aussage für
+                Antwortmaschinen (F7) in einem Satz. Echter Text im ersten
+                HTML, kein aria-label und kein Nachladen.
 
-            Am Kommentar steht er nur noch für die Sprachausgabe da
-            ("stillerSatz"): in einem Thread mit dreißig Antworten wiederholt
-            sich dieselbe Zeile dreißigmal und drängt die Antworten
-            auseinander. Er verschwindet dabei nicht aus dem Dokument -
-            weder für eine Sprachausgabe noch für einen Crawler -, sondern
-            nur aus dem Bild.
+                Er steht in derselben Zeile wie die Zahlen und zwischen
+                ihnen: unter der Skala, mittig, in der Lücke, die zwei
+                Knöpfe an den Enden ohnehin lassen. Wird die Zeile zu
+                schmal, bricht der Satz innerhalb seiner Spalte um - die
+                Zahlen bleiben, wo sie sind.
 
-            Am Beitrag bleibt er sichtbar. Das ist die zitierfähige Aussage
-            aus F7 und wird nicht angefasst.
-        --}}
-        @if ($share !== null)
-            <p @class([
-                   'contest-statement',
-                   'visually-hidden' => $stillerSatz,
-                   'contest-statement--contested' => ! $stillerSatz && Contest::isStronglyContested($agree, $dissent),
-               ])>{{ $satz }}</p>
-        @else
-            <p @class(['contest-statement', 'visually-hidden' => $stillerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
-        @endif
+                Am Kommentar steht er nur noch für die Sprachausgabe da
+                ("stillerSatz"): in einem Thread mit dreißig Antworten
+                wiederholt sich dieselbe Zeile dreißigmal und drängt die
+                Antworten auseinander. Er verschwindet dabei nicht aus dem
+                Dokument - weder für eine Sprachausgabe noch für einen
+                Crawler -, sondern nur aus dem Bild.
+
+                Am Beitrag bleibt er sichtbar. Das ist die zitierfähige
+                Aussage aus F7.
+            --}}
+            @if ($share !== null)
+                <p @class([
+                       'contest-statement',
+                       'visually-hidden' => $stillerSatz,
+                       'contest-statement--contested' => ! $stillerSatz && Contest::isStronglyContested($agree, $dissent),
+                   ])>{{ $satz }}</p>
+            @else
+                <p @class(['contest-statement', 'visually-hidden' => $stillerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
+            @endif
+        </div>
     @endunless
 </div>

@@ -52,8 +52,15 @@
             ich bin mindestens {{ $minAge }} jahre alt.
         </x-checkbox-field>
 
+        {{-- Beide Dokumente sind jetzt verlinkt. Eine Zustimmung zu einem
+             Text, den man nicht aufrufen kann, ist keine informierte
+             Einwilligung - und die Fassung, die hier akzeptiert wird, wird
+             festgehalten. --}}
         <x-checkbox-field name="terms_accepted">
-            ich habe die nutzungsbedingungen und die datenschutzerklärung
+            ich habe die
+            <a href="{{ route('legal.terms') }}" class="plain">nutzungsbedingungen</a>
+            und die
+            <a href="{{ route('legal.datenschutz') }}" class="plain">datenschutzerklärung</a>
             gelesen und stimme ihnen zu.
         </x-checkbox-field>
 

@@ -246,6 +246,26 @@ function feldInSichtHolen(ereignis) {
     });
 }
 
+/**
+ * Rueckfrage vor einer Handlung, die sich nicht zuruecknehmen laesst.
+ *
+ * Stand vorher als onsubmit im Markup. Das verbietet E6, und die
+ * Content-Security-Policy laesst es ohnehin nicht mehr durch: eine Nonce
+ * gilt fuer Skriptbloecke, nicht fuer Attribute. Ohne diese Zeilen waere die
+ * Bestaetigung stillschweigend verschwunden - das Formular haette weiter
+ * abgeschickt, nur ohne zu fragen.
+ *
+ * Der Text kommt aus dem Attribut und damit aus lang/de/klatxt.php (E3).
+ */
+function rueckfrage(ereignis) {
+    const formular = ereignis.target.closest('[data-confirm]');
+
+    if (formular && !window.confirm(formular.dataset.confirm)) {
+        ereignis.preventDefault();
+    }
+}
+
+document.addEventListener('submit', rueckfrage);
 document.addEventListener('focusin', feldInSichtHolen);
 document.querySelectorAll('[data-menu]').forEach(menue);
 document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);

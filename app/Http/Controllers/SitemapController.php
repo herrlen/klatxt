@@ -87,6 +87,23 @@ class SitemapController extends Controller
             'changefreq' => 'hourly',
         ]];
 
+        /*
+         * Die Rechtstexte. Sie stehen hier und nicht auf noindex, obwohl
+         * viele Seiten sie ausschliessen: bei einem Markennamen, der
+         * phonetisch nah an einem gebraeuchlichen deutschen Wort liegt,
+         * sind Impressum und Kontakt die Stellen, an denen sich die Marke
+         * einer realen Organisation zuordnen laesst (F7).
+         *
+         * "yearly", weil sie sich genau dann aendern, wenn sich etwas
+         * aendert - und ein haeufigerer Wert waere eine Behauptung.
+         */
+        foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+            $urls[] = [
+                'loc' => route($name),
+                'changefreq' => 'yearly',
+            ];
+        }
+
         Topic::query()
             ->whereHas('posts', fn ($query) => $query->published())
             ->orderBy('name')

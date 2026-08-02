@@ -164,7 +164,7 @@ it('haelt die zahl am pfeil, die prozentzeile und das markup auf demselben stand
         ->and($html)->toContain('content="https://schema.org/DislikeAction">'."\n".'    <meta itemprop="userInteractionCount" content="2">')
 
         // Und derselbe Stand als Satz: 67 % Widerspruch bei 3 Bewertungen.
-        ->and($html)->toContain('67 % widerspruch bei 3 bewertungen');
+        ->and($html)->toContain('67% widerspruch - 3 bewertungen');
 });
 
 it('meldet die bewertung nur noch fuer die sprachausgabe', function (): void {
@@ -188,12 +188,12 @@ it('sagt mit der meldung den neuen stand an, nicht nur die eigene handlung', fun
 
     $this->actingAs($this->autor)
         ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
-        ->assertSessionHas('vote_status', 'widerspruch vermerkt. 50 % widerspruch bei 2 bewertungen — stark umstritten');
+        ->assertSessionHas('vote_status', 'widerspruch vermerkt. 50% widerspruch - 2 bewertungen - stark umstritten');
 
     // Zuruecknehmen meldet den Stand, der danach gilt.
     $this->actingAs($this->autor)
         ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
-        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 0 % widerspruch bei 1 bewertung — weitgehend einmütig');
+        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 0% widerspruch - 1 bewertung - weitgehend einmütig');
 });
 
 it('laesst auch einen beitrag ohne stimmen bewerten', function (): void {
@@ -218,7 +218,7 @@ it('zeigt gaesten die zahlen, aber als weg zur anmeldung', function (): void {
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
     // Die Zahlen bleiben stehen - nur eben als Link, nicht als Knopf.
-    expect($html)->toContain('<a href="'.route('login').'" class="tally tally--agree">')
+    expect($html)->toContain('class="tally tally--agree tally-slot--agree"')
         ->and($html)->toContain('<span class="tally__count">1</span>')
         ->and($html)->not->toContain('<button type="submit"'."\n".'                        class="tally');
 });
@@ -233,7 +233,7 @@ it('haelt den prozentsatz am kommentar im dokument, nur nicht im bild', function
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
     expect($html)->toContain('class="contest-statement visually-hidden"')
-        ->and($html)->toContain('100 % widerspruch bei 1 bewertung');
+        ->and($html)->toContain('100% widerspruch - 1 bewertung');
 });
 
 it('laesst den satz am beitrag sichtbar stehen', function (): void {
@@ -242,8 +242,8 @@ it('laesst den satz am beitrag sichtbar stehen', function (): void {
 
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
-    expect($html)->toContain('<p class="contest-statement">0 % widerspruch bei 1 bewertung')
-        ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0 % widerspruch bei 1 bewertung');
+    expect($html)->toContain('<p class="contest-statement">0% widerspruch - 1 bewertung')
+        ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0% widerspruch - 1 bewertung');
 });
 
 it('zeigt die pfeile am beitrag und an jedem kommentar', function (): void {
