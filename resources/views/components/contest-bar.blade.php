@@ -1,4 +1,4 @@
-@props(['agree' => 0, 'dissent' => 0, 'compact' => false])
+@props(['agree' => 0, 'dissent' => 0, 'compact' => false, 'stillerSatz' => false])
 
 @php
     use App\Support\Contest;
@@ -67,16 +67,29 @@
             </p>
         @endif
 
-        {{-- Textäquivalent des Balkens (E6) und zitierfähige Aussage für
-             Antwortmaschinen (F7) in einem Satz. Echter Text im ersten
-             HTML, kein aria-label und kein Nachladen. --}}
+        {{--
+            Textäquivalent des Balkens (E6) und zitierfähige Aussage für
+            Antwortmaschinen (F7) in einem Satz. Echter Text im ersten HTML,
+            kein aria-label und kein Nachladen.
+
+            Am Kommentar steht er nur noch für die Sprachausgabe da
+            ("stillerSatz"): in einem Thread mit dreißig Antworten wiederholt
+            sich dieselbe Zeile dreißigmal und drängt die Antworten
+            auseinander. Er verschwindet dabei nicht aus dem Dokument -
+            weder für eine Sprachausgabe noch für einen Crawler -, sondern
+            nur aus dem Bild.
+
+            Am Beitrag bleibt er sichtbar. Das ist die zitierfähige Aussage
+            aus F7 und wird nicht angefasst.
+        --}}
         @if ($share !== null)
             <p @class([
                    'contest-statement',
-                   'contest-statement--contested' => Contest::isStronglyContested($agree, $dissent),
+                   'visually-hidden' => $stillerSatz,
+                   'contest-statement--contested' => ! $stillerSatz && Contest::isStronglyContested($agree, $dissent),
                ])>{{ $satz }}</p>
         @else
-            <p class="contest-statement">{{ __('klatxt.vote.none_yet') }}</p>
+            <p @class(['contest-statement', 'visually-hidden' => $stillerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
         @endif
     @endunless
 </div>

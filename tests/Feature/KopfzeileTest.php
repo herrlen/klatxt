@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Post;
 use App\Models\User;
 
 /*
@@ -31,14 +32,30 @@ it('schickt die suche mit der eingabetaste ab, ohne sichtbaren knopf', function 
 });
 
 it('gibt dem suchformular genau ein class-attribut', function (): void {
-    // Stand vorher zweimal im Tag - class="search" neben dem durchgereichten
-    // class="masthead__search". Der Browser nimmt das erste und verwirft das
-    // zweite stillschweigend: die Kopfzeilen-Breite galt nie, und niemand
-    // sah einen Fehler.
+    // Stand vorher zweimal im Tag - class="search" neben der durchgereichten
+    // Klasse. Der Browser nimmt das erste und verwirft das zweite
+    // stillschweigend: die Breitenangabe galt nie, und niemand sah einen
+    // Fehler.
     $html = $this->get('/')->getContent();
 
-    expect($html)->toContain('class="search masthead__search"')
+    expect($html)->toContain('class="search menu__search"')
         ->and(substr_count($html, 'role="search"'))->toBe(1);
+});
+
+it('stellt die suche als ersten eintrag ins menue', function (): void {
+    $html = $this->get('/')->getContent();
+
+    // Im Kopf steht sie nicht mehr.
+    expect($html)->not->toContain('masthead__search');
+
+    // Und im Menue vor allen anderen Eintraegen.
+    expect(strpos($html, 'class="search menu__search"'))
+        ->toBeLessThan(strpos($html, 'class="menu__item">anmelden</a>'));
+
+    // Ohne autofocus: sonst faehrt beim Aufklappen die Tastatur hoch und
+    // verdeckt genau die Eintraege, wegen derer geoeffnet wurde.
+    $von = (int) strpos($html, '<details class="menu"');
+    expect(substr($html, $von, 1200))->not->toContain('autofocus');
 });
 
 it('haelt das suchfeld antippbar und beschriftet', function (): void {
@@ -96,6 +113,31 @@ it('bietet ohne bestaetigte adresse kein schreiben an', function (): void {
 
     expect($html)->toContain('class="menu__item">profil</a>')
         ->and($html)->not->toContain('class="menu__item">schreiben</a>');
+});
+
+it('gruesst auf der startseite und nur dort', function (): void {
+    $html = $this->get('/')->getContent();
+
+    // Die Marke steht in der Zeile als Wortmarke, nicht als Wort - sonst
+    // gaebe es sie zweimal, einmal als Text und einmal gesetzt.
+    expect($html)->toContain('<h1 class="hero__headline">wir reden ')
+        ->and($html)->toContain('wordmark wordmark--inherit')
+        ->and($html)->toContain('deine meinung zählt')
+
+        // Klein geschrieben wie alles Sichtbare (A2).
+        ->and($html)->not->toContain('Deine Meinung');
+});
+
+it('laesst die anrede weg, wo die seite schon eine erste ueberschrift hat', function (): void {
+    // Stuende sie im Layout, traege jede Beitragsseite zwei h1 - und die
+    // zweite waere die These, also die, um die es geht.
+    $nutzer = User::factory()->create();
+    $beitrag = Post::factory()->for($nutzer)->create(['published_at' => now()]);
+
+    $html = $this->get(route('posts.show', $beitrag))->getContent();
+
+    expect($html)->not->toContain('hero__headline')
+        ->and(substr_count($html, '<h1'))->toBe(1);
 });
 
 it('setzt an die stelle des menuekopfes kein bild und keine initialen', function (): void {

@@ -35,6 +35,7 @@
                    placeholder="Die These in einem Satz"
                    autocomplete="off"
                    data-write-title
+                   data-autoscroll
                    data-min="{{ $titel['min'] }}"
                    data-max="{{ $titel['max'] }}"
                    aria-invalid="{{ $errors->has('title') ? 'true' : 'false' }}">
@@ -60,7 +61,11 @@
                                value="{{ $topic->id }}"
                                data-name="{{ $topic->name }}"
                                @checked((int) old('topic_id', $post?->topic_id) === $topic->id)>
-                        <label class="topic__label" for="topic-{{ $topic->id }}">{{ $topic->name }}</label>
+                        {{-- Die Farbe haengt am Slug und nicht an der
+                             Reihenfolge: eine Liste, die sich umsortiert,
+                             faerbt sonst die Themen um. --}}
+                        <label class="topic__label topic__label--{{ $topic->slug }}"
+                               for="topic-{{ $topic->id }}">{{ $topic->name }}</label>
                     </span>
                 @endforeach
             </div>
@@ -78,6 +83,7 @@
                       name="body"
                       placeholder="Was behauptest du &mdash; und woran lässt sich das prüfen?"
                       data-write-body
+                      data-autoscroll
                       data-min="{{ $text['min'] }}"
                       data-max="{{ $text['max'] }}"
                       aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}">{{ old('body', $post?->body) }}</textarea>

@@ -24,6 +24,12 @@
     </summary>
 
     <div class="menu__panel">
+        {{-- Die Suche steht als erster Eintrag im Menue und nicht mehr im
+             Kopf. Bewusst ohne autofocus: auf einem Telefon faehrt sonst
+             beim Aufklappen die Tastatur hoch und verdeckt genau die
+             Eintraege, wegen derer das Menue geoeffnet wurde. --}}
+        <x-search-form :begriff="request()->query('q', '')" class="menu__search"/>
+
         @auth
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

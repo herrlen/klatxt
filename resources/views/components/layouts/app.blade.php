@@ -35,7 +35,11 @@
 <html lang="de" @if ($darstellung) data-theme="{{ $darstellung }}" @endif>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- interactive-widget: die Bildschirmtastatur soll den sichtbaren
+         Bereich verkleinern, statt sich darueberzulegen. Ohne das steht das
+         fokussierte Feld rechnerisch im Viewport und ist trotzdem verdeckt -
+         scrollIntoView scrollt dann an die falsche Stelle. --}}
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- Beide Fassungen gibt es; welche gilt, steht in tokens.css am
          :root beziehungsweise am data-theme. --}}
@@ -102,15 +106,38 @@
             <x-wordmark/>
         </a>
 
-        {{-- Rechts neben der Marke, schmal gehalten: das Feld ist ein Weg
-             zurück in den Bestand, nicht das Hauptangebot der Seite. Die
-             volle Breite hat es dort, wo gesucht wird - auf /suche. --}}
-        <x-search-form :begriff="request()->query('q', '')" class="masthead__search"/>
-
         <nav class="meta" aria-label="Konto">
             <x-account-menu/>
         </nav>
     </div>
+
+    {{--
+        Die Anrede der Startseite - dort, wo bis eben das Suchfeld stand.
+
+        Nur auf der Startseite: als h1 gehört sie der Seite, nicht dem
+        Gerüst. Stünde sie im Layout, trüge jede Beitragsseite zwei erste
+        Überschriften, und die zweite wäre die These - also die, um die es
+        geht.
+
+        Eigene Zeile und nicht neben der Wortmarke: auf 430 px teilen sich
+        Marke und Menü die Kopfzeile bereits, und eine 21-px-Überschrift
+        dazwischen ließe für beides zu wenig übrig (A6).
+    --}}
+    @if (request()->routeIs('posts.index'))
+        @php
+            // Der Markenname steht als Baustein in der Zeile und wird
+            // gesetzt wie die Wortmarke. Geteilt statt mit {!! !!}
+            // eingesetzt: die Zeichenkette bleibt an einer Stelle (E3),
+            // und es wird nichts ungeprüft ausgegeben.
+            $teile = explode(':marke', __('klatxt.home.headline'));
+        @endphp
+
+        <div class="hero">
+            <h1 class="hero__headline">{{ $teile[0] }}<x-wordmark
+                    class="wordmark--inherit"/>{{ $teile[1] ?? '' }}</h1>
+            <p class="hero__subline">{{ __('klatxt.home.subline') }}</p>
+        </div>
+    @endif
 </header>
 
 <main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">

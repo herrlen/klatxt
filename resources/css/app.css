@@ -177,6 +177,42 @@ select {
     color: var(--dissent);
 }
 
+/* Die Wortmarke innerhalb eines Satzes. Sie behaelt Laufweite, Schnitt und
+   Zweifarbigkeit, uebernimmt aber die Groesse der Zeile, in der sie steht -
+   13px mitten in einer 21px-Ueberschrift waere ein Fremdkoerper. */
+.wordmark--inherit {
+    font-size: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Die Anrede der Startseite
+
+   Steht im Kopf, wo bis dahin das Suchfeld sass, und nur dort: als erste
+   Ueberschrift gehoert sie der Startseite. Auf jeder anderen Seite ist die
+   erste Ueberschrift die These.
+   -------------------------------------------------------------------------- */
+
+.hero {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 var(--space-md) var(--space-md);
+}
+
+.hero__headline {
+    font-size: var(--size-title-thread);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-title-thread);
+    letter-spacing: var(--track-title-thread);
+    color: var(--ink);
+}
+
+.hero__subline {
+    margin-top: var(--space-xs);
+    font-size: var(--size-post);
+    font-weight: var(--weight-text);
+    color: var(--muted);
+}
+
 .claim {
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
@@ -233,16 +269,10 @@ select {
     min-width: 0;
 }
 
-/* In der Kopfzeile schmal und rechts, direkt vor dem Menue.
-
-   Das Feld ist der Weg zurueck in den Bestand, nicht das Hauptangebot der
-   Seite - 200px reichen fuer einen Suchbegriff und lassen auf 430px Platz
-   fuer Marke und Menue daneben. Die volle Breite bekommt es dort, wo
-   tatsaechlich gesucht wird: auf /suche. */
-.masthead__search {
-    flex: 1 1 auto;
-    max-width: 200px;
-    margin-left: auto;
+/* Im Menue ueber die volle Panelbreite. Das Feld steht dort als erster
+   Eintrag - es bekommt denselben Innenabstand wie jeder andere. */
+.menu__search {
+    padding: var(--space-sm) var(--space-md);
 }
 
 .search__input {
@@ -319,6 +349,10 @@ select {
     justify-content: center;
     width: var(--touch);
     height: var(--touch);
+    /* Das Zeichen traegt die Flaeche, nicht umgekehrt: ein 44px-Ziel mit
+       einem 11px-Zeichen sieht aus wie nichts und wird auch so getroffen. */
+    font-size: var(--size-icon);
+    line-height: 1;
     color: var(--ink);
     border: 1px solid transparent;
     cursor: pointer;
@@ -342,7 +376,9 @@ select {
     z-index: 1;
     display: flex;
     flex-direction: column;
-    min-width: 180px;
+    /* Breit genug fuer ein Suchfeld, in dem mehr steht als zwei Woerter -
+       seit die Suche der erste Eintrag ist. */
+    min-width: 260px;
     background: var(--surface);
     border: 1px solid var(--rule);
 }
@@ -535,6 +571,15 @@ select {
     margin-top: var(--space-sm);
 }
 
+/* "antworten" steht rechts. Auf einem Telefon liegt dort der Daumen der
+   Haltehand - dieselbe Ueberlegung wie beim Rueckweg in der Schreibansicht,
+   nur spiegelbildlich: was zurueckfuehrt, steht links, was weiterfuehrt,
+   rechts. Die Trefferflaeche bleibt die des Knopfes selbst (44px aus
+   .action), margin-left schiebt nur die Position. */
+.actions > .action:last-child {
+    margin-left: auto;
+}
+
 .action {
     display: inline-flex;
     align-items: center;
@@ -580,12 +625,12 @@ select {
     gap: var(--space-xs);
     min-height: var(--touch);
     min-width: var(--touch);
-    padding: 0 var(--space-xs);
+    padding: 0 var(--space-sm);
     font-family: var(--mono);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
-    background: transparent;
-    border: 1px solid transparent;
+    background: var(--surface);
+    border: 1px solid var(--rule);
     text-decoration: none;
     cursor: pointer;
 }
@@ -612,15 +657,29 @@ select {
 
 button.tally:hover,
 a.tally:hover {
-    border-color: var(--rule);
+    border-color: var(--ink);
 }
 
-/* Die eigene Stimme. Nicht nur ueber Farbe - die traegt hier schon die
-   Richtung -, sondern ueber Rahmen und Schriftschnitt. Nach dem Wegfall der
-   Textmeldung ist das die Rueckmeldung, dass die Stimme steht. */
+/* Die eigene Stimme: die Flaeche kippt in die Richtungsfarbe, der Pfeil
+   wird hell. Das ist der deutlichste Zustandswechsel, den das System ohne
+   eine neue Farbe hergibt - und er haengt nicht allein an der Farbe, denn
+   aria-pressed sagt ihn an und das Gewicht zeigt ihn mit.
+
+   paper auf agree und auf dissent steht im Kontrastbefehl (7,73:1 und
+   8,99:1 hell, 9,21:1 und 9,92:1 dunkel). */
 .tally[aria-pressed="true"] {
-    border-color: currentColor;
+    color: var(--paper);
     font-weight: var(--weight-strong);
+}
+
+.tally--agree[aria-pressed="true"] {
+    background: var(--agree);
+    border-color: var(--agree);
+}
+
+.tally--dissent[aria-pressed="true"] {
+    background: var(--dissent);
+    border-color: var(--dissent);
 }
 
 .tally__symbol {
@@ -832,15 +891,47 @@ a.tally:hover {
     display: block;
     width: 100%;
     padding: var(--space-sm) 0;
+    /* Beim Hereinscrollen nicht unter der Kopfzeile kleben - sonst
+       verschwindet die Beschriftung ueber dem Feld. */
+    scroll-margin-top: var(--space-xl);
     background: transparent;
     border: 0;
     border-bottom: 1px solid var(--rule);
     border-radius: 0;
 }
 
-.write__title:focus,
-.write__body:focus {
-    border-bottom-color: var(--ink);
+/* Der Fokus an einem Eingabefeld.
+
+   Das Blau, das hier stoerte, ist nicht der Browser-Standard - es ist
+   --agree, das Ultramarin des eigenen Systems, das global als Fokusring
+   gesetzt ist. Entfernt wird deshalb nicht der Ring, sondern seine Farbe:
+   in --ink steht er in der Farbe der Schrift und faellt nicht mehr aus dem
+   Bild.
+
+   Der Ring wird dabei nicht abgeschaltet. Genau diesen Griff verhindert der
+   Waechtertest in DesignSystemTest - er sucht die Zeichenfolge im
+   Dateitext, Kommentare eingeschlossen -, und der Grund dafuer ist aelter
+   als dieses Feld: eine Kante allein zeigt zwar, welches Feld gemeint ist,
+   aber nicht so deutlich wie ein umlaufender Ring.
+
+   Die Unterkante verdoppelt sich zusaetzlich auf 2px. Der Innenabstand
+   nimmt dasselbe Pixel zurueck, damit das Feld beim Fokus nicht springt
+   (CLS, E1). */
+.write__title:focus-visible,
+.write__body:focus-visible {
+    outline-color: var(--ink);
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: calc(var(--space-sm) - 1px);
+}
+
+/* Dieselbe Regel fuer die umrandeten Felder in Anmeldung, Registrierung und
+   Konto - ein Fokusstil fuer alle Eingaben (E5). Dort traegt das Feld einen
+   umlaufenden Rahmen, deshalb nur die Farbe und keine zweite Kante: eine
+   dickere Unterkante an einem Kasten verschoebe das Layout. */
+.field__input:focus-visible,
+.field__textarea:focus-visible {
+    outline-color: var(--ink);
+    border-color: var(--ink);
 }
 
 /* Der Titel steht schon beim Schreiben in der Groesse, in der er spaeter
@@ -932,6 +1023,9 @@ a.tally:hover {
     pointer-events: none;
 }
 
+/* Jedes Thema traegt seine eigene Flaeche. Die Farbe unterscheidet die
+   Themen; erkennbar bleibt die Auswahl trotzdem nicht an ihr, sondern am
+   Rahmen darunter (E6). */
 .topic__label {
     display: inline-flex;
     align-items: center;
@@ -940,14 +1034,27 @@ a.tally:hover {
     border: 1px solid var(--rule);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
-    color: var(--muted);
+    color: var(--ink);
     cursor: pointer;
 }
 
+.topic__label--arbeit { background: var(--topic-arbeit); }
+.topic__label--bildung { background: var(--topic-bildung); }
+.topic__label--digitales { background: var(--topic-digitales); }
+.topic__label--klima { background: var(--topic-klima); }
+.topic__label--medien { background: var(--topic-medien); }
+.topic__label--politik { background: var(--topic-politik); }
+.topic__label--recht { background: var(--topic-recht); }
+.topic__label--social-media { background: var(--topic-social-media); }
+.topic__label--stadt { background: var(--topic-stadt); }
+.topic__label--wissenschaft { background: var(--topic-wissenschaft); }
+
+/* Die Auswahl haengt nie allein an der Farbe: die Flaeche gehoert dem
+   Thema, der 2px-Rahmen der Wahl. Der Innenabstand gibt das eine Pixel
+   wieder her, damit die Zeile beim Anklicken nicht umbricht. */
 .topic__input:checked + .topic__label {
-    border-color: var(--ink);
-    color: var(--ink);
-    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 0 10px;
 }
 
 .topic__input:focus-visible + .topic__label {

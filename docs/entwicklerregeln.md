@@ -69,6 +69,9 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 | `muted` | `#6E6E6E` | `#8A8A8A` | Metadaten, Sekundärtext |
 | `agree` | `#2942C9` | `#93A7FF` | Zustimmung (Ultramarin) |
 | `dissent` | `#7A2B5E` | `#E79BC8` | Widerspruch (Pflaume), Wortmarke „txt" |
+| `topic-*` | 10 Pastelltöne | 10 dunkle Töne | Fläche je Thema in der Schreibansicht |
+
+**Themenfarben (`--topic-arbeit` … `--topic-wissenschaft`):** zehn Aufhellungen von `agree` und `dissent` in Richtung `paper`, in fünf Stufen gestaffelt (8/12/16/20/24 %) — keine dritte Farbfamilie. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen, gegen Schwarz gemischten Satz; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigster geprüfter Wert 13,77:1. Vollständige Ableitung in `docs/design-spec.md`.
 
 **Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
 

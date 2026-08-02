@@ -217,6 +217,36 @@ function menue(details) {
     });
 }
 
+/**
+ * Ein fokussiertes Schreibfeld in den sichtbaren Bereich holen.
+ *
+ * Auf einem Telefon faehrt beim Fokus die Tastatur hoch und nimmt die
+ * untere Haelfte des Bildschirms. Ein Feld, das vorher knapp sichtbar war,
+ * steht danach dahinter - man tippt in etwas, das man nicht sieht.
+ *
+ * block: "center" und nicht "start": am oberen Rand klebt das Feld unter
+ * dem Kopf, und die Beschriftung darueber verschwindet. Den Rest erledigt
+ * scroll-margin-top im CSS.
+ *
+ * Ein Listener am Dokument statt einer Bindung je Feld: die Felder der
+ * Schreibansicht stehen fest, aber ein Antwortformular kann spaeter
+ * nachgeladen werden, und focusin steigt auf.
+ */
+function feldInSichtHolen(ereignis) {
+    const feld = ereignis.target;
+
+    if (!feld.matches('[data-autoscroll]')) {
+        return;
+    }
+
+    // Erst nach dem Layoutwechsel scrollen, den die Tastatur ausloest -
+    // sonst rechnet der Browser mit der Hoehe von vorher.
+    requestAnimationFrame(() => {
+        feld.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+}
+
+document.addEventListener('focusin', feldInSichtHolen);
 document.querySelectorAll('[data-menu]').forEach(menue);
 document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);
 document.querySelectorAll('[data-form="antwort"]').forEach(antwortformular);

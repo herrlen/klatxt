@@ -32,6 +32,28 @@ Kontrast: `--agree` und `--dissent` erreichen auf `--surface` jeweils über 7:1 
 
 Keine Verläufe, keine Schatten, keine Transparenzen. Tiefe entsteht ausschließlich über Flächenkontrast zwischen `--paper` und `--surface`.
 
+> ⚠️ **Die Tabelle oben ist überholt.** Sie beschreibt die beige Fassung von vor dem Wechsel auf Weiß/Schwarz. Die gültigen Werte stehen in `resources/css/tokens.css` und in der A4-Tabelle der Entwicklerregeln; beide werden von `php artisan klatxt:contrast` geprüft, diese Tabelle nicht.
+
+### Themenfarben
+
+Jedes der zehn kuratierten Themen trägt in der Schreibansicht eine eigene Fläche. Es kommt dafür **keine dritte Farbfamilie** dazu: alle zehn sind Aufhellungen von `--agree` und `--dissent` in Richtung `--paper`, abwechselnd und in fünf Stufen gestaffelt (8, 12, 16, 20, 24 %).
+
+| Stufe | aus `--agree` | aus `--dissent` |
+|-------|---------------|-----------------|
+| 8 % | `--topic-arbeit` | `--topic-bildung` |
+| 12 % | `--topic-digitales` | `--topic-klima` |
+| 16 % | `--topic-medien` | `--topic-politik` |
+| 20 % | `--topic-recht` | `--topic-social-media` |
+| 24 % | `--topic-stadt` | `--topic-wissenschaft` |
+
+Regeln dazu:
+
+- Die Werte stehen **ausgerechnet als Hex** in `tokens.css`, nicht als `color-mix()` im Stylesheet. Grund ist die Prüfbarkeit: `klatxt:contrast` liest Hexwerte aus dieser Datei und sieht ein `color-mix()` nicht — es meldete grün, ohne gerechnet zu haben.
+- Die dunkle Darstellung hat einen **eigenen Satz**, gegen Schwarz gemischt. Würde sie die hellen Werte erben, stünde weiße Schrift auf Pastell (1,1:1).
+- Textfarbe ist immer `--ink`. Jede Kombination steht einzeln in `PAARE` in `App\Console\Commands\CheckContrast`; der niedrigste Wert liegt bei 13,77:1.
+- **Die Auswahl hängt nie an der Farbe.** Die Fläche gehört dem Thema, die Wahl zeigt ein 2-px-Rahmen in `--ink`.
+- Der Token heißt nach dem **Slug** des Themas, nicht nach seiner Position in der Liste — eine umsortierte Liste färbt sonst die Themen um.
+
 ---
 
 ## Typografie

@@ -78,6 +78,7 @@
                       style="min-height: calc(var(--touch) * 4)"
                       placeholder="Antworte auf das Argument, nicht auf die Person."
                       data-write-body
+                      data-autoscroll
                       data-min="{{ $grenzen['min'] }}"
                       data-max="{{ $grenzen['max'] }}"
                       aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}">{{ old('body') }}</textarea>

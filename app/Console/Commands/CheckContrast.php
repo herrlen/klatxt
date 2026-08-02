@@ -48,6 +48,26 @@ class CheckContrast extends Command
         ['vorne' => 'dissent', 'hinten' => 'surface', 'text' => true],
         ['vorne' => 'rule', 'hinten' => 'paper', 'text' => false],
         ['vorne' => 'rule', 'hinten' => 'surface', 'text' => false],
+
+        /*
+         * Die Themenfarben. Auf jedem Chip steht `ink`, und jede einzelne
+         * Kombination muss 4,5:1 erreichen - eine helle Flaeche ist keine
+         * Zusicherung, sie ist eine Behauptung, bis sie gerechnet ist.
+         *
+         * Sie stehen hier vollstaendig und nicht als Schleife ueber ein
+         * Praefix: eine Farbe, die niemand in diese Liste eintraegt, faellt
+         * sonst still aus der Pruefung. Neuer Token heisst neue Zeile.
+         */
+        ['vorne' => 'ink', 'hinten' => 'topic-arbeit', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-bildung', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-digitales', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-klima', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-medien', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-politik', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-recht', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-social-media', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-stadt', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-wissenschaft', 'text' => true],
     ];
 
     public function handle(): int

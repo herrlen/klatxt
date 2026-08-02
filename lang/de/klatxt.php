@@ -15,6 +15,22 @@ return [
     // Steht da, wo ein Pseudonym stuende, wenn das Konto noch existierte.
     'deleted_author' => '[gelöscht]',
 
+    /*
+     * Die Anrede auf der Startseite.
+     *
+     * ":marke" ist der Platzhalter für die Wortmarke - sie wird gesetzt wie
+     * überall, "kla" in ink und "txt" in dissent. Deshalb steht der Name
+     * nicht ausgeschrieben in der Zeichenkette: sonst gäbe es ihn zweimal,
+     * einmal als Text und einmal als Marke.
+     *
+     * Klein geschrieben wie alles Sichtbare, auch die Subline. Das ist Teil
+     * der Marke, kein Versehen.
+     */
+    'home' => [
+        'headline' => 'wir reden :marke',
+        'subline' => 'deine meinung zählt',
+    ],
+
     'auth' => [
         'register' => 'konto anlegen',
         'login' => 'anmelden',

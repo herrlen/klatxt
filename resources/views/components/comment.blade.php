@@ -104,7 +104,9 @@
                  die Antwort selbst hier die Hauptsache ist - der Balken ist
                  die Reaktion darauf. --}}
             <div style="margin-top: var(--space-sm)">
-                <x-contest-bar :agree="$comment->agree_count" :dissent="$comment->dissent_count">
+                <x-contest-bar :agree="$comment->agree_count"
+                               :dissent="$comment->dissent_count"
+                               stiller-satz>
                     <x-vote-buttons
                         :votable="$comment"
                         :route="route('votes.comment', $comment)"

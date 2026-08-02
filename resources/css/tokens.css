@@ -46,6 +46,43 @@
     --dissent: #7A2B5E;
 
     /* ------------------------------------------------------------------
+       Themenfarben
+
+       Zehn sehr helle Abmischungen von --agree und --dissent in Richtung
+       --paper, abwechselnd und in fuenf Stufen gestaffelt (8, 12, 16, 20,
+       24 Prozent). Es kommt keine dritte Farbfamilie dazu: alles hier ist
+       eine Aufhellung der beiden Farben, die das System ohnehin traegt.
+
+       Ausgerechnet und als Hexwert hinterlegt, nicht per color-mix() im
+       Stylesheet gebildet. Der Grund ist nicht Geschmack, sondern
+       Pruefbarkeit: "php artisan klatxt:contrast" liest Hexwerte aus dieser
+       Datei. Ein color-mix() sieht der Befehl nicht - er meldete gruen,
+       ohne die Farben geprueft zu haben, und A4 waere ein Merge-Blocker
+       ohne Blockade.
+
+       Die Formel bleibt nachvollziehbar: Kanal = 255 - Anteil * (255 -
+       Kanal der Ausgangsfarbe), also genau das, was color-mix(in srgb)
+       rechnet.
+
+       Textfarbe darauf ist immer --ink, und jedes Paar steht in PAARE in
+       App\Console\Commands\CheckContrast.
+       ------------------------------------------------------------------ */
+
+    /* aus --agree */
+    --topic-arbeit: #EEF0FB;
+    --topic-digitales: #E5E8F9;
+    --topic-medien: #DDE1F6;
+    --topic-recht: #D4D9F4;
+    --topic-stadt: #CCD2F2;
+
+    /* aus --dissent */
+    --topic-bildung: #F4EEF2;
+    --topic-klima: #EFE6EC;
+    --topic-politik: #EADDE5;
+    --topic-social-media: #E4D5DF;
+    --topic-wissenschaft: #DFCCD8;
+
+    /* ------------------------------------------------------------------
        Schrift
 
        Eine Familie fuer alles. Es gibt bewusst keinen zweiten Stack:
@@ -65,6 +102,12 @@
     --size-pseudonym: 12.5px;
     --size-meta: 11px;
     --size-wordmark: 13px;
+
+    /* Zeichen, die als Sinnbild stehen und nicht als Text gelesen werden -
+       der Menueknopf im Kopf. Sie folgen der Typskala nicht, weil sie keine
+       Textebene sind: bei 11px waere der Knopf zwar 44px gross, sein
+       Zeichen aber unsichtbar klein. */
+    --size-icon: 26px;
 
     /* Gewichte */
     --weight-text: 400;
@@ -149,6 +192,22 @@
 
     /* 9,92:1 auf Schwarz. Aufgehellte Pflaume. */
     --dissent: #E79BC8;
+
+    /* Dieselbe Staffelung, nur in die andere Richtung gemischt: gegen
+       --paper, und das ist hier Schwarz. Die hellen Werte von oben zu
+       erben waere kein Schoenheitsfehler, sondern weisse Schrift auf
+       Pastell - 1,1:1. Der Kontrastbefehl faengt genau das ab. */
+    --topic-arbeit: #0C0D14;
+    --topic-digitales: #12141F;
+    --topic-medien: #181B29;
+    --topic-recht: #1D2133;
+    --topic-stadt: #23283D;
+
+    --topic-bildung: #120C10;
+    --topic-klima: #1C1318;
+    --topic-politik: #251920;
+    --topic-social-media: #2E1F28;
+    --topic-wissenschaft: #372530;
 }
 
 /*
@@ -174,5 +233,17 @@
         --muted: #8A8A8A;
         --agree: #93A7FF;
         --dissent: #E79BC8;
+
+        --topic-arbeit: #0C0D14;
+        --topic-digitales: #12141F;
+        --topic-medien: #181B29;
+        --topic-recht: #1D2133;
+        --topic-stadt: #23283D;
+
+        --topic-bildung: #120C10;
+        --topic-klima: #1C1318;
+        --topic-politik: #251920;
+        --topic-social-media: #2E1F28;
+        --topic-wissenschaft: #372530;
     }
 }

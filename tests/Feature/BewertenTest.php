@@ -223,6 +223,29 @@ it('zeigt gaesten die zahlen, aber als weg zur anmeldung', function (): void {
         ->and($html)->not->toContain('<button type="submit"'."\n".'                        class="tally');
 });
 
+it('haelt den prozentsatz am kommentar im dokument, nur nicht im bild', function (): void {
+    // In einem Thread mit dreissig Antworten wiederholt sich dieselbe Zeile
+    // dreissigmal. Sichtbar entfaellt sie deshalb - aber weder fuer eine
+    // Sprachausgabe noch fuer einen Crawler (E6, F7).
+    $comment = app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
+    app(VoteService::class)->cast($this->user, $comment, Vote::DISLIKE);
+
+    $html = $this->get(route('posts.show', $this->post))->getContent();
+
+    expect($html)->toContain('class="contest-statement visually-hidden"')
+        ->and($html)->toContain('100 % widerspruch bei 1 bewertung');
+});
+
+it('laesst den satz am beitrag sichtbar stehen', function (): void {
+    // Die zitierfaehige Aussage aus F7. Sie wird nicht angefasst.
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
+
+    $html = $this->get(route('posts.show', $this->post))->getContent();
+
+    expect($html)->toContain('<p class="contest-statement">0 % widerspruch bei 1 bewertung')
+        ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0 % widerspruch bei 1 bewertung');
+});
+
 it('zeigt die pfeile am beitrag und an jedem kommentar', function (): void {
     app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
 
