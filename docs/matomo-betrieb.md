@@ -18,6 +18,7 @@
 | Anbindung | serverseitig über die HTTP Tracking API |
 | Archiv geprüft | **ja** — GPG-Signatur gültig, siehe „Archiv und Signatur" |
 | Installiert | **ja**, 2. August 2026, als Mittwald-App unter `/html/matomo` |
+| In Betrieb | **ja** — seit 2. August 2026, Site-ID 2, serverseitig gezählt |
 | Erreichbar | `https://analytics.klatxt.de/` — Let's Encrypt, gültig bis 31.10.2026 |
 | PHP der Matomo-App | 8.5.6 (klatxt läuft auf 8.3.31 — zwei Versionen im selben Projekt) |
 
@@ -178,6 +179,31 @@ einem Request aus dem Browser.
 Ein Test hält das fest: `tests/Feature/ReichweitenmessungTest.php` prüft,
 dass weder `matomo.js` noch `_paq` noch `analytics.klatxt.de` im
 ausgelieferten HTML stehen.
+
+## Nachgeprüft am Tag der Inbetriebnahme
+
+Vier Aufrufe über die Live-Seite, danach über die Reporting-API gegengelesen:
+
+| Zusage | Ergebnis |
+|---|---|
+| IP um drei Bytes gekürzt | `94.0.0.0` — gekürzt, wie zugesagt |
+| kein Suchbegriff | aufgezeichnet wurde `https://klatxt.de/suche`, ohne `?q=`. `Actions.getSiteSearchKeywords` liefert **0** Einträge |
+| kein Skript im Browser | `matomo.js`, `_paq` und `analytics.klatxt.de` kommen im ausgelieferten HTML **nicht** vor |
+| CSP ohne externe Quelle | keine `https://`-Quelle im Header |
+| Datenschutzerklärung | Abschnitt „reichweitenmessung" erscheint, seit der Schalter an ist |
+
+**Der Auth-Token muss als POST-Parameter gesendet werden.** Matomo weist ihn
+im Query-String mit 401 ab („is either invalid, expired or is required to be
+sent as a POST parameter"). Der Tracking-Job sendet ohnehin per `asForm()`,
+aber wer die Reporting-API von Hand aufruft, stolpert darüber.
+
+**Zur Besucherzusammensetzung:** die ersten Aufrufe kamen überwiegend als
+Desktop/Linux/Chrome von wechselnden Adressen — das Muster automatisierter
+Zugriffe mit unauffälligem User-Agent. Die Bot-Erkennung in der Middleware ist
+absichtlich grob (Substring-Vergleich am User-Agent) und fängt nur das
+Offensichtliche. Genau deshalb verlangt F8 die getrennte Auswertung über die
+Server-Logfiles: was sich als Browser ausgibt, ist über den User-Agent nicht
+zu widerlegen.
 
 ## Serverkonfiguration
 
