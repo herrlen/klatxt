@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\CommentService;
 use App\Services\PostService;
+use App\Services\VoteService;
 use Database\Seeders\TopicSeeder;
 
 beforeEach(function (): void {
@@ -122,6 +123,104 @@ it('bewertet keinen entwurf', function (): void {
     $this->actingAs($this->user)
         ->post(route('votes.post', $entwurf), ['richtung' => Vote::LIKE])
         ->assertNotFound();
+});
+
+it('macht die zahlen selbst zur bewertung', function (): void {
+    // Es gibt keinen zweiten Knopf mehr: die Zahl mit ihrem Pfeil ist die
+    // Bewertungsaktion. Ein Kasten daneben, der dasselbe tut, verdoppelt nur
+    // die Frage, was gerade gilt.
+    $html = $this->actingAs($this->user)
+        ->get(route('posts.show', $this->post))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('class="tally tally--agree"')
+        ->and($html)->toContain('class="tally tally--dissent"')
+        ->and($html)->toContain('action="'.route('votes.post', $this->post).'"')
+
+        // Die alten Kaesten sind weg, samt ihrer Beschriftung neben der Zahl.
+        ->and($html)->not->toContain('action action--agree')
+        ->and($html)->not->toContain('action action--dissent');
+});
+
+it('haelt die zahl am pfeil, die prozentzeile und das markup auf demselben stand', function (): void {
+    // F5.4 und E7 in einem Test: was im InteractionCounter steht, muss die
+    // Zahl sein, die daneben sichtbar ist - und die, aus der der Satz
+    // gerechnet wird. Eine Abweichung waere nicht nur ein Markup-Fehler.
+    $zweiter = User::factory()->create();
+
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+    $this->actingAs($this->autor)->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
+    $this->actingAs($zweiter)->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
+
+    $html = $this->actingAs($this->user)->get(route('posts.show', $this->post))->getContent();
+
+    // Sichtbar an den Pfeilen: 1 und 2.
+    expect($html)->toContain('<span class="tally__count">1</span>')
+        ->and($html)->toContain('<span class="tally__count">2</span>')
+
+        // Dieselben Zahlen maschinenlesbar.
+        ->and($html)->toContain('content="https://schema.org/LikeAction">'."\n".'    <meta itemprop="userInteractionCount" content="1">')
+        ->and($html)->toContain('content="https://schema.org/DislikeAction">'."\n".'    <meta itemprop="userInteractionCount" content="2">')
+
+        // Und derselbe Stand als Satz: 67 % Widerspruch bei 3 Bewertungen.
+        ->and($html)->toContain('67 % widerspruch bei 3 bewertungen');
+});
+
+it('meldet die bewertung nur noch fuer die sprachausgabe', function (): void {
+    // Sichtbar aendern sich der Balken, die Zahl und die Prozentzeile. Der
+    // eingerueckte Kasten "zustimmung vermerkt." ist weg - aber die Ansage
+    // darf es nicht sein (E6).
+    $html = $this->actingAs($this->user)
+        ->followingRedirects()
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
+        ->getContent();
+
+    expect($html)->toContain('<p class="visually-hidden" role="status" aria-live="polite">zustimmung vermerkt.')
+        ->and($html)->not->toContain('<p class="notice" role="status" aria-live="polite">zustimmung vermerkt.');
+});
+
+it('sagt mit der meldung den neuen stand an, nicht nur die eigene handlung', function (): void {
+    // Wer den Balken nicht sieht, bekommt sonst nach dem Wegfall der
+    // Textmeldung gar nichts mehr - die Zahl muss dieselbe sein wie die im
+    // Satz unter dem Balken.
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+
+    $this->actingAs($this->autor)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
+        ->assertSessionHas('vote_status', 'widerspruch vermerkt. 50 % widerspruch bei 2 bewertungen — stark umstritten');
+
+    // Zuruecknehmen meldet den Stand, der danach gilt.
+    $this->actingAs($this->autor)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
+        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 0 % widerspruch bei 1 bewertung — weitgehend einmütig');
+});
+
+it('laesst auch einen beitrag ohne stimmen bewerten', function (): void {
+    // Frueher entfiel die Zahlenzeile ohne eine einzige Stimme. Jetzt haengt
+    // daran die einzige Bewertungsmoeglichkeit - ein Beitrag ohne Stimmen
+    // kaeme sonst nie zu seiner ersten.
+    $html = $this->actingAs($this->user)->get(route('posts.show', $this->post))->getContent();
+
+    expect($html)->toContain('<span class="tally__count">0</span>')
+        ->and($html)->toContain('noch keine bewertungen.')
+
+        // Eine gezaehlte Null ist keine erfundene Zahl - "0 % widerspruch"
+        // waere eine (E7).
+        ->and($html)->not->toContain('0 % widerspruch');
+});
+
+it('zeigt gaesten die zahlen, aber als weg zur anmeldung', function (): void {
+    // Ueber den Service und nicht ueber die Route: actingAs gilt fuer den
+    // Rest des Tests, der naechste Aufruf waere also kein Gastaufruf mehr.
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
+
+    $html = $this->get(route('posts.show', $this->post))->getContent();
+
+    // Die Zahlen bleiben stehen - nur eben als Link, nicht als Knopf.
+    expect($html)->toContain('<a href="'.route('login').'" class="tally tally--agree">')
+        ->and($html)->toContain('<span class="tally__count">1</span>')
+        ->and($html)->not->toContain('<button type="submit"'."\n".'                        class="tally');
 });
 
 it('zeigt die pfeile am beitrag und an jedem kommentar', function (): void {

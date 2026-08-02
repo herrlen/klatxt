@@ -102,24 +102,13 @@
             <x-wordmark/>
         </a>
 
-        {{-- Mittig zwischen Marke und Konto. Auf 430 px rutscht es in eine
-             eigene Zeile darunter, statt die beiden Enden zu quetschen -
-             das Feld bleibt dabei über die volle Breite antippbar. --}}
+        {{-- Rechts neben der Marke, schmal gehalten: das Feld ist ein Weg
+             zurück in den Bestand, nicht das Hauptangebot der Seite. Die
+             volle Breite hat es dort, wo gesucht wird - auf /suche. --}}
         <x-search-form :begriff="request()->query('q', '')" class="masthead__search"/>
 
-        <nav class="meta" aria-label="Konto" style="display: flex; gap: var(--space-md)">
-            @auth
-                {{-- Schreiben erscheint erst mit bestätigter Adresse. Ein
-                     Link, der nur zu einer Sperre führt, ist kein Angebot. --}}
-                @if (auth()->user()->hasVerifiedEmail())
-                    <a href="{{ route('posts.create') }}" class="plain">schreiben</a>
-                @endif
-                <a href="{{ route('account.show') }}" class="plain">{{ auth()->user()->pseudonym }}</a>
-            @else
-                <a href="{{ route('login') }}" class="plain">{{ __('klatxt.auth.login') }}</a>
-            @endauth
-
-            <x-theme-switch/>
+        <nav class="meta" aria-label="Konto">
+            <x-account-menu/>
         </nav>
     </div>
 </header>

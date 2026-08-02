@@ -8,13 +8,23 @@
         && auth()->user()->hasVerifiedEmail()
         && ! $post->isDraft();
 
+    /*
+     * Die Krume endet beim Thema, nicht beim Beitragstitel.
+     *
+     * Der Titel steht als Überschrift unmittelbar darunter - ihn eine Zeile
+     * vorher zu wiederholen sagt nichts Neues und schiebt bei einem langen
+     * Titel den Balken nach unten. Das Thema dagegen ist der einzige Weg
+     * nach oben, den es gibt: ohne Folgen, Hashtags und klickbare Links
+     * entsteht die interne Verlinkung ausschließlich hier.
+     *
+     * Ohne Thema bleibt eine einstufige Kette übrig - die zeigt die
+     * Komponente nicht an, und dann steht auch kein BreadcrumbList im Kopf.
+     */
     $stationen = [['name' => 'klatxt', 'url' => url('/')]];
 
     if ($post->topic) {
         $stationen[] = ['name' => $post->topic->name, 'url' => route('topics.show', $post->topic)];
     }
-
-    $stationen[] = ['name' => $post->title, 'url' => $post->canonicalUrl()];
 @endphp
 
 <x-layouts.app
@@ -23,12 +33,14 @@
     :canonical="$post->canonicalUrl()"
     :indexable="$post->isIndexable()"
     og-type="article"
-    :schema="[Schema::breadcrumb($stationen)]"
+    :schema="count($stationen) > 1 ? [Schema::breadcrumb($stationen)] : []"
 >
     <x-status/>
 
-    {{-- Dieselbe Liste, die oben als BreadcrumbList im Kopf steht. --}}
-    <x-breadcrumb :stationen="$stationen"/>
+    {{-- Dieselbe Liste, die oben als BreadcrumbList im Kopf steht. Die
+         letzte Station ist hier das Thema und damit ein Link - die Seite,
+         auf der man steht, kommt in der Kette nicht mehr vor. --}}
+    <x-breadcrumb :stationen="$stationen" :aktuell="false"/>
 
     {{--
         Ab hier Microdata, nicht JSON-LD.

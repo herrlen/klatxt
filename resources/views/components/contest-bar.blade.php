@@ -41,7 +41,23 @@
     </div>
 
     @unless ($compact)
-        @if ($share !== null)
+        {{--
+            Die Bewertungen.
+
+            Wo bewertet werden kann, füllt der Slot diese Zeile: dann sind
+            die Zahlen selbst die Knöpfe. Wo nicht - im Feed, an einem
+            Entwurf -, stehen sie still da und sind für die Sprachausgabe
+            ausgeblendet, weil der Satz darunter dasselbe sagt.
+
+            Die Zeile steht auch ohne eine einzige Stimme. Vorher entfiel
+            sie dann; jetzt hinge daran die einzige Möglichkeit zu bewerten,
+            und ein Beitrag ohne Stimmen käme nie zu seiner ersten. Eine
+            gezählte Null ist keine erfundene Zahl - im Gegensatz zu "0 %
+            widerspruch", das weiterhin nicht behauptet wird.
+        --}}
+        @if ($slot->isNotEmpty())
+            {{ $slot }}
+        @elseif ($share !== null)
             {{-- Symbol und Position tragen die Bedeutung mit, damit
                  Zustimmung und Widerspruch nicht allein an der Farbe
                  hängen. Vorgelesen wird stattdessen der Satz darunter. --}}
@@ -49,19 +65,17 @@
                 <span class="bar-legend__agree">&#9650; {{ $agree }}</span>
                 <span class="bar-legend__dissent">{{ $dissent }} &#9660;</span>
             </p>
+        @endif
 
-            {{ $slot }}
-
-            {{-- Textäquivalent des Balkens (E6) und zitierfähige Aussage
-                 für Antwortmaschinen (F7) in einem Satz. Echter Text im
-                 ersten HTML, kein aria-label und kein Nachladen. --}}
+        {{-- Textäquivalent des Balkens (E6) und zitierfähige Aussage für
+             Antwortmaschinen (F7) in einem Satz. Echter Text im ersten
+             HTML, kein aria-label und kein Nachladen. --}}
+        @if ($share !== null)
             <p @class([
                    'contest-statement',
                    'contest-statement--contested' => Contest::isStronglyContested($agree, $dissent),
                ])>{{ $satz }}</p>
         @else
-            {{ $slot }}
-
             <p class="contest-statement">{{ __('klatxt.vote.none_yet') }}</p>
         @endif
     @endunless

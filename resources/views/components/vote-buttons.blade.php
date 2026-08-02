@@ -1,45 +1,83 @@
-@props(['route', 'eigene' => null])
+@props(['votable', 'route', 'eigene' => null])
 
 @php
     use App\Models\Vote;
 
-    // Zeichen, Beschriftung, Farbvariante je Richtung. Die Farbvariante
+    $agree = (int) $votable->agree_count;
+    $dissent = (int) $votable->dissent_count;
+
+    // Zeichen, Zahl, Beschriftung, Farbvariante je Richtung. Die Farbvariante
     // heißt weiter agree/dissent - das sind die Namen der Gestaltungstoken
     // aus A4, nicht die der Stimmwerte.
     $richtungen = [
-        Vote::LIKE => ['▲', __('klatxt.vote.like'), 'agree'],
-        Vote::DISLIKE => ['▼', __('klatxt.vote.dislike'), 'dissent'],
+        Vote::LIKE => ['▲', $agree, __('klatxt.vote.like'), 'agree'],
+        Vote::DISLIKE => ['▼', $dissent, __('klatxt.vote.dislike'), 'dissent'],
     ];
+
+    $angemeldet = auth()->check();
+    $darfBewerten = $angemeldet && auth()->user()->hasVerifiedEmail();
 @endphp
 
-{{-- Zustimmung und Widerspruch als zwei Pfeile.
+{{-- Zustimmung und Widerspruch - die Zahlen selbst.
 
-     Die Richtung hängt nie allein an der Farbe: das Dreieck zeigt sie,
-     aria-pressed sagt sie an, und die Beschriftung nennt sie im Klartext.
+     Es gibt keine zweite Bewertungsfläche mehr: die Zahl mit ihrem Pfeil ist
+     der Knopf. Ein Kasten daneben, der dasselbe tut, verdoppelt nur die
+     Frage, was gerade gilt.
 
-     Für Gäste steht hier ein Hinweis statt eines Knopfes, der ohnehin
-     abgewiesen würde. --}}
-<div class="actions">
-    @auth
-        @if (auth()->user()->hasVerifiedEmail())
-            @foreach ($richtungen as $richtung => [$zeichen, $beschriftung, $variante])
-                <form method="POST" action="{{ $route }}">
-                    @csrf
-                    <input type="hidden" name="richtung" value="{{ $richtung }}">
+     Die Richtung hängt nie allein an der Farbe: das Dreieck zeigt sie, die
+     Seite im Balken wiederholt sie, aria-pressed sagt den eigenen Stand an,
+     und die ausgeblendete Beschriftung nennt ihn ausgeschrieben - vorgelesen
+     wird "zustimmung 32", nicht "32".
 
-                    <x-act-button
-                        :variant="$variante"
-                        :pressed="$eigene === $richtung"
-                        :symbol="$zeichen"
-                        type="submit"
-                        title="{{ $eigene === $richtung ? $beschriftung.' '.__('klatxt.vote.withdraw') : $beschriftung }}"
-                    >{{ $beschriftung }}</x-act-button>
-                </form>
-            @endforeach
+     Die Reihenfolge im Markup ist auf beiden Seiten dieselbe, damit sie
+     vorgelesen gleich klingt. Dass die Zahl beim Widerspruch links vom Pfeil
+     steht, macht das CSS.
+
+     Für Gäste steht hier ein Weg zur Anmeldung statt eines Knopfes, der
+     ohnehin abgewiesen würde. --}}
+<div class="bar-legend">
+    @foreach ($richtungen as $richtung => [$zeichen, $zahl, $beschriftung, $variante])
+        @if ($darfBewerten)
+            <form method="POST" action="{{ $route }}">
+                @csrf
+                <input type="hidden" name="richtung" value="{{ $richtung }}">
+
+                <button type="submit"
+                        class="tally tally--{{ $variante }}"
+                        aria-pressed="{{ $eigene === $richtung ? 'true' : 'false' }}"
+                        title="{{ $eigene === $richtung ? $beschriftung.' '.__('klatxt.vote.withdraw') : $beschriftung }}">
+                    <span class="visually-hidden">{{ $beschriftung }}</span>
+                    <span class="tally__symbol" aria-hidden="true">{{ $zeichen }}</span>
+                    <span class="tally__count">{{ $zahl }}</span>
+                </button>
+            </form>
+        @elseif ($angemeldet)
+            {{-- Angemeldet, aber ohne bestätigte Adresse: die Zahlen bleiben
+                 stehen, nur ohne Handlung. Vorgelesen wird stattdessen der
+                 Satz unter dem Balken, deshalb aria-hidden. --}}
+            <span class="tally tally--{{ $variante }} tally--still" aria-hidden="true">
+                <span class="tally__symbol">{{ $zeichen }}</span>
+                <span class="tally__count">{{ $zahl }}</span>
+            </span>
         @else
-            <span class="meta">{{ __('klatxt.vote.verify_hint') }}</span>
+            <a href="{{ route('login') }}" class="tally tally--{{ $variante }}">
+                <span class="visually-hidden">{{ $beschriftung }}</span>
+                <span class="tally__symbol" aria-hidden="true">{{ $zeichen }}</span>
+                <span class="tally__count">{{ $zahl }}</span>
+            </a>
         @endif
-    @else
-        <a href="{{ route('login') }}" class="plain meta">{{ __('klatxt.vote.login_hint') }}</a>
-    @endauth
+    @endforeach
 </div>
+
+{{-- Was fehlt, um bewerten zu dürfen. Steht unter den Zahlen, weil es sich
+     auf sie bezieht - und bleibt stehen, auch wenn die Zahlen anklickbar
+     aussehen. --}}
+@if (! $darfBewerten)
+    <p class="meta">
+        @if ($angemeldet)
+            {{ __('klatxt.vote.verify_hint') }}
+        @else
+            {{ __('klatxt.vote.login_hint') }}
+        @endif
+    </p>
+@endif

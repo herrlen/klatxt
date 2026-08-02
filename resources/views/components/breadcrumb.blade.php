@@ -1,4 +1,4 @@
-@props(['stationen' => []])
+@props(['stationen' => [], 'aktuell' => true])
 
 {{--
     Der Navigationspfad.
@@ -10,6 +10,11 @@
     Die letzte Station ist kein Link: sie ist die Seite, auf der man steht.
     aria-current sagt das an, statt es nur optisch zu behaupten.
 
+    Ausnahme ist "aktuell => false". Der Beitrag zeigt in seiner Krume das
+    Thema statt des eigenen Titels - dann endet die Kette vor der aktuellen
+    Seite, und die letzte Station ist ein Weg, kein Standort. Ein
+    aria-current darauf hieße, die Themenseite sei die geöffnete.
+
     Als <ol>, weil die Reihenfolge Information trägt. Der Schrägstrich kommt
     aus dem CSS und ist für die Sprachausgabe ausgeblendet - vorgelesen wäre
     er nur Geräusch.
@@ -19,7 +24,7 @@
         <ol class="breadcrumb__list">
             @foreach ($stationen as $i => $station)
                 <li class="breadcrumb__item">
-                    @if ($loop->last)
+                    @if ($loop->last && $aktuell)
                         <span aria-current="page">{{ $station['name'] }}</span>
                     @else
                         <a href="{{ $station['url'] }}" class="plain">{{ $station['name'] }}</a>

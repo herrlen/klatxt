@@ -228,27 +228,21 @@ select {
 .search {
     display: flex;
     align-items: stretch;
-    gap: var(--space-xs);
+    /* Damit das Feld in einer engen Kopfzeile schrumpfen darf, statt sie
+       aufzureissen. */
+    min-width: 0;
 }
 
-/* In der Kopfzeile: volle Breite in der zweiten Zeile, ab 640 px mittig
-   zwischen Marke und Konto. */
+/* In der Kopfzeile schmal und rechts, direkt vor dem Menue.
+
+   Das Feld ist der Weg zurueck in den Bestand, nicht das Hauptangebot der
+   Seite - 200px reichen fuer einen Suchbegriff und lassen auf 430px Platz
+   fuer Marke und Menue daneben. Die volle Breite bekommt es dort, wo
+   tatsaechlich gesucht wird: auf /suche. */
 .masthead__search {
-    order: 3;
-    flex: 1 0 100%;
-}
-
-@media (min-width: 640px) {
-    .masthead__inner {
-        flex-wrap: nowrap;
-    }
-
-    .masthead__search {
-        order: 0;
-        flex: 1 1 auto;
-        max-width: 320px;
-        margin: 0 auto;
-    }
+    flex: 1 1 auto;
+    max-width: 200px;
+    margin-left: auto;
 }
 
 .search__input {
@@ -303,17 +297,93 @@ select {
     border-color: var(--rule);
 }
 
-.search__submit {
+/* --------------------------------------------------------------------------
+   Das Menue im Kopf
+
+   Ein <details>: aufklappen und zuklappen kann der Browser selbst, mit Enter
+   und mit Space, und ohne JavaScript bleibt es bedienbar. Anmelden, abmelden
+   und das eigene Konto sind keine Zugabe, die man an ein Skript haengen
+   darf.
+
+   Kein Bild, keine Initialen, kein Kreis (A3) - der Knopf traegt drei
+   Striche und sonst nichts.
+   -------------------------------------------------------------------------- */
+
+.menu {
+    position: relative;
+}
+
+.menu__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    color: var(--ink);
+    border: 1px solid transparent;
+    cursor: pointer;
+    /* Das Dreieck, das Browser vor ein summary setzen, ergaebe hier einen
+       zweiten Zustandsanzeiger neben dem Rahmen. */
+    list-style: none;
+}
+
+.menu__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.menu[open] .menu__toggle {
+    border-color: var(--rule);
+}
+
+.menu__panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+}
+
+/* Struktur entsteht ueber Linien, nicht ueber Flaechen - hier genauso wie
+   sonst im System. */
+.menu__panel > * + * {
+    border-top: 1px solid var(--rule);
+}
+
+/* Der Umschalter der Darstellung ist ein eigenes Formular und wird hier zum
+   Menueeintrag wie jeder andere. */
+.menu__item,
+.menu__panel .themeswitch,
+.menu__panel .themeswitch__button {
+    display: flex;
+    align-items: center;
+    width: 100%;
     min-height: var(--touch);
-    min-width: var(--touch);
-    padding: 0 var(--space-sm);
+    padding: 0 var(--space-md);
     font-family: var(--mono);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--rule);
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    text-align: left;
+    text-decoration: none;
     cursor: pointer;
+}
+
+.menu__panel .themeswitch {
+    padding: 0;
+}
+
+/* Der gedrueckte Zustand des Umschalters kommt weiter aus aria-pressed und
+   nicht aus einer Klasse - im Menue faerbt er nur den Text, weil ein
+   zweiter Rahmen im Panel niemandem etwas sagt. */
+.menu__panel .themeswitch__button[aria-pressed="true"] {
+    border: 0;
+    font-weight: var(--weight-strong);
 }
 
 .card {
@@ -385,8 +455,12 @@ select {
     opacity: 0.5;
 }
 
+/* Die Zeile unter dem Balken. Traegt entweder zwei stille Zahlen oder zwei
+   Bewertungsknoepfe - die Zeile selbst bleibt dieselbe, damit der Balken in
+   beiden Faellen gleich sitzt. */
 .bar-legend {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-sm);
     margin-top: var(--space-xs);
@@ -477,19 +551,79 @@ select {
     text-decoration: none;
 }
 
-.action[aria-pressed="true"].action--agree {
-    border-color: var(--agree);
-    color: var(--agree);
-}
-
-.action[aria-pressed="true"].action--dissent {
-    border-color: var(--dissent);
-    color: var(--dissent);
-}
-
 /* Das Symbol vor der Beschriftung. Traegt die Bedeutung mit, damit
    Zustimmung und Widerspruch nicht allein an der Farbe haengen. */
 .action__symbol {
+    line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Die Zahlen als Bewertung
+
+   Es gibt keine zweite Bewertungsflaeche mehr: die Zahl mit ihrem Pfeil ist
+   der Knopf. Daraus folgen zwei Anforderungen, die sich widersprechen -
+   anklickbar aussehen, aber nicht wie der Kasten aussehen, der hier vorher
+   stand.
+
+   Aufgeloest ueber den Rahmen: er ist da (transparent, also im Layout
+   eingerechnet) und wird erst bei Hover und Fokus sichtbar. Nichts springt,
+   und im Ruhezustand bleibt die Zeile eine Zeile mit zwei Zahlen.
+
+   Die Trefferflaeche ist die ganze Flaeche, nicht die Glyphe: min-width und
+   min-height stehen auf 44px, auch wenn "▲ 0" schmaler waere.
+   -------------------------------------------------------------------------- */
+
+.tally {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: var(--touch);
+    min-width: var(--touch);
+    padding: 0 var(--space-xs);
+    font-family: var(--mono);
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-meta);
+    background: transparent;
+    border: 1px solid transparent;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* Zustimmung und Widerspruch nie allein ueber Farbe: das Symbol steht
+   dabei, und die Seite im Balken sagt es ein drittes Mal. */
+.tally--agree {
+    color: var(--agree);
+}
+
+.tally--dissent {
+    color: var(--dissent);
+    /* Zahl aussen, Pfeil zur Mitte - so laeuft auch der Balken darueber. Im
+       Markup stehen beide Seiten in derselben Reihenfolge, damit sie
+       vorgelesen gleich klingen. */
+    flex-direction: row-reverse;
+}
+
+/* Ohne bestaetigte Adresse steht die Zahl still da. Kein Zeigefinger fuer
+   etwas, das nicht geht. */
+.tally--still {
+    cursor: default;
+}
+
+button.tally:hover,
+a.tally:hover {
+    border-color: var(--rule);
+}
+
+/* Die eigene Stimme. Nicht nur ueber Farbe - die traegt hier schon die
+   Richtung -, sondern ueber Rahmen und Schriftschnitt. Nach dem Wegfall der
+   Textmeldung ist das die Rueckmeldung, dass die Stimme steht. */
+.tally[aria-pressed="true"] {
+    border-color: currentColor;
+    font-weight: var(--weight-strong);
+}
+
+.tally__symbol {
     line-height: 1;
 }
 

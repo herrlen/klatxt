@@ -87,7 +87,13 @@ return [
     'search' => [
         'label' => 'suchen',
         'placeholder' => 'suchen',
-        'submit' => 'los',
+
+        // Der Knopf ist nur noch optisch weg, nicht aus dem Markup:
+        // abgeschickt wird mit der Eingabetaste, aber Schaltersteuerung und
+        // Sprachausgabe brauchen ein Bedienelement, das sie ansteuern können.
+        // Deshalb "suche starten" und nicht "los" - allein vorgelesen sagt
+        // "los" nicht, wohin.
+        'submit' => 'suche starten',
         'title' => 'suche',
         'invite' => 'gib mindestens :min zeichen ein.',
         'too_short' => 'mindestens :min zeichen - kürzere begriffe treffen fast alles.',
@@ -127,6 +133,12 @@ return [
         'breadcrumb' => 'navigationspfad',
         'topics' => 'themen',
         'home' => 'klatxt',
+
+        // Der Knopf im Kopf. Das Zeichen davor ist für die Sprachausgabe
+        // ausgeblendet - drei Striche sind kein Wort.
+        'menu' => 'menü',
+        'profile' => 'profil',
+        'write' => 'schreiben',
     ],
 
 ];

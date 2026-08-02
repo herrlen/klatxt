@@ -195,6 +195,29 @@ function sortierung(form) {
     auswahl.addEventListener('change', () => form.submit());
 }
 
+/**
+ * Das Menue im Kopf: ESC schliesst und gibt den Fokus zurueck.
+ *
+ * Alles andere kann <details> selbst - oeffnen und schliessen mit Enter und
+ * Space, den Zustand im open-Attribut, und das alles ohne dieses Skript.
+ * Ergaenzt wird hier genau das eine Stueck, das der Browser nicht mitbringt.
+ * Faellt das Skript aus, bleibt das Menue benutzbar; es schliesst dann eben
+ * ueber denselben Knopf, ueber den es aufgegangen ist.
+ */
+function menue(details) {
+    const knopf = details.querySelector('summary');
+
+    details.addEventListener('keydown', (ereignis) => {
+        if (ereignis.key !== 'Escape' || !details.open) {
+            return;
+        }
+
+        details.open = false;
+        knopf.focus();
+    });
+}
+
+document.querySelectorAll('[data-menu]').forEach(menue);
 document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);
 document.querySelectorAll('[data-form="antwort"]').forEach(antwortformular);
 document.querySelectorAll('[data-sortbar]').forEach(sortierung);

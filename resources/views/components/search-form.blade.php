@@ -21,11 +21,13 @@
     type="search" statt text: das Telefon zeigt dann eine Lupentaste statt
     einer Eingabetaste, und der Browser bietet das Leeren an.
 --}}
+{{-- merge und nicht class="search" neben {{ $attributes }}: sonst stehen zwei
+     class-Attribute im Tag, der Browser nimmt das erste, und die Klasse der
+     aufrufenden Seite faellt still unter den Tisch. --}}
 <form method="GET"
       action="{{ route('search') }}"
       role="search"
-      class="search"
-      {{ $attributes }}>
+      {{ $attributes->merge(['class' => 'search']) }}>
     <label for="{{ $feldId }}" class="visually-hidden">{{ __('klatxt.search.label') }}</label>
 
     <input type="search"
@@ -39,8 +41,10 @@
            autocomplete="off"
            @if ($autofocus) autofocus @endif>
 
-    {{-- Sichtbar und nicht nur per Eingabetaste erreichbar: auf einem
-         Telefon mit externer Tastatur oder per Schaltersteuerung ist die
-         Eingabetaste kein verlässlicher Weg. --}}
-    <button type="submit" class="search__submit">{{ __('klatxt.search.submit') }}</button>
+    {{-- Abgeschickt wird mit der Eingabetaste. Der Knopf bleibt trotzdem im
+         Markup und verschwindet nur optisch: per Schaltersteuerung oder mit
+         einer Sprachausgabe ist die Eingabetaste kein verlässlicher Weg, und
+         "visually-hidden" hält ihn in der Tabreihenfolge - anders als
+         hidden oder display:none. --}}
+    <button type="submit" class="visually-hidden">{{ __('klatxt.search.submit') }}</button>
 </form>

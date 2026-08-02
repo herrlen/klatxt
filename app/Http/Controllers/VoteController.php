@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Vote;
 use App\Services\VoteService;
+use App\Support\Contest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,10 +61,31 @@ class VoteController extends Controller
 
         $ergebnis = $this->votes->cast($request->user(), $votable, $daten['richtung']);
 
-        return redirect($zurueck)->with('status', match ($ergebnis) {
+        $meldung = match ($ergebnis) {
             Vote::LIKE => __('klatxt.vote.liked'),
             Vote::DISLIKE => __('klatxt.vote.disliked'),
             default => __('klatxt.vote.withdrawn'),
-        });
+        };
+
+        /*
+         * Der neue Stand als Satz - derselbe, der unter dem Balken steht.
+         *
+         * Sichtbar meldet sich die Bewertung nicht mehr: es aendern sich der
+         * Balken, die Zahl am Pfeil und die Prozentzeile. Wer den Balken
+         * nicht sieht, braucht die Aenderung trotzdem, und zwar als
+         * dieselbe Zahl - deshalb kommt sie aus Contest::statement und nicht
+         * aus einer zweiten Formulierung.
+         *
+         * refresh(), weil VoteService die Zaehler frisch ausgezaehlt in die
+         * Zeile geschrieben hat - das Modell in der Hand ist danach alt.
+         */
+        $votable->refresh();
+
+        $stand = Contest::statement(
+            (int) $votable->getAttribute('agree_count'),
+            (int) $votable->getAttribute('dissent_count'),
+        );
+
+        return redirect($zurueck)->with('vote_status', trim($meldung.' '.$stand));
     }
 }

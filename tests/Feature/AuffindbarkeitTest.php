@@ -475,14 +475,29 @@ it('zeigt den navigationspfad sichtbar und maschinenlesbar gleich an', function 
 
     $html = $this->get($this->post->canonicalUrl())->getContent();
 
-    // Sichtbar: klatxt / Stadt / Titel
+    // Sichtbar: klatxt / Stadt. Der Beitragstitel steht als Ueberschrift
+    // unmittelbar darunter und wird eine Zeile vorher nicht wiederholt.
     expect($html)->toContain('aria-label="navigationspfad"')
-        ->and($html)->toContain('<span aria-current="page">'.$this->post->title.'</span>');
+        ->and($html)->toContain('<a href="'.route('topics.show', $this->thema).'" class="plain">'.$this->thema->name.'</a>')
+        ->and($html)->not->toContain('<span aria-current="page">'.$this->post->title.'</span>');
 
     // Und dieselbe Kette im Markup. Eine sichtbare Krume, die etwas anderes
     // sagt als die maschinenlesbare, ist schlimmer als gar keine.
     expect($html)->toContain('"@type":"BreadcrumbList"')
-        ->and($html)->toContain('"name":"'.$this->thema->name.'"');
+        ->and($html)->toContain('"name":"'.$this->thema->name.'"')
+        ->and($html)->not->toContain('"name":"'.$this->post->title.'"');
+});
+
+it('laesst die krume auch im markup weg, wo kein thema haengt', function (): void {
+    // Ohne Thema bliebe eine einstufige Kette uebrig. Sichtbar zeigt die
+    // Komponente sie nicht - dann darf auch kein BreadcrumbList im Kopf
+    // stehen, der einen Weg behauptet, den es nicht gibt.
+    $this->post->forceFill(['topic_id' => null])->save();
+
+    $html = $this->get($this->post->canonicalUrl())->getContent();
+
+    expect($html)->not->toContain('aria-label="navigationspfad"')
+        ->and($html)->not->toContain('"@type":"BreadcrumbList"');
 });
 
 it('laesst die krume weg, wo es keinen weg zu zeigen gibt', function (): void {
