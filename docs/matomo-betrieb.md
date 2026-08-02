@@ -17,7 +17,9 @@
 | Vorgesehene Adresse | `analytics.klatxt.de` |
 | Anbindung | serverseitig über die HTTP Tracking API |
 | Archiv geprüft | **ja** — GPG-Signatur gültig, siehe „Archiv und Signatur" |
-| Installiert | **nein — siehe „Offene Punkte"** |
+| Installiert | **ja**, 2. August 2026, als Mittwald-App unter `/html/matomo` |
+| Erreichbar | `https://analytics.klatxt.de/` — Let's Encrypt, gültig bis 31.10.2026 |
+| PHP der Matomo-App | 8.5.6 (klatxt läuft auf 8.3.31 — zwei Versionen im selben Projekt) |
 
 Was hier steht und **nicht** verifiziert werden konnte, ist als offener Punkt
 markiert. Eine Installationsanleitung, die geraten ist, ist schlechter als
@@ -108,9 +110,16 @@ Werkzeugliste kennt `uninstall`, `get`, `update`, `upgrade` und `ssh` — kein
 
 ### Archiv und Signatur
 
-Immer frisch von `builds.matomo.org`, nie aus einer herumliegenden Kopie —
-eine lokale ZIP-Datei ist eine Drittquelle, und Matomo warnt davor
-ausdrücklich.
+**Für diese Installation nicht angewendet:** Matomo steht in Mittwalds
+App-Katalog und wurde von dort als verwaltete App installiert. Die
+Signaturprüfung unten galt dem manuell geladenen Archiv und ist damit ein
+Beleg für die Version, nicht für die ausgelieferten Dateien — was Mittwald
+installiert hat, ist nicht dasselbe Artefakt.
+
+Der folgende Weg gilt für eine manuelle Installation und für den Fall, dass
+die Instanz später aus dem Katalog herausgelöst wird. Immer frisch von
+`builds.matomo.org`, nie aus einer herumliegenden Kopie — eine lokale
+ZIP-Datei ist eine Drittquelle, und Matomo warnt davor ausdrücklich.
 
 **Den Schlüssel nicht von `builds.matomo.org` holen.** Er liegt dort neben dem
 Archiv — wäre der Host kompromittiert, kämen Archiv und Schlüssel aus
@@ -214,8 +223,27 @@ Deshalb (F6):
 - zusätzlich `X-Robots-Tag: noindex, nofollow` als Header
 - kein Eintrag in der Sitemap von klatxt.de
 
-Matomo bringt eine eigene `robots.txt` mit, die genau das tut — **nach der
-Installation prüfen, dass sie ausgeliefert wird.**
+**Matomos mitgelieferte `robots.txt` reicht dafür nicht.** Geprüft am
+2. August 2026 an der laufenden Instanz:
+
+- Sie nennt rund 26 Crawler **namentlich** (`Googlebot`, `Bingbot`, `Slurp`,
+  `YandexBot`, `AhrefsBot`, `facebookexternalhit` …) und sperrt diese.
+- Ein Block für `User-agent: *` **fehlt**. Alles, was nicht in der Liste
+  steht, ist damit nicht gesperrt — darunter ausgerechnet `OAI-SearchBot`,
+  `Claude-SearchBot`, `PerplexityBot`, `GPTBot`, `ClaudeBot`, `CCBot` und
+  `Applebot-Extended`.
+- Die Anmeldeseite trägt zwar `<meta name="robots" content="noindex,nofollow">`,
+  aber es gibt **keinen** `X-Robots-Tag`-Header.
+
+Das sind genau die Agents, die klatxts eigene `robots.txt` bewusst
+unterscheidet — und für F7 die heikelsten: eine zweite indexierbare Subdomain
+unter demselben Kunstwort ordnet Aussagen der falschen Sache zu.
+
+> **Offener Punkt:** Ergänzen um einen `User-agent: *` / `Disallow: /`-Block,
+> besser zusätzlich um einen `X-Robots-Tag: noindex, nofollow` auf
+> Server-Ebene. Eine Änderung an Matomos eigener `robots.txt` überlebt ein
+> Update der verwalteten App möglicherweise nicht — der Header ist der
+> haltbarere Weg.
 
 ## Updates — die Verantwortung, die sonst niemand hat
 
@@ -241,9 +269,12 @@ Deshalb verbindlich:
 
 | Punkt | Stand |
 |---|---|
-| DNS für `analytics.klatxt.de` | **erledigt** — löst auf 45.144.186.31 auf |
-| VirtualHost `analytics.klatxt.de` | **offen** — der Host erreicht Mittwald, bekommt aber „Keine Website hinterlegt": es gibt kein Ziel |
-| Zweite App-Installation für Matomo | **offen** — muss in mStudio angelegt werden, die Mittwald-API bietet kein App-Install-Werkzeug (nur uninstall, get, update, upgrade, ssh) |
+| DNS, VirtualHost, App-Installation | **erledigt** — in mStudio aus dem App-Katalog, nicht über die API: dort gibt es kein Install-Werkzeug (nur uninstall, get, update, upgrade, ssh) |
+| `robots.txt` der Subdomain | **offen** — sperrt die Antwort- und Trainings-Crawler nicht, siehe oben |
+| Update-Verantwortung | **zu klären** — als Katalog-App könnte Mittwald die Updates übernehmen. Das ändert den Abschnitt unten, ist aber nicht belegt: die API listet die Installation noch nicht |
+| `MATOMO_SITE_ID`, `MATOMO_TOKEN_AUTH` | **offen** — aus der Matomo-Oberfläche, danach in die Server-.env |
+| Cronjob `core:archive` | offen |
+| Datenaufbewahrung auf 180 Tage | offen, in der Matomo-Oberfläche |
 | Zweite MySQL-Datenbank + eingeschränkter Benutzer | offen |
 | Cronjob `core:archive` | offen, Anlageweg ungeklärt |
 | Rechtsgrundlage cookiefreies Tracking | siehe unten |
