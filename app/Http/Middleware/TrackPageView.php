@@ -58,7 +58,20 @@ class TrackPageView
         }
 
         SendMatomoPageView::dispatch(
-            url: $request->fullUrl(),
+            /*
+             * Ohne Query-String. Das ist keine Sparsamkeit, sondern eine
+             * Notwendigkeit: an /suche haengt der Suchbegriff im Parameter q,
+             * und der ist Nutzertext - unveroeffentlicht noch dazu. Ihn an
+             * ein Analysewerkzeug zu schicken hebt genau die Entscheidung
+             * auf, die im Suchformular steht ("haelt die Suchbegriffe aus
+             * den Serverlogs heraus").
+             *
+             * Die uebrigen Parameter fehlen dabei auch, und das passt: sort
+             * und seite erzeugen laut F1 keine eigene Seite, sondern
+             * dieselbe Liste in anderer Reihenfolge. Ihr Canonical zeigt
+             * ohnehin auf die parameterlose Form.
+             */
+            url: $request->url(),
             title: $this->titel($request),
             referrer: $this->eigenerReferrer($request) ? null : $request->headers->get('referer'),
             maskedIp: $this->maskieren((string) $request->ip()),

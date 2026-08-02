@@ -160,6 +160,25 @@ Matomo veröffentlicht **keine** `.sha256`-Datei (geprüft: 404). Die Prüfsumme
 oben ist eine eigene Notiz, kein Abgleich mit einem veröffentlichten Wert —
 die Authentizität trägt allein die Signatur.
 
+## Der JavaScript-Schnipsel wird nicht eingebaut
+
+Matomo zeigt unter „Tracking-Code anzeigen" den üblichen `_paq`-Block. **Er
+gehört nicht in das Layout.** Er würde genau das zurückholen, was die
+serverseitige Anbindung vermeidet:
+
+- `matomo.js` nachladen — 22.162 B gzip, das Zwanzigfache des heutigen Bundles
+- ein Cookie setzen, `setCookieDomain "*.klatxt.de"`
+- eine externe Quelle in der CSP nötig machen
+- ohne JavaScript gar nicht messen
+
+Der `<noscript>`-Teil des Schnipsels wäre ebenfalls falsch: er lädt ein
+Zählpixel von `analytics.klatxt.de` und macht die Subdomain damit doch zu
+einem Request aus dem Browser.
+
+Ein Test hält das fest: `tests/Feature/ReichweitenmessungTest.php` prüft,
+dass weder `matomo.js` noch `_paq` noch `analytics.klatxt.de` im
+ausgelieferten HTML stehen.
+
 ## Serverkonfiguration
 
 Alle Werte gehören in `matomo/config/config.ini.php`.
@@ -272,7 +291,9 @@ Deshalb verbindlich:
 | DNS, VirtualHost, App-Installation | **erledigt** — in mStudio aus dem App-Katalog, nicht über die API: dort gibt es kein Install-Werkzeug (nur uninstall, get, update, upgrade, ssh) |
 | `robots.txt` der Subdomain | **offen** — sperrt die Antwort- und Trainings-Crawler nicht, siehe oben |
 | Update-Verantwortung | **zu klären** — als Katalog-App könnte Mittwald die Updates übernehmen. Das ändert den Abschnitt unten, ist aber nicht belegt: die API listet die Installation noch nicht |
-| `MATOMO_SITE_ID`, `MATOMO_TOKEN_AUTH` | **offen** — aus der Matomo-Oberfläche, danach in die Server-.env |
+| `MATOMO_SITE_ID` | **geklärt: `2`** (Site 1 ist die von Matomo selbst angelegte Standardseite) |
+| `MATOMO_TOKEN_AUTH` | **offen** — Administration → Persönlich → Sicherheit → Auth-Tokens |
+| Standardseite „Matomo" (Site 1) | **offen** — ihre URL ist mit `https://https://analytics.klatxt.de` fehlerhaft angelegt; sie wird nicht getrackt und sollte gelöscht werden |
 | Cronjob `core:archive` | offen |
 | Datenaufbewahrung auf 180 Tage | offen, in der Matomo-Oberfläche |
 | Zweite MySQL-Datenbank + eingeschränkter Benutzer | offen |

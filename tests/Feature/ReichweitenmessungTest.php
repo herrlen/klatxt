@@ -244,3 +244,41 @@ it('nimmt keine erfundene entscheidung an', function (): void {
     $this->post(route('settings.update'), ['messung' => 'vielleicht'])
         ->assertSessionHasErrors('messung');
 });
+
+it('schickt den suchbegriff nicht mit', function (): void {
+    // Der Suchbegriff steht im Parameter q und ist Nutzertext - noch dazu
+    // unveroeffentlichter. Das Suchformular haelt ihn ausdruecklich aus den
+    // Serverlogs heraus; ihn an ein Analysewerkzeug zu schicken hoebe genau
+    // das auf.
+    Queue::fake();
+    messungAn();
+
+    $this->withHeaders(alsLeser())->get('/suche?q=schulden+meiner+mutter')->assertOk();
+
+    Queue::assertPushed(function (SendMatomoPageView $job): bool {
+        $daten = (array) (fn () => get_object_vars($this))->call($job);
+
+        expect($daten['url'])->toBe('http://localhost/suche')
+            ->not->toContain('schulden')
+            ->not->toContain('q=');
+
+        return true;
+    });
+});
+
+it('laesst sortier- und seitenparameter weg', function (): void {
+    // Laut F1 erzeugen sie keine eigene Seite, sondern dieselbe Liste in
+    // anderer Reihenfolge - ihr Canonical zeigt auf die parameterlose Form.
+    Queue::fake();
+    messungAn();
+
+    $this->withHeaders(alsLeser())->get('/?sort=like&seite=3')->assertOk();
+
+    Queue::assertPushed(function (SendMatomoPageView $job): bool {
+        $daten = (array) (fn () => get_object_vars($this))->call($job);
+
+        expect($daten['url'])->toBe('http://localhost');
+
+        return true;
+    });
+});
