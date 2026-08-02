@@ -193,7 +193,7 @@ it('sagt mit der meldung den neuen stand an, nicht nur die eigene handlung', fun
     // Zuruecknehmen meldet den Stand, der danach gilt.
     $this->actingAs($this->autor)
         ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
-        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 0% widerspruch - 1 bewertung - weitgehend einmütig');
+        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 100% zustimmung - 1 bewertung - weitgehend einmütig');
 });
 
 it('laesst auch einen beitrag ohne stimmen bewerten', function (): void {
@@ -242,7 +242,7 @@ it('laesst den satz am beitrag sichtbar stehen', function (): void {
 
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
-    expect($html)->toContain('0% widerspruch - 1 bewertung')
+    expect($html)->toContain('100% zustimmung - 1 bewertung')
         ->and($html)->toContain('class="contest-statement contest-statement--like"')
         ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0% widerspruch - 1 bewertung');
 });

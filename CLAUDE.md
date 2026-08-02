@@ -15,6 +15,11 @@ oben." Der **Widerspruchsbalken** zeigt Umstrittenheit, nicht Beliebtheit —
 Jede Entscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch, auch
 wenn sie sich besser anfühlt.
 
+> Zwei dokumentierte Lockerungen dazu stehen in A1 der Entwicklerregeln:
+> `zustimmung`/`widerspruch` als wählbare Sortierung (nie als Standard), und
+> der Satz unter dem Balken nennt seit dem 2. August 2026 die führende Seite.
+> Sortierung und Einordnung rechnen weiter mit der Strittigkeit.
+
 ## Stack
 
 Laravel 12 · PHP 8.3 · MySQL · Blade + serverseitiges Rendering · Mittwald

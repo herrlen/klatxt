@@ -31,6 +31,16 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 
 > **Eine dokumentierte Lockerung (Stand 1. August 2026):** Das Sortiermenü bietet zusätzlich `zustimmung` und `widerspruch` an. Nach Zustimmung zu sortieren **ist** eine Beliebtheitssortierung. Sie ist als wählbare Option zugelassen und **nie** als Standard — wer nichts wählt, bekommt Umstritten. Wer diese Grenze verschieben will, ändert diesen Absatz zuerst.
 
+> **Eine zweite dokumentierte Lockerung (Stand 2. August 2026):** Der Satz unter dem Balken nennt die **führende Seite**, nicht mehr grundsätzlich den Widerspruchsanteil. Aus „11 % widerspruch" wird „89 % zustimmung", sobald Zustimmung führt.
+>
+> Anlass war ein Widerspruch in der Oberfläche: seit die Zeile die Farbe des Stands trägt, stand bei führender Zustimmung ein blaues „widerspruch" — Farbe und Wort zeigten in entgegengesetzte Richtungen.
+>
+> **Der Preis, offen benannt:** Die Prozentwerte zweier Beiträge sind nicht mehr ohne Weiteres vergleichbar, weil sie sich auf verschiedene Seiten beziehen können. „89 % zustimmung" ist zudem eine Beliebtheitsaussage — genau die Sorte Satz, die der Absatz darüber ausschließt.
+>
+> **Was unberührt bleibt** und die Grenze hält: die Sortierung rechnet weiter mit dem Umstritten-Wert (`App\Support\Controversy`), die Einordnung am Satzende (`stark umstritten` … `weitgehend einmütig`) ist seitenunabhängig, und der **ausgeglichene Stand nennt weiter den Widerspruch** — dort liegt niemand vorn. Ein Test in `tests/Unit/ContestTest.php` hält beides fest.
+>
+> Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
+
 ## A2. Schreibweise & Sprache
 
 - Der Name ist **immer klein**: `klatxt`. Nie „Klatxt", nie „KLATXT" (Ausnahme: Versalien-Laufweite in Metadaten-Labels, wo der Name nicht vorkommt).

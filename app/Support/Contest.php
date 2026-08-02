@@ -124,8 +124,25 @@ final class Contest
      * Suchmaschine oder ein Sprachmodell ebenso. Beide brauchen den Wert als
      * Sprache, und beide sollen dieselbe Zahl bekommen wie das Auge.
      *
-     * Formuliert aus der Sicht des Widerspruchs, nicht der Zustimmung: der
-     * Balken misst Umstrittenheit, nicht Beliebtheit.
+     * Genannt wird die Seite, die vorn liegt - und nur, wenn eine vorn
+     * liegt.
+     *
+     * Das war lange anders: der Satz nannte immer den Widerspruchsanteil,
+     * weil der Balken Umstrittenheit misst und nicht Beliebtheit. Der Preis
+     * dafuer war eine Zeile, die bei 11 Prozent Widerspruch mit dem Wort
+     * "widerspruch" begann, obwohl vier Fuenftel zugestimmt hatten - und
+     * seit die Zeile die Farbe des Stands traegt, stand ein blaues
+     * "widerspruch" da. Zwei Signale in entgegengesetzte Richtungen.
+     *
+     * Entschieden am 2. August 2026, mit offenem Preis: die Prozentwerte
+     * zweier Beitraege sind nicht mehr ohne Weiteres vergleichbar, weil sie
+     * sich auf verschiedene Seiten beziehen koennen. Vergleichbar bleibt,
+     * was die Sortierung traegt - der Umstritten-Wert aus
+     * App\Support\Controversy - und die Einordnung am Satzende.
+     *
+     * Beim ausgeglichenen Stand bleibt es beim Widerspruchsanteil. Dort
+     * liegt niemand vorn; eine Seite zu nennen behauptete einen Vorsprung
+     * von hoechstens sechs Punkten als Ergebnis.
      *
      * Null, solange niemand abgestimmt hat - eine Null Prozent zu behaupten,
      * wo schlicht keine Meinung vorliegt, waere eine erfundene Zahl.
@@ -139,6 +156,10 @@ final class Contest
         }
 
         $total = $agree + $dissent;
+
+        [$anteil, $seite] = self::state($agree, $dissent) === Vote::LIKE
+            ? [$share, __('klatxt.vote.like')]
+            : [100 - $share, __('klatxt.vote.dislike')];
 
         // Durchgehend klein, wie alles Sichtbare bei klatxt. Die Bausteine
         // stehen in lang/de/klatxt.php, damit der Satz an einer Stelle
@@ -156,8 +177,8 @@ final class Contest
          */
         return sprintf(
             '%d%% %s - %s - %s',
-            round(100 - $share),
-            __('klatxt.vote.dislike'),
+            round($anteil),
+            $seite,
             trans_choice('klatxt.vote.ratings', $total, ['count' => $total]),
             self::label($agree, $dissent),
         );

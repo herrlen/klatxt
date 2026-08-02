@@ -98,3 +98,29 @@ it('rechnet anteile auf zwei stellen genau', function (): void {
     expect(Contest::agreeShare(1, 2))->toBe(33.33)
         ->and(Contest::agreeShare(2, 1))->toBe(66.67);
 });
+
+it('nennt die seite, die vorn liegt', function (): void {
+    // Entschieden am 2. August 2026: der Satz nannte vorher immer den
+    // Widerspruchsanteil. Bei 11 Prozent Widerspruch begann die Zeile damit
+    // mit dem Wort "widerspruch", obwohl vier Fuenftel zugestimmt hatten -
+    // und trug seit der Einfaerbung auch noch die Farbe der Zustimmung.
+    expect(Contest::statement(89, 11))->toStartWith('89% zustimmung')
+        ->and(Contest::statement(11, 89))->toStartWith('89% widerspruch');
+});
+
+it('nennt beim ausgeglichenen stand weiter den widerspruch', function (): void {
+    // Innerhalb der Sechs-Punkte-Mitte liegt niemand vorn. Eine Seite zu
+    // nennen behauptete einen Vorsprung von hoechstens sechs Punkten als
+    // Ergebnis - und genau dieser Stand ist der interessanteste.
+    expect(Contest::statement(50, 50))->toStartWith('50% widerspruch')
+        ->and(Contest::statement(53, 47))->toStartWith('47% widerspruch')
+        ->and(Contest::statement(47, 53))->toStartWith('53% widerspruch');
+});
+
+it('haelt einordnung und sortierung unabhaengig vom wortlaut', function (): void {
+    // Der Wortlaut dreht sich, die Bewertung der Strittigkeit nicht. Sonst
+    // waere aus der Umstellung eine Produktaenderung geworden.
+    expect(Contest::label(89, 11))->toBe('weitgehend einmütig')
+        ->and(Contest::label(11, 89))->toBe('weitgehend einmütig')
+        ->and(Contest::deviation(89, 11))->toBe(Contest::deviation(11, 89));
+});
