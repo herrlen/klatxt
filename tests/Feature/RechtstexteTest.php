@@ -91,6 +91,20 @@ it('behauptet kein impressum, das es nicht gibt', function (): void {
         ->and($html)->not->toContain('umsatzsteuer-identifikationsnummer');
 });
 
+it('bricht rechtstext um, statt die umbrueche des quelltexts zu zeigen', function (): void {
+    // .body-text traegt white-space: pre-wrap, weil in einem Beitrag jeder
+    // Umbruch vom Schreibenden kommt. Ein Rechtstext steht dagegen als
+    // Absatz im Blade, umgebrochen und eingerueckt wie Quelltext eben -
+    // pre-wrap machte daraus sichtbare Einzuege mitten im Satz.
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)->toContain(".legal .body-text,\n.body-text--static {\n    white-space: normal;\n    text-align: left;")
+
+        // Die Anschrift behaelt ihre Umbrueche - und braucht dafuer die
+        // hoehere Spezifitaet, weil sie beide Klassen traegt.
+        ->and($css)->toContain(".legal .legal__address {\n    white-space: pre-line;");
+});
+
 it('macht aus der kontaktadresse keinen klickbaren link', function (): void {
     // A3 gilt auch hier: adressen bleiben roher text.
     config(['klatxt.legal.operator.email' => 'post@example.org']);

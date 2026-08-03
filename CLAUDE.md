@@ -15,10 +15,13 @@ oben." Der **Widerspruchsbalken** zeigt Umstrittenheit, nicht Beliebtheit —
 Jede Entscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch, auch
 wenn sie sich besser anfühlt.
 
-> Zwei dokumentierte Lockerungen dazu stehen in A1 der Entwicklerregeln:
-> `zustimmung`/`widerspruch` als wählbare Sortierung (nie als Standard), und
-> der Satz unter dem Balken nennt seit dem 2. August 2026 die führende Seite.
-> Sortierung und Einordnung rechnen weiter mit der Strittigkeit.
+> Drei dokumentierte Lockerungen dazu stehen in A1 der Entwicklerregeln:
+> `zustimmung`/`widerspruch` als wählbare Sortierung (nie als Standard), der
+> Satz unter dem Balken nennt seit dem 2. August 2026 die führende Seite, und
+> seit dem 3. August 2026 nennt er nur noch Anteil und Anzahl („47 %
+> widerspruch bei 60 bewertungen") in der Farbe der genannten Seite. Die
+> Einordnung steht weiterhin im Dokument, nur ausgeblendet. Sortierung und
+> Einordnung rechnen weiter mit der Strittigkeit.
 
 ## Stack
 

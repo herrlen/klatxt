@@ -37,7 +37,17 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 >
 > **Der Preis, offen benannt:** Die Prozentwerte zweier Beiträge sind nicht mehr ohne Weiteres vergleichbar, weil sie sich auf verschiedene Seiten beziehen können. „89 % zustimmung" ist zudem eine Beliebtheitsaussage — genau die Sorte Satz, die der Absatz darüber ausschließt.
 >
-> **Was unberührt bleibt** und die Grenze hält: die Sortierung rechnet weiter mit dem Umstritten-Wert (`App\Support\Controversy`), die Einordnung am Satzende (`stark umstritten` … `weitgehend einmütig`) ist seitenunabhängig, und der **ausgeglichene Stand nennt weiter den Widerspruch** — dort liegt niemand vorn. Ein Test in `tests/Unit/ContestTest.php` hält beides fest.
+> **Was unberührt bleibt** und die Grenze hält: die Sortierung rechnet weiter mit dem Umstritten-Wert (`App\Support\Controversy`), die Einordnung (`stark umstritten` … `weitgehend einmütig`) ist seitenunabhängig, und der **ausgeglichene Stand nennt weiter den Widerspruch** — dort liegt niemand vorn. Ein Test in `tests/Unit/ContestTest.php` hält beides fest.
+>
+> Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
+
+> **Eine dritte dokumentierte Lockerung (Stand 3. August 2026):** Der Satz unter dem Balken nennt nur noch **Anteil und Anzahl** — „47 % widerspruch bei 60 bewertungen". Die Einordnung steht nicht mehr sichtbar am Satzende, und der **ausgeglichene Stand trägt jetzt die Farbe der Seite, die der Satz nennt** (also `dissent`), statt neutralem `ink`.
+>
+> Anlass war die Position der Zeile: sie steht zwischen den beiden Bewertungsknöpfen und hat dort nur deren Restbreite. Die dreiteilige Fassung brach auf schmalen Geräten um und schob den rechten Knopf in eine eigene Zeile.
+>
+> **Der Preis, offen benannt:** Zwei Beiträge lassen sich sichtbar nur noch über Prozentwerte vergleichen, die sich auf verschiedene Seiten beziehen können — die seitenunabhängige Angabe steht nicht mehr im Bild. Und die neutrale Farbe beim ausgeglichenen Stand ist weg: 47 zu 53 sieht jetzt aus wie ein Widerspruchsergebnis, obwohl dort niemand vorn liegt.
+>
+> **Was die Grenze hält:** `Contest::label()` liefert die Einordnung unverändert, und der Widerspruchsbalken gibt sie **ausgeblendet, aber im ersten HTML** mit aus — für Sprachausgabe (E6) und Antwortmaschinen (F7) ändert sich nichts. Der Balken selbst bleibt das Signaturelement: bei 47 zu 53 ist er nahezu mittig geteilt, und genau das ist die Aussage.
 >
 > Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
 
@@ -81,7 +91,7 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 | `dissent` | `#7A2B5E` | `#E79BC8` | Widerspruch (Pflaume), Wortmarke „txt" |
 | `topic-*` | 10 Pastelltöne | 10 dunkle Töne | Fläche je Thema in der Schreibansicht |
 
-**Themenfarben (`--topic-arbeit` … `--topic-wissenschaft`):** zehn Aufhellungen von `agree` und `dissent` in Richtung `paper`, in fünf Stufen gestaffelt (8/12/16/20/24 %) — keine dritte Farbfamilie. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen, gegen Schwarz gemischten Satz; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigster geprüfter Wert 13,77:1. Vollständige Ableitung in `docs/design-spec.md`.
+**Themenfarben (`--topic-arbeit` … `--topic-wissenschaft`):** zehn Aufhellungen von `agree` und `dissent` in Richtung `paper`, in fünf Stufen gestaffelt (8/16/24/32/40 %) — keine dritte Farbfamilie. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen, gegen Schwarz gemischten Satz; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigster geprüfter Wert 9,29:1. Vollständige Ableitung in `docs/design-spec.md`.
 
 **Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
 
@@ -146,6 +156,16 @@ Monospace läuft optisch größer als Grotesk — die Skala ist deshalb bewusst 
 - Diese Grenzen gelten **identisch** in DB-Schema, Server-Validierung und jedem Client. Bei Änderung: **alle drei Stellen** anpassen, sonst entstehen Beiträge, die kein Client mehr bearbeiten kann.
 - Server-Validierung ist die Wahrheit. Client-Validierung ist Komfort, nie Sicherheit.
 - Zeichenzählung auf **Grapheme**, nicht Bytes (Umlaute, Emojis).
+
+**Bearbeiten eines veröffentlichten Beitrags (Stand 3. August 2026):** erlaubt, aber nur für das eigene Konto und nur mit Spur. Vorher war es gesperrt, weil fremde Antworten sonst neben einer Behauptung stünden, die es nie gab — das Argument gilt weiter, trägt aber nicht bis zum Verbot: ein Tippfehler im ersten Satz einer These bliebe sonst für immer stehen, und der einzige Ausweg wäre ein zweiter, fast gleicher Beitrag.
+
+Was dabei gilt:
+
+- Es gelten **immer die vollen Regeln** (Titel, Thema, Mindestlänge). Ein veröffentlichter Beitrag fällt nicht auf Entwurfsniveau zurück — `PostRequest::wantsToPublish()` erzwingt das unabhängig davon, welcher Knopf ankommt.
+- **`edited_at` wird gesetzt**, aber nur wenn sich Titel, Text oder Thema tatsächlich geändert haben. Ein „bearbeitet" ohne Bearbeitung wäre eine falsche Angabe (E7).
+- Sichtbar am Beitrag als „bearbeitet …", im Markup als `dateModified`, in der Sitemap über `lastContentChangeAt()`.
+- **Unangetastet bleiben Slug** (F1: nach Veröffentlichung unveränderlich), **`published_at`** und **die Stimmen**. Eine Korrektur setzt keine Bewertung zurück.
+- **Gelöscht wird weiterhin nur, was nie öffentlich war.** Dafür gibt es keine Spur, die das auffangen könnte: mit dem Beitrag verschwände der ganze Thread, und die Antworten gehören anderen.
 
 ## A8. Feature-Flags (offene Entscheidungen)
 

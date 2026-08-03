@@ -438,7 +438,12 @@ it('stellt die zitierfaehige aussage weit oben ins dokument', function (): void 
 
     // Ein reiner CSS-Balken ist fuer eine Suchmaschine wie fuer eine
     // Sprachausgabe ein leeres Kaestchen.
-    expect($html)->toContain('62% widerspruch - 100 bewertungen - umstritten');
+    expect($html)->toContain('62% widerspruch bei 100 bewertungen')
+
+        // Die Einordnung steht seit dem 3. August 2026 nicht mehr sichtbar
+        // im Satz, aber weiterhin im Dokument: sie ist die einzige Angabe,
+        // die sich zwischen zwei Beitraegen vergleichen laesst.
+        ->and($html)->toContain('<span class="visually-hidden"> &mdash; umstritten</span>');
 
     // Vor dem Fliesstext, nicht irgendwo auf der Seite: was zitiert werden
     // soll, muss weit oben im Dokument stehen.

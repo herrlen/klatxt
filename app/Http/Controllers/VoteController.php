@@ -76,15 +76,24 @@ class VoteController extends Controller
          * dieselbe Zahl - deshalb kommt sie aus Contest::statement und nicht
          * aus einer zweiten Formulierung.
          *
+         * Die Einordnung steht dahinter, genau wie am Balken: sichtbar ist
+         * sie dort ausgeblendet, angesagt wird sie trotzdem. Diese Meldung
+         * ist ohnehin nur fuer die Sprachausgabe - hier kostet die laengere
+         * Fassung keine Zeile Platz.
+         *
          * refresh(), weil VoteService die Zaehler frisch ausgezaehlt in die
          * Zeile geschrieben hat - das Modell in der Hand ist danach alt.
          */
         $votable->refresh();
 
-        $stand = Contest::statement(
-            (int) $votable->getAttribute('agree_count'),
-            (int) $votable->getAttribute('dissent_count'),
-        );
+        $agree = (int) $votable->getAttribute('agree_count');
+        $dissent = (int) $votable->getAttribute('dissent_count');
+
+        $stand = Contest::statement($agree, $dissent);
+
+        if ($stand !== null) {
+            $stand .= ' - '.Contest::label($agree, $dissent);
+        }
 
         return redirect($zurueck)->with('vote_status', trim($meldung.' '.$stand));
     }

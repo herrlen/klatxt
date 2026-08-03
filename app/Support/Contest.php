@@ -117,6 +117,28 @@ final class Contest
     }
 
     /**
+     * Die Seite, die der Satz nennt - und deren Farbe er traegt.
+     *
+     * Nicht dasselbe wie state(): beim ausgeglichenen Stand gibt state()
+     * "equal" zurueck, der Satz nennt dort aber weiterhin den
+     * Widerspruchsanteil. Die Zeile faerbt sich nach dem Wort, das
+     * tatsaechlich dasteht - eine Zeile, die "widerspruch" sagt und
+     * schwarz ist, laesst offen, wofuer die Farbe steht.
+     *
+     * Null, solange niemand abgestimmt hat.
+     */
+    public static function namedSide(int $agree, int $dissent): ?string
+    {
+        $state = self::state($agree, $dissent);
+
+        if ($state === null) {
+            return null;
+        }
+
+        return $state === Vote::LIKE ? Vote::LIKE : Vote::DISLIKE;
+    }
+
+    /**
      * Der Balken als Satz.
      *
      * Zwei Anforderungen treffen sich hier in einem Text. Fuer eine
@@ -138,7 +160,7 @@ final class Contest
      * zweier Beitraege sind nicht mehr ohne Weiteres vergleichbar, weil sie
      * sich auf verschiedene Seiten beziehen koennen. Vergleichbar bleibt,
      * was die Sortierung traegt - der Umstritten-Wert aus
-     * App\Support\Controversy - und die Einordnung am Satzende.
+     * App\Support\Controversy - und die Einordnung aus label().
      *
      * Beim ausgeglichenen Stand bleibt es beim Widerspruchsanteil. Dort
      * liegt niemand vorn; eine Seite zu nennen behauptete einen Vorsprung
@@ -157,30 +179,35 @@ final class Contest
 
         $total = $agree + $dissent;
 
-        [$anteil, $seite] = self::state($agree, $dissent) === Vote::LIKE
+        [$anteil, $seite] = self::namedSide($agree, $dissent) === Vote::LIKE
             ? [$share, __('klatxt.vote.like')]
             : [100 - $share, __('klatxt.vote.dislike')];
 
-        // Durchgehend klein, wie alles Sichtbare bei klatxt. Die Bausteine
-        // stehen in lang/de/klatxt.php, damit der Satz an einer Stelle
-        // formuliert wird und nicht an dreien.
         /*
-         * Drei Angaben, durch Striche getrennt - nicht mehr als Satz mit
-         * "bei" und Gedankenstrich. Der Grund ist die neue Position: die
-         * Zeile steht jetzt zwischen den beiden Zahlen und hat dort die
-         * Breite, die zwei Knoepfe uebrig lassen. Was kuerzer ist, bricht
-         * seltener um.
+         * Zwei Angaben, nicht mehr drei. Durchgehend klein, wie alles
+         * Sichtbare bei klatxt; die Bausteine stehen in
+         * lang/de/klatxt.php, damit der Satz an einer Stelle formuliert
+         * wird und nicht an dreien.
          *
-         * "stark umstritten" und nicht "starke umstritten": das Wort
-         * beschreibt hier, wie umstritten etwas ist, und steht deshalb
-         * ungebeugt.
+         * Die Einordnung ("stark umstritten" ... "weitgehend einmuetig")
+         * steht seit dem 3. August 2026 nicht mehr in diesem Satz. Der
+         * Grund ist die Position: die Zeile steht zwischen den beiden
+         * Bewertungsknoepfen und hat dort nur die Breite, die diese uebrig
+         * lassen - auf 430px brach die dreiteilige Fassung um und schob
+         * den rechten Knopf in eine eigene Zeile.
+         *
+         * Verschwunden ist sie damit nicht: label() liefert sie
+         * unveraendert, und der Widerspruchsbalken gibt sie fuer
+         * Sprachausgabe und Antwortmaschinen ausgeblendet mit aus. Sie
+         * bleibt die seitenunabhaengige Angabe - ein Prozentwert bezieht
+         * sich mal auf die eine, mal auf die andere Seite, die Einordnung
+         * nie.
          */
         return sprintf(
-            '%d%% %s - %s - %s',
+            '%d%% %s bei %s',
             round($anteil),
             $seite,
             trans_choice('klatxt.vote.ratings', $total, ['count' => $total]),
-            self::label($agree, $dissent),
         );
     }
 }

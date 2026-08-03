@@ -147,11 +147,23 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:beitrag')
         ->name('posts.store');
 
-    Route::get('/entwurf/{post:id}', [PostController::class, 'edit'])->name('posts.edit');
-    Route::put('/entwurf/{post:id}', [PostController::class, 'update'])
+    /*
+     * Bearbeiten - Entwurf wie veroeffentlichter Beitrag.
+     *
+     * Der Pfad heisst seit dem 3. August 2026 "bearbeiten" und nicht mehr
+     * "entwurf": unter dieser Adresse liegt jetzt auch die Korrektur eines
+     * laengst veroeffentlichten Beitrags, und eine URL, die etwas anderes
+     * behauptet als die Seite zeigt, ist eine falsche Angabe. Beide Woerter
+     * stehen in der Sperrliste in config/seo.php.
+     *
+     * Gebunden wird ueber {post:id} und nicht ueber den Slug: ein Entwurf
+     * hat keinen, waere ueber eine Slug-Route also gar nicht adressierbar.
+     */
+    Route::get('/bearbeiten/{post:id}', [PostController::class, 'edit'])->name('posts.edit');
+    Route::put('/bearbeiten/{post:id}', [PostController::class, 'update'])
         ->middleware('throttle:beitrag')
         ->name('posts.update');
-    Route::delete('/entwurf/{post:id}', [PostController::class, 'destroy'])->name('posts.destroy');
+    Route::delete('/bearbeiten/{post:id}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     /*
      * Antworten auf den Beitrag und auf einen Kommentar teilen sich

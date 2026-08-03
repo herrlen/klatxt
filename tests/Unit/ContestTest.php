@@ -81,13 +81,18 @@ it('leitet equal aus dem verhaeltnis ab, statt es abstimmen zu lassen', function
 it('nennt den widerspruch als satz, mit anteil und anzahl', function (): void {
     // Der zitierfaehige Satz unter der These. Aus der Sicht des Widerspruchs
     // formuliert, weil der Balken Umstrittenheit misst und nicht Beliebtheit.
-    expect(Contest::statement(38, 62))->toBe('62% widerspruch - 100 bewertungen - umstritten');
+    //
+    // Zwei Angaben, nicht drei: die Einordnung stand bis zum 3. August 2026
+    // am Satzende und brach die Zeile zwischen den beiden Bewertungsknoepfen
+    // um. Sie kommt jetzt aus label() und wird vom Balken ausgeblendet
+    // mitgegeben.
+    expect(Contest::statement(38, 62))->toBe('62% widerspruch bei 100 bewertungen');
 
     // Einzahl, nicht "1 bewertungen".
-    expect(Contest::statement(0, 1))->toBe('100% widerspruch - 1 bewertung - weitgehend einmütig');
+    expect(Contest::statement(0, 1))->toBe('100% widerspruch bei 1 bewertung');
 
     // Der interessanteste Wert des Produkts, ausgeschrieben.
-    expect(Contest::statement(50, 50))->toBe('50% widerspruch - 100 bewertungen - stark umstritten');
+    expect(Contest::statement(50, 50))->toBe('50% widerspruch bei 100 bewertungen');
 
     // Ohne Stimmen keine Zahl - eine Null zu behaupten, wo keine Meinung
     // vorliegt, waere eine erfundene Zahl.
@@ -115,6 +120,17 @@ it('nennt beim ausgeglichenen stand weiter den widerspruch', function (): void {
     expect(Contest::statement(50, 50))->toStartWith('50% widerspruch')
         ->and(Contest::statement(53, 47))->toStartWith('47% widerspruch')
         ->and(Contest::statement(47, 53))->toStartWith('53% widerspruch');
+});
+
+it('nennt die seite, deren farbe der satz traegt', function (): void {
+    // namedSide() ist nicht state(): beim ausgeglichenen Stand liegt niemand
+    // vorn, genannt wird trotzdem der Widerspruchsanteil - und die Zeile
+    // traegt die Farbe des Wortes, das in ihr steht.
+    expect(Contest::namedSide(80, 20))->toBe(Vote::LIKE)
+        ->and(Contest::namedSide(20, 80))->toBe(Vote::DISLIKE)
+        ->and(Contest::namedSide(50, 50))->toBe(Vote::DISLIKE)
+        ->and(Contest::namedSide(53, 47))->toBe(Vote::DISLIKE)
+        ->and(Contest::namedSide(0, 0))->toBeNull();
 });
 
 it('haelt einordnung und sortierung unabhaengig vom wortlaut', function (): void {

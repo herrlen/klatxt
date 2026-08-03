@@ -14,6 +14,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
+/**
+ * Die Zeitspalten ausdruecklich als Carbon deklariert.
+ *
+ * casts() setzt das zur Laufzeit, die statische Analyse sieht die Methode
+ * aber nicht und haelt die Werte fuer Strings - lastContentChangeAt() stand
+ * deshalb als Fehlalarm in phpstan-baseline.neon. Drei Zeilen PHPDoc sind
+ * ehrlicher als ein Baseline-Eintrag, der einen Fehlalarm konserviert.
+ *
+ * @property ?CarbonInterface $published_at
+ * @property ?CarbonInterface $edited_at
+ * @property ?CarbonInterface $last_activity_at
+ */
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -25,6 +37,7 @@ class Post extends Model
     {
         return [
             'published_at' => 'datetime',
+            'edited_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'controversy' => 'float',
         ];
@@ -125,10 +138,23 @@ class Post extends Model
      * hochsetzen, flatterte das Feld staendig, ohne dass sich ein Wort geaendert
      * haette - und Suchmaschinen ignorieren ein lastmod, das sie als
      * unglaubwuerdig einstufen.
+     *
+     * Eine Korrektur am Beitrag selbst zaehlt dagegen mit: sie ist die
+     * inhaltliche Aenderung, um die es hier geht. Genommen wird der spaetere
+     * der beiden Zeitpunkte - eine Antwort von gestern macht eine Korrektur
+     * von heute nicht ungeschehen und umgekehrt.
      */
     public function lastContentChangeAt(): ?CarbonInterface
     {
-        return $this->last_activity_at ?? $this->published_at;
+        $letzte = $this->last_activity_at ?? $this->published_at;
+
+        if ($this->edited_at === null) {
+            return $letzte;
+        }
+
+        return $letzte === null || $this->edited_at->greaterThan($letzte)
+            ? $this->edited_at
+            : $letzte;
     }
 
     /** Nur veroeffentlichte Beitraege - Entwuerfe sieht nur ihr Konto. */

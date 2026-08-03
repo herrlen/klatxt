@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\Post;
 use App\Validation\ContentRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,8 +19,23 @@ use Illuminate\Validation\Rule;
  */
 class PostRequest extends FormRequest
 {
+    /**
+     * Gelten die vollen Regeln?
+     *
+     * Am veroeffentlichten Beitrag immer, ganz gleich, welcher Knopf
+     * ankommt: er ist bereits oeffentlich, einen Entwurf daraus gibt es
+     * nicht mehr. Ohne diese Zeile liesse sich ueber ein nachgebautes
+     * Formular ein Beitrag auf zwei Zeichen kuerzen und ohne Thema
+     * zuruecklassen.
+     */
     public function wantsToPublish(): bool
     {
+        $post = $this->route('post');
+
+        if ($post instanceof Post && ! $post->isDraft()) {
+            return true;
+        }
+
         return $this->input('absicht') === 'veroeffentlichen';
     }
 

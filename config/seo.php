@@ -44,8 +44,8 @@ return [
             // Bestehende Routen
             'anmelden', 'abmelden', 'registrieren', 'passwort-vergessen',
             'passwort-neu', 'adresse-bestaetigen', 'konto', 'profil',
-            'schreiben', 'entwurf', 'beitrag', 'kommentar', 'thema', 'stimme',
-            'antwort', 'up',
+            'schreiben', 'entwurf', 'bearbeiten', 'beitrag', 'kommentar',
+            'thema', 'stimme', 'antwort', 'up',
 
             // Geplante Routen (Sprint 4 und 5)
             'impressum', 'datenschutz', 'nutzungsbedingungen', 'richtlinien',
@@ -79,6 +79,7 @@ return [
             '/konto',
             '/schreiben',
             '/entwurf/',
+            '/bearbeiten/',
             '/anmelden',
             '/abmelden',
             '/registrieren',

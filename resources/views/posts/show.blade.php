@@ -8,6 +8,13 @@
         && auth()->user()->hasVerifiedEmail()
         && ! $post->isDraft();
 
+    // Korrigieren darf nur das eigene Konto - dieselbe Prüfung wie in
+    // PostPolicy, plus die bestätigte Adresse, die hinter der Route steht.
+    // Ein Link, der auf die Bestätigungsseite umleitet, ist kein Angebot.
+    $darfBearbeiten = auth()->check()
+        && auth()->user()->hasVerifiedEmail()
+        && auth()->user()->can('update', $post);
+
     /*
      * Die Krume endet beim Thema, nicht beim Beitragstitel.
      *
@@ -98,6 +105,17 @@
                 {{ $post->created_at->diffForHumans() }}
             </time>
 
+            {{-- Eine Korrektur bleibt sichtbar. Sie ist der Preis dafür, dass
+                 ein veröffentlichter Beitrag überhaupt geändert werden darf:
+                 wer eine Antwort liest, die neben einem geänderten Satz
+                 steht, soll erkennen, dass der Satz geändert wurde. --}}
+            @if ($post->edited_at !== null)
+                &middot;
+                <time itemprop="dateModified" datetime="{{ $post->edited_at->toAtomString() }}">
+                    {{ __('klatxt.post.edited') }} {{ $post->edited_at->diffForHumans() }}
+                </time>
+            @endif
+
             @if ($post->isDraft())
                 &middot; <span style="color: var(--dissent)">entwurf</span>
             @endif
@@ -134,9 +152,21 @@
 
         <x-body-text :text="$post->body" itemprop="text"/>
 
-        @if ($darfAntworten)
+        {{-- Antworten steht allen offen, bearbeiten nur dem eigenen Konto.
+             Der Weg dorthin gehört an den Beitrag: das Konto listet nur
+             Entwürfe, ein veröffentlichter Beitrag wird dort gelesen, wo er
+             steht. --}}
+        @if ($darfAntworten || $darfBearbeiten)
             <div class="actions">
-                <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>
+                @if ($darfBearbeiten)
+                    <x-act-button :href="route('posts.edit', $post)">
+                        {{ __('klatxt.post.edit') }}
+                    </x-act-button>
+                @endif
+
+                @if ($darfAntworten)
+                    <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>
+                @endif
             </div>
         @endif
 

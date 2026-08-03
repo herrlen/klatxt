@@ -50,6 +50,25 @@ it('prueft jede themenfarbe im kontrastbefehl', function (): void {
     $this->artisan('klatxt:contrast')->assertSuccessful();
 });
 
+it('stellt das textfeld vor die themenwahl', function (): void {
+    // Die Themenwahl stand zwischen Titel und Textfeld und schob das
+    // eigentliche Schreibfeld unter die Falz: wer den Titel getippt hatte,
+    // sah als Naechstes zehn Kacheln statt der Zeile, in die er schreiben
+    // will.
+    $html = $this->actingAs($this->nutzer)->get(route('posts.create'))->assertOk()->getContent();
+
+    $titel = strpos($html, 'data-write-title');
+    $text = strpos($html, 'data-write-body');
+    $themen = strpos($html, 'class="topics"');
+
+    expect($titel)->toBeLessThan($text)
+        ->and($text)->toBeLessThan($themen);
+
+    // Und das Feld heisst nach dem, was hineingehoert.
+    expect($html)->toContain('Text')
+        ->and($html)->not->toContain('>Position<');
+});
+
 it('zeigt die gewaehlte auswahl nicht allein ueber die farbe', function (): void {
     $css = File::get(resource_path('css/app.css'));
 

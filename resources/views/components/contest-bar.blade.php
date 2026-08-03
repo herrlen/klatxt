@@ -1,4 +1,4 @@
-@props(['agree' => 0, 'dissent' => 0, 'compact' => false, 'stillerSatz' => false])
+@props(['agree' => 0, 'dissent' => 0, 'compact' => false, 'kleinerSatz' => false])
 
 @php
     use App\Support\Contest;
@@ -7,6 +7,7 @@
     $dissent = (int) $dissent;
     $share = Contest::agreeShare($agree, $dissent);
     $satz = Contest::statement($agree, $dissent);
+    $einordnung = Contest::label($agree, $dissent);
 @endphp
 
 {{--
@@ -79,41 +80,48 @@
                 schmal, bricht der Satz innerhalb seiner Spalte um - die
                 Zahlen bleiben, wo sie sind.
 
-                Am Kommentar steht er nur noch für die Sprachausgabe da
-                ("stillerSatz"): in einem Thread mit dreißig Antworten
-                wiederholt sich dieselbe Zeile dreißigmal und drängt die
-                Antworten auseinander. Er verschwindet dabei nicht aus dem
-                Dokument - weder für eine Sprachausgabe noch für einen
-                Crawler -, sondern nur aus dem Bild.
+                Am Kommentar steht er eine Stufe kleiner ("kleinerSatz") -
+                wie der Antworttext selbst. In einem Thread mit dreißig
+                Antworten wiederholt sich diese Zeile dreißigmal; sie soll
+                lesbar sein, aber die Antwort nicht überstimmen.
 
-                Am Beitrag bleibt er sichtbar. Das ist die zitierfähige
-                Aussage aus F7.
+                Am Beitrag steht er in voller Größe. Das ist die
+                zitierfähige Aussage aus F7.
             --}}
             @if ($share !== null)
                 {{--
-                    Die Farbe folgt dem Stand, nicht der Stufe.
+                    Die Farbe folgt der Seite, die der Satz nennt.
 
-                    Contest::state() gibt genau das zurück: like, wenn
-                    Zustimmung führt, dislike bei Widerspruch, equal, solange
-                    beide innerhalb von sechs Punkten um die Mitte liegen. Es
-                    ist dieselbe Schwelle wie für "stark umstritten" - ein
-                    zweiter Schwellenwert für denselben Sachverhalt wäre eine
-                    zweite Wahrheit.
+                    Contest::namedSide() gibt genau die zurück - und nicht
+                    Contest::state(). Beim ausgeglichenen Stand liegt zwar
+                    niemand vorn, der Satz nennt dort aber weiterhin den
+                    Widerspruchsanteil, und eine Zeile, die "widerspruch"
+                    sagt und trotzdem schwarz ist, lässt offen, wofür die
+                    Farbe steht.
 
-                    Der ausgeglichene Stand bekommt --ink und nicht eine der
-                    beiden Farben. Bei 47 zu 53 eine Seite einzufärben
-                    behauptet einen Vorsprung, den es nicht gibt - und
-                    ausgerechnet dieser Stand ist der interessanteste, also
-                    darf er nicht aussehen wie eine schwache Version von
-                    Widerspruch.
+                    Dass 47 zu 53 kein Vorsprung ist, sagt weiterhin die
+                    Einordnung darunter ("stark umstritten") - und der
+                    Balken selbst, der bei diesem Stand fast mittig geteilt
+                    ist.
                 --}}
                 <p @class([
                        'contest-statement',
-                       'visually-hidden' => $stillerSatz,
-                       'contest-statement--'.Contest::state($agree, $dissent) => ! $stillerSatz,
-                   ])>{{ $satz }}</p>
+                       'contest-statement--small' => $kleinerSatz,
+                       'contest-statement--'.Contest::namedSide($agree, $dissent),
+                   ])>{{ $satz }}{{--
+                    Die Einordnung. Sichtbar stand sie bis zum 3. August 2026
+                    im selben Satz; zwischen zwei Bewertungsknöpfen brach die
+                    Zeile damit auf schmalen Geräten um und schob den rechten
+                    Knopf in eine eigene Zeile.
+
+                    Aus dem Dokument verschwindet sie deshalb nicht: für eine
+                    Sprachausgabe und für eine Antwortmaschine (F7) ist sie
+                    die einzige Angabe, die sich zwischen zwei Beiträgen
+                    vergleichen lässt - ein Prozentwert bezieht sich mal auf
+                    die eine, mal auf die andere Seite.
+                --}}<span class="visually-hidden"> &mdash; {{ $einordnung }}</span></p>
             @else
-                <p @class(['contest-statement', 'visually-hidden' => $stillerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
+                <p @class(['contest-statement', 'contest-statement--small' => $kleinerSatz])>{{ __('klatxt.vote.none_yet') }}</p>
             @endif
         </div>
     @endunless

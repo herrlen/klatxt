@@ -27,7 +27,9 @@
 >
     <h1 class="title-thread" style="margin-bottom: var(--space-md)">themen</h1>
 
-    <p class="body-text prose" style="margin-bottom: var(--space-lg)">
+    {{-- Betreibertext, kein Nutzertext: die Umbrüche in dieser Datei sind
+         Quelltext und keine Absicht, deshalb bricht hier der Browser um. --}}
+    <p class="body-text body-text--static prose" style="margin-bottom: var(--space-lg)">
         die themen sind kuratiert und stehen fest. es gibt keinen freitext und
         keine hashtags - ein beitrag gehört zu genau einem thema.
     </p>

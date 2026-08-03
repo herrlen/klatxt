@@ -41,6 +41,43 @@ class PostService
     }
 
     /**
+     * Korrigiert einen bereits veroeffentlichten Beitrag.
+     *
+     * Bewusst nicht derselbe Weg wie saveDraft(): hier gelten die vollen
+     * Regeln - ein veroeffentlichter Beitrag faellt nicht auf Entwurfsniveau
+     * zurueck, nur weil er bearbeitet wird -, und drei Werte bleiben
+     * ausdruecklich unangetastet.
+     *
+     * Der Slug: nach der Veroeffentlichung unveraenderlich (F3). Eine
+     * Titelkorrektur aendert die Adresse nicht, sonst braeche jede geteilte
+     * URL - und geteilte URLs sind bei klatxt das einzige Verbreitungsmittel.
+     *
+     * published_at: der Beitrag ist von damals, nicht von jetzt.
+     *
+     * Die Stimmen: eine Korrektur setzt keine Bewertung zurueck. Wer das
+     * anders will, schreibt einen neuen Beitrag.
+     */
+    public function updatePublished(Post $post, string $title, string $body, Topic $topic): Post
+    {
+        $post->fill([
+            'title' => $title,
+            'body' => $body,
+            'topic_id' => $topic->id,
+        ]);
+
+        // Nur wenn sich tatsaechlich etwas geaendert hat. Ein Formular, das
+        // unveraendert abgeschickt wurde, ist keine Bearbeitung - und ein
+        // "bearbeitet" ohne Bearbeitung ist eine falsche Angabe.
+        if ($post->isDirty(['title', 'body', 'topic_id'])) {
+            $post->forceFill(['edited_at' => now()]);
+        }
+
+        $post->save();
+
+        return $post;
+    }
+
+    /**
      * Veroeffentlicht einen Beitrag. Die Laengen sind bereits ueber
      * ContentRules validiert; hier faellt nur noch die Themenpflicht auf,
      * die fuer Entwuerfe absichtlich nicht gilt.

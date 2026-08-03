@@ -66,6 +66,17 @@ return [
         'confirm_delete' => 'entwurf löschen? das lässt sich nicht rückgängig machen.',
     ],
 
+    'post' => [
+        // Ein veröffentlichter Beitrag lässt sich korrigieren. Der Hinweis
+        // steht sichtbar am Beitrag und nicht nur im Markup: wer eine
+        // Antwort liest, die neben einem geänderten Satz steht, soll das
+        // erkennen können.
+        'edit' => 'bearbeiten',
+        'edited' => 'bearbeitet',
+        'saved' => 'änderungen gespeichert.',
+        'edit_hint' => 'der beitrag ist veröffentlicht. eine änderung ist sichtbar als bearbeitung vermerkt, die adresse bleibt dieselbe.',
+    ],
+
     'auth' => [
         'register' => 'konto anlegen',
         'login' => 'anmelden',

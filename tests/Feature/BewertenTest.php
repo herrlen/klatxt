@@ -164,7 +164,7 @@ it('haelt die zahl am pfeil, die prozentzeile und das markup auf demselben stand
         ->and($html)->toContain('content="https://schema.org/DislikeAction">'."\n".'    <meta itemprop="userInteractionCount" content="2">')
 
         // Und derselbe Stand als Satz: 67 % Widerspruch bei 3 Bewertungen.
-        ->and($html)->toContain('67% widerspruch - 3 bewertungen');
+        ->and($html)->toContain('67% widerspruch bei 3 bewertungen');
 });
 
 it('meldet die bewertung nur noch fuer die sprachausgabe', function (): void {
@@ -188,12 +188,12 @@ it('sagt mit der meldung den neuen stand an, nicht nur die eigene handlung', fun
 
     $this->actingAs($this->autor)
         ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
-        ->assertSessionHas('vote_status', 'widerspruch vermerkt. 50% widerspruch - 2 bewertungen - stark umstritten');
+        ->assertSessionHas('vote_status', 'widerspruch vermerkt. 50% widerspruch bei 2 bewertungen - stark umstritten');
 
     // Zuruecknehmen meldet den Stand, der danach gilt.
     $this->actingAs($this->autor)
         ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
-        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 100% zustimmung - 1 bewertung - weitgehend einmütig');
+        ->assertSessionHas('vote_status', 'stimme zurückgenommen. 100% zustimmung bei 1 bewertung - weitgehend einmütig');
 });
 
 it('laesst auch einen beitrag ohne stimmen bewerten', function (): void {
@@ -223,17 +223,18 @@ it('zeigt gaesten die zahlen, aber als weg zur anmeldung', function (): void {
         ->and($html)->not->toContain('<button type="submit"'."\n".'                        class="tally');
 });
 
-it('haelt den prozentsatz am kommentar im dokument, nur nicht im bild', function (): void {
+it('zeigt den prozentsatz auch am kommentar, nur eine stufe leiser', function (): void {
     // In einem Thread mit dreissig Antworten wiederholt sich dieselbe Zeile
-    // dreissigmal. Sichtbar entfaellt sie deshalb - aber weder fuer eine
-    // Sprachausgabe noch fuer einen Crawler (E6, F7).
+    // dreissigmal - sichtbar bleibt sie trotzdem, sonst steht unter der
+    // Antwort ein Balken ohne jede Zahl. Kleiner als 11px wird sie nicht,
+    // die Stufe entsteht ueber das Gewicht.
     $comment = app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
     app(VoteService::class)->cast($this->user, $comment, Vote::DISLIKE);
 
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
-    expect($html)->toContain('class="contest-statement visually-hidden"')
-        ->and($html)->toContain('100% widerspruch - 1 bewertung');
+    expect($html)->toContain('contest-statement--small')
+        ->and($html)->toContain('100% widerspruch bei 1 bewertung');
 });
 
 it('laesst den satz am beitrag sichtbar stehen', function (): void {
@@ -242,9 +243,11 @@ it('laesst den satz am beitrag sichtbar stehen', function (): void {
 
     $html = $this->get(route('posts.show', $this->post))->getContent();
 
-    expect($html)->toContain('100% zustimmung - 1 bewertung')
+    expect($html)->toContain('100% zustimmung bei 1 bewertung')
         ->and($html)->toContain('class="contest-statement contest-statement--like"')
-        ->and($html)->not->toContain('<p class="contest-statement visually-hidden">0% widerspruch - 1 bewertung');
+
+        // Die Einordnung steht weiter im Dokument, nur nicht mehr im Bild.
+        ->and($html)->toContain('<span class="visually-hidden"> &mdash; weitgehend einmütig</span>');
 });
 
 it('zeigt die pfeile am beitrag und an jedem kommentar', function (): void {
@@ -294,20 +297,20 @@ it('begrenzt das bewerten pro stunde', function (): void {
     $this->fail('Das Limit hat nicht gegriffen.');
 });
 
-it('faerbt den satz nach dem stand, nicht nach der stufe', function (): void {
-    // Die Zeile sagt dasselbe wie der Balken darueber, nur in Worten -
-    // also traegt sie auch dieselbe Farbe. Die Schwelle ist dieselbe wie
-    // fuer "stark umstritten": ein zweiter Schwellenwert fuer denselben
-    // Sachverhalt waere eine zweite Wahrheit.
+it('faerbt den satz nach der seite, die er nennt', function (): void {
+    // Die Zeile traegt die Farbe des Wortes, das in ihr steht. Eine
+    // schwarze Zeile mit dem Wort "widerspruch" liesse offen, wofuer die
+    // Farbe steht - dass 47 zu 53 kein Vorsprung ist, sagen die Einordnung
+    // und der nahezu mittig geteilte Balken.
     $faelle = [
         // agree, dissent, erwartete Klasse
         [80, 20, 'contest-statement--like'],
         [20, 80, 'contest-statement--dislike'],
-        [50, 50, 'contest-statement--equal'],
+        [50, 50, 'contest-statement--dislike'],
 
-        // 47 zu 53: Widerspruch liegt drei Punkte vorn, das ist innerhalb
-        // der Sechs-Punkte-Mitte - also ausgeglichen und nicht dissent.
-        [53, 47, 'contest-statement--equal'],
+        // 47 zu 53: niemand liegt vorn, genannt wird der Widerspruchsanteil
+        // - also traegt die Zeile auch dessen Farbe.
+        [53, 47, 'contest-statement--dislike'],
     ];
 
     foreach ($faelle as [$agree, $dissent, $klasse]) {
@@ -327,10 +330,13 @@ it('setzt den satz in der groesse der zahlen daneben', function (): void {
     $css = file_get_contents(resource_path('css/app.css'));
 
     expect($css)->toContain(".contest-statement {\n    display: block;\n    margin-top: var(--space-xs);")
-        ->and($css)->toContain('font-size: var(--size-meta);'."\n".'    font-weight: var(--weight-strong);');
+        ->and($css)->toContain('font-size: var(--size-meta);'."\n".'    font-weight: var(--weight-strong);')
 
-    // Und keine der drei Farben ist ein Literal.
-    foreach (['--like', '--dislike', '--equal'] as $variante) {
+        // Am Kommentar dieselbe Groesse, nur ohne den Schnitt.
+        ->and($css)->toContain(".contest-statement--small {\n    font-weight: var(--weight-text);");
+
+    // Und keine der beiden Farben ist ein Literal.
+    foreach (['--like', '--dislike'] as $variante) {
         expect($css)->toContain('.contest-statement'.$variante.' {');
     }
 });

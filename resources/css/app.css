@@ -550,26 +550,36 @@ select {
     color: var(--muted);
 }
 
-/* Die Farbe folgt dem Stand der Abstimmung, nicht der Stufe: die Zeile sagt
-   dasselbe wie der Balken darueber, nur in Worten.
+/* Am Kommentar eine Stufe leiser.
 
-   Alle drei Kombinationen stehen im Kontrastbefehl - agree 7,73:1 auf
-   Weiss, dissent 8,99:1, ink 21:1, und in der dunklen Darstellung
-   entsprechend. Es kommt kein Token dazu. */
+   Kleiner als 11px wird hier nichts - --size-meta ist die unterste Stufe der
+   Skala, und eine Zahl, die niemand mehr liest, ist keine Angabe. Die Stufe
+   entsteht deshalb ueber das Gewicht: derselbe Satz, aber ohne den Schnitt,
+   der ihn am Beitrag zur Aussage der Seite macht. Die Farbe bleibt, sie
+   traegt hier die Bedeutung. */
+.contest-statement--small {
+    font-weight: var(--weight-text);
+}
+
+/* Die Farbe folgt der Seite, die der Satz nennt: die Zeile sagt dasselbe wie
+   der Balken darueber, nur in Worten.
+
+   Beide Kombinationen stehen im Kontrastbefehl - agree 7,73:1 auf Weiss,
+   dissent 8,99:1, und in der dunklen Darstellung entsprechend. Es kommt kein
+   Token dazu.
+
+   Eine dritte Variante fuer den ausgeglichenen Stand gibt es seit dem
+   3. August 2026 nicht mehr. Sie setzte --ink, weil bei 47 zu 53 niemand
+   vorn liegt - der Satz nannte dort aber trotzdem den Widerspruchsanteil,
+   und eine schwarze Zeile mit dem Wort "widerspruch" liess offen, wofuer die
+   Farbe steht. Dass es kein Vorsprung ist, sagen die Einordnung und der
+   nahezu mittig geteilte Balken. */
 .contest-statement--like {
     color: var(--agree);
 }
 
 .contest-statement--dislike {
     color: var(--dissent);
-}
-
-/* Der ausgeglichene Stand in --ink und nicht in einer der beiden Farben.
-   Bei 47 zu 53 eine Seite einzufaerben behauptet einen Vorsprung, den es
-   nicht gibt - und ausgerechnet dieser Stand ist der interessanteste, also
-   darf er nicht aussehen wie eine schwache Version von Widerspruch. */
-.contest-statement--equal {
-    color: var(--ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -610,14 +620,34 @@ select {
     margin-bottom: var(--space-xs);
 }
 
+/* Rechtstext ist kein Beitragstext.
+
+   .body-text traegt white-space: pre-wrap, weil in einem Beitrag jeder
+   Umbruch vom Schreibenden kommt und erhalten bleiben muss. Ein Rechtstext
+   steht dagegen als Absatz im Blade, umgebrochen und eingerueckt wie
+   Quelltext eben - pre-wrap machte daraus sichtbare Einzuege mitten im
+   Satz und einen zerrissenen rechten Rand. Hier bricht der Browser um.
+
+   text-align ausdruecklich, obwohl links ohnehin der Ausgangswert ist: die
+   Zeile haelt fest, dass Rechtstexte nicht im Blocksatz stehen.
+
+   .body-text--static gilt fuer denselben Fall ausserhalb der Rechtstexte -
+   Betreibertext, der im Blade steht und nicht aus der Datenbank kommt. */
+.legal .body-text,
+.body-text--static {
+    white-space: normal;
+    text-align: left;
+}
+
 .legal .body-text {
     margin-bottom: var(--space-sm);
 }
 
 /* Die Anschrift steht mehrzeilig in der Konfiguration. Die Umbrueche kommen
    von hier und nicht aus einem nl2br - das waere ein {!! !!} auf einem Wert
-   von aussen. */
-.legal__address {
+   von aussen. Die Verschachtelung ist noetig, damit diese Regel die Zeile
+   darueber schlaegt: die Anschrift traegt beide Klassen. */
+.legal .legal__address {
     white-space: pre-line;
 }
 

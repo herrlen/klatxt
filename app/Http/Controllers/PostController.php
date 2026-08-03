@@ -105,7 +105,11 @@ class PostController extends Controller
         ]);
     }
 
-    /** Bearbeitet wird nur, was noch nicht veroeffentlicht ist. */
+    /**
+     * Dasselbe Formular fuer den Entwurf und fuer die Korrektur eines
+     * veroeffentlichten Beitrags. Was sich unterscheidet - Ueberschrift,
+     * Knoepfe, Rueckweg -, entscheidet die Vorlage am Zustand des Beitrags.
+     */
     public function edit(Post $post): View
     {
         $this->authorize('update', $post);
@@ -137,6 +141,28 @@ class PostController extends Controller
         $topic = $request->filled('topic_id')
             ? Topic::find($request->integer('topic_id'))
             : null;
+
+        /*
+         * Ein bereits veroeffentlichter Beitrag wird korrigiert, nicht neu
+         * veroeffentlicht. Der eigene Weg ist noetig, weil publish() sonst
+         * published_at auf jetzt setzen wuerde - der Beitrag waere nach jeder
+         * Tippfehlerkorrektur wieder von heute.
+         *
+         * Das Thema ist hier nie null: fuer einen veroeffentlichten Beitrag
+         * verlangt PostRequest immer die vollen Regeln.
+         */
+        if ($draft !== null && ! $draft->isDraft() && $topic !== null) {
+            $post = $this->posts->updatePublished(
+                $draft,
+                (string) $request->input('title', ''),
+                (string) $request->input('body', ''),
+                $topic,
+            );
+
+            return redirect()
+                ->route('posts.show', $post)
+                ->with('status', __('klatxt.post.saved'));
+        }
 
         $post = $this->posts->saveDraft(
             $request->user(),

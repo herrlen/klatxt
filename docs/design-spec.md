@@ -36,21 +36,23 @@ Keine Verläufe, keine Schatten, keine Transparenzen. Tiefe entsteht ausschließ
 
 ### Themenfarben
 
-Jedes der zehn kuratierten Themen trägt in der Schreibansicht eine eigene Fläche. Es kommt dafür **keine dritte Farbfamilie** dazu: alle zehn sind Aufhellungen von `--agree` und `--dissent` in Richtung `--paper`, abwechselnd und in fünf Stufen gestaffelt (8, 12, 16, 20, 24 %).
+Jedes der zehn kuratierten Themen trägt in der Schreibansicht eine eigene Fläche. Es kommt dafür **keine dritte Farbfamilie** dazu: alle zehn sind Aufhellungen von `--agree` und `--dissent` in Richtung `--paper`, abwechselnd und in fünf Stufen gestaffelt (8, 16, 24, 32, 40 %).
 
 | Stufe | aus `--agree` | aus `--dissent` |
 |-------|---------------|-----------------|
 | 8 % | `--topic-arbeit` | `--topic-bildung` |
-| 12 % | `--topic-digitales` | `--topic-klima` |
-| 16 % | `--topic-medien` | `--topic-politik` |
-| 20 % | `--topic-recht` | `--topic-social-media` |
-| 24 % | `--topic-stadt` | `--topic-wissenschaft` |
+| 16 % | `--topic-digitales` | `--topic-klima` |
+| 24 % | `--topic-medien` | `--topic-politik` |
+| 32 % | `--topic-recht` | `--topic-social-media` |
+| 40 % | `--topic-stadt` | `--topic-wissenschaft` |
+
+**Stand 03.08.2026:** Die Staffelung lief vorher in Vierpunktschritten von 8 bis 24 % und lag damit innerhalb einer Familie so eng beieinander, dass die Kacheln nebeneinander wie eine einzige Farbe wirkten — auf einem Telefondisplay bei Tageslicht war zwischen `--topic-arbeit` und `--topic-digitales` kein Unterschied zu sehen. Die Schritte sind jetzt doppelt so groß. Die Grenze bleibt dieselbe: zwei Familien, keine dritte. Wer echte Buntheit will, ändert nicht die Stufen, sondern diese Regel — und rechnet danach jede Kombination neu.
 
 Regeln dazu:
 
 - Die Werte stehen **ausgerechnet als Hex** in `tokens.css`, nicht als `color-mix()` im Stylesheet. Grund ist die Prüfbarkeit: `klatxt:contrast` liest Hexwerte aus dieser Datei und sieht ein `color-mix()` nicht — es meldete grün, ohne gerechnet zu haben.
 - Die dunkle Darstellung hat einen **eigenen Satz**, gegen Schwarz gemischt. Würde sie die hellen Werte erben, stünde weiße Schrift auf Pastell (1,1:1).
-- Textfarbe ist immer `--ink`. Jede Kombination steht einzeln in `PAARE` in `App\Console\Commands\CheckContrast`; der niedrigste Wert liegt bei 13,77:1.
+- Textfarbe ist immer `--ink`. Jede Kombination steht einzeln in `PAARE` in `App\Console\Commands\CheckContrast`; der niedrigste Wert liegt bei 9,29:1.
 - **Die Auswahl hängt nie an der Farbe.** Die Fläche gehört dem Thema, die Wahl zeigt ein 2-px-Rahmen in `--ink`.
 - Der Token heißt nach dem **Slug** des Themas, nicht nach seiner Position in der Liste — eine umsortierte Liste färbt sonst die Themen um.
 

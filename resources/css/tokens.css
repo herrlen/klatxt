@@ -48,10 +48,17 @@
     /* ------------------------------------------------------------------
        Themenfarben
 
-       Zehn sehr helle Abmischungen von --agree und --dissent in Richtung
-       --paper, abwechselnd und in fuenf Stufen gestaffelt (8, 12, 16, 20,
-       24 Prozent). Es kommt keine dritte Farbfamilie dazu: alles hier ist
+       Zehn helle Abmischungen von --agree und --dissent in Richtung
+       --paper, abwechselnd und in fuenf Stufen gestaffelt (8, 16, 24, 32,
+       40 Prozent). Es kommt keine dritte Farbfamilie dazu: alles hier ist
        eine Aufhellung der beiden Farben, die das System ohnehin traegt.
+
+       Die Schritte waren bis zum 3. August 2026 halb so gross (8 bis 24 in
+       Vierpunktschritten). Innerhalb einer Familie lagen die Kacheln damit
+       so eng beieinander, dass nebeneinander keine zehn Farben zu sehen
+       waren, sondern zwei. Doppelte Schrittweite loest das, ohne die
+       Grenze zu verschieben - eine dritte Familie kaeme nicht hier
+       dazu, sondern erst in docs/design-spec.md.
 
        Ausgerechnet und als Hexwert hinterlegt, nicht per color-mix() im
        Stylesheet gebildet. Der Grund ist nicht Geschmack, sondern
@@ -70,17 +77,17 @@
 
     /* aus --agree */
     --topic-arbeit: #EEF0FB;
-    --topic-digitales: #E5E8F9;
-    --topic-medien: #DDE1F6;
-    --topic-recht: #D4D9F4;
-    --topic-stadt: #CCD2F2;
+    --topic-digitales: #DDE1F6;
+    --topic-medien: #CCD2F2;
+    --topic-recht: #BBC3EE;
+    --topic-stadt: #A9B3E9;
 
     /* aus --dissent */
     --topic-bildung: #F4EEF2;
-    --topic-klima: #EFE6EC;
-    --topic-politik: #EADDE5;
-    --topic-social-media: #E4D5DF;
-    --topic-wissenschaft: #DFCCD8;
+    --topic-klima: #EADDE5;
+    --topic-politik: #DFCCD8;
+    --topic-social-media: #D4BBCB;
+    --topic-wissenschaft: #CAAABF;
 
     /* ------------------------------------------------------------------
        Schrift
@@ -201,16 +208,16 @@
        erben waere kein Schoenheitsfehler, sondern weisse Schrift auf
        Pastell - 1,1:1. Der Kontrastbefehl faengt genau das ab. */
     --topic-arbeit: #0C0D14;
-    --topic-digitales: #12141F;
-    --topic-medien: #181B29;
-    --topic-recht: #1D2133;
-    --topic-stadt: #23283D;
+    --topic-digitales: #181B29;
+    --topic-medien: #23283D;
+    --topic-recht: #2F3552;
+    --topic-stadt: #3B4366;
 
     --topic-bildung: #120C10;
-    --topic-klima: #1C1318;
-    --topic-politik: #251920;
-    --topic-social-media: #2E1F28;
-    --topic-wissenschaft: #372530;
+    --topic-klima: #251920;
+    --topic-politik: #372530;
+    --topic-social-media: #4A3240;
+    --topic-wissenschaft: #5C3E50;
 }
 
 /*
@@ -238,15 +245,15 @@
         --dissent: #E79BC8;
 
         --topic-arbeit: #0C0D14;
-        --topic-digitales: #12141F;
-        --topic-medien: #181B29;
-        --topic-recht: #1D2133;
-        --topic-stadt: #23283D;
+        --topic-digitales: #181B29;
+        --topic-medien: #23283D;
+        --topic-recht: #2F3552;
+        --topic-stadt: #3B4366;
 
         --topic-bildung: #120C10;
-        --topic-klima: #1C1318;
-        --topic-politik: #251920;
-        --topic-social-media: #2E1F28;
-        --topic-wissenschaft: #372530;
+        --topic-klima: #251920;
+        --topic-politik: #372530;
+        --topic-social-media: #4A3240;
+        --topic-wissenschaft: #5C3E50;
     }
 }

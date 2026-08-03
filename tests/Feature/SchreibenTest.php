@@ -111,13 +111,116 @@ it('laesst niemanden einen fremden entwurf bearbeiten oder loeschen', function (
     expect(Post::count())->toBe(1);
 });
 
-it('laesst einen veroeffentlichten beitrag nicht mehr umschreiben', function (): void {
-    // Sonst stuenden fremde Antworten neben einer Behauptung, die es nie gab.
+it('laesst den eigenen veroeffentlichten beitrag korrigieren', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+    $vorher = $post->published_at;
+
+    $this->actingAs($this->user)->get(route('posts.edit', $post))->assertOk();
+
+    $this->actingAs($this->user)
+        ->put(route('posts.update', $post), beitragsdaten([
+            'title' => 'Anwohnerparken zu subventionieren ist Umverteilung von unten nach oben',
+        ]))
+        ->assertRedirect(route('posts.show', $post));
+
+    $post->refresh();
+
+    expect($post->title)->toBe('Anwohnerparken zu subventionieren ist Umverteilung von unten nach oben')
+
+        // Die Spur der Bearbeitung. Sie ist der Grund, warum die Sperre
+        // fallen konnte.
+        ->and($post->edited_at)->not->toBeNull()
+
+        // Und was unangetastet bleibt: der Beitrag ist von damals, nicht von
+        // jetzt, und die Adresse ueberlebt jede Titelkorrektur (F3).
+        ->and($post->published_at->timestamp)->toBe($vorher->timestamp)
+        ->and($post->slug)->toBe('anwohnerparken-zu-subventionieren-ist-umverteilung-nach-oben')
+        ->and($post->isDraft())->toBeFalse();
+});
+
+it('vermerkt keine bearbeitung, wenn sich nichts geaendert hat', function (): void {
+    // Ein unveraendert abgeschicktes Formular ist keine Bearbeitung - und
+    // ein "bearbeitet" ohne Bearbeitung waere eine falsche Angabe (E7).
+    // trim(), weil die Middleware den abgeschickten Text trimmt: der Beitrag
+    // muss so im Bestand liegen, wie er aus dem Formular zurueckkommt, sonst
+    // waere der Vergleich schon durch ein Leerzeichen entschieden.
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], trim(beitragsdaten()['body']), $this->topic
+    );
+
+    $this->actingAs($this->user)->put(route('posts.update', $post), beitragsdaten());
+
+    expect($post->refresh()->edited_at)->toBeNull();
+});
+
+it('laesst einen veroeffentlichten beitrag nicht auf entwurfsniveau zurueckfallen', function (): void {
+    // Ueber ein nachgebautes Formular liesse sich der Beitrag sonst auf zwei
+    // Zeichen kuerzen und ohne Thema zuruecklassen: fuer einen Entwurf gelten
+    // die vollen Regeln nicht.
     $post = app(PostService::class)->createPublished(
         $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
     );
 
+    $this->actingAs($this->user)
+        ->put(route('posts.update', $post), [
+            'absicht' => 'entwurf',
+            'title' => 'Kurz',
+            'body' => 'Zu kurz.',
+            'topic_id' => null,
+        ])
+        ->assertSessionHasErrors(['title', 'body', 'topic_id']);
+
+    expect($post->refresh()->title)->toBe(beitragsdaten()['title'])
+        ->and($post->isDraft())->toBeFalse();
+});
+
+it('zeigt die bearbeitung am beitrag und im markup', function (): void {
+    // Die Spur ist der Grund, warum die Sperre fallen konnte: wer eine
+    // Antwort liest, die neben einem geaenderten Satz steht, soll das
+    // erkennen koennen - und ein Crawler soll dateModified sehen.
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    // Vorher gibt es nichts zu vermerken.
+    expect($this->get($post->canonicalUrl())->getContent())
+        ->not->toContain('itemprop="dateModified"');
+
+    $this->actingAs($this->user)->put(route('posts.update', $post), beitragsdaten([
+        'body' => str_repeat('Ein neuer, ausreichend langer Text zur selben These. ', 5),
+    ]));
+
+    $html = $this->get($post->canonicalUrl())->getContent();
+
+    expect($html)->toContain('itemprop="dateModified"')
+        ->and($html)->toContain('bearbeitet');
+
+    // Den Weg dorthin sieht nur das eigene Konto.
+    expect($this->actingAs($this->user)->get($post->canonicalUrl())->getContent())
+        ->toContain(route('posts.edit', $post));
+
+    $fremd = User::factory()->create();
+
+    expect($this->actingAs($fremd)->get($post->canonicalUrl())->getContent())
+        ->not->toContain(route('posts.edit', $post));
+});
+
+it('laesst einen fremden veroeffentlichten beitrag nicht bearbeiten und keinen loeschen', function (): void {
+    $fremd = User::factory()->create();
+    $post = app(PostService::class)->createPublished(
+        $fremd, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
     $this->actingAs($this->user)->get(route('posts.edit', $post))->assertForbidden();
+    $this->actingAs($this->user)->put(route('posts.update', $post), beitragsdaten())->assertForbidden();
+
+    // Geloescht wird auch der eigene veroeffentlichte Beitrag nicht: mit ihm
+    // verschwaende der ganze Thread, und die Antworten gehoeren anderen.
+    $this->actingAs($fremd)->delete(route('posts.destroy', $post))->assertForbidden();
+
+    expect($post->refresh()->title)->toBe(beitragsdaten()['title']);
 });
 
 it('laesst ohne bestaetigte adresse nicht schreiben', function (): void {

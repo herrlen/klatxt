@@ -6,13 +6,14 @@ includes:
     # Template-Typen in Pest-Erwartungen. Neuer Code laeuft ohne Ausnahme
     # durch, und wer eine Datei anfasst, raeumt ihre Eintraege gleich mit auf.
     #
-    # Zwei Befunde darin sind nachweislich Fehlalarme und bleiben absichtlich
-    # stehen:
-    #   - Post::lastContentChangeAt "returns string|null": zur Laufzeit ist es
-    #     Carbon, der Cast greift (siehe casts() im Model).
-    #   - nullsafe.neverNull an HasAuthor::author_name: die Beziehung IST zur
-    #     Laufzeit null, naemlich bei anonymisierten Beitraegen. Das "?->"
-    #     hier zu entfernen waere ein echter Fehler.
+    # Ein Befund darin ist nachweislich ein Fehlalarm und bleibt absichtlich
+    # stehen: nullsafe.neverNull an HasAuthor::author_name. Die Beziehung IST
+    # zur Laufzeit null, naemlich bei anonymisierten Beitraegen - das "?->"
+    # hier zu entfernen waere ein echter Fehler.
+    #
+    # Der zweite frueher hier genannte Fehlalarm ist weg: Post traegt die
+    # Zeitspalten jetzt als @property, damit sieht die Analyse dasselbe wie
+    # casts() zur Laufzeit setzt.
     - phpstan-baseline.neon
 
 parameters:

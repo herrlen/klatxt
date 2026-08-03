@@ -106,7 +106,7 @@
             <div style="margin-top: var(--space-sm)">
                 <x-contest-bar :agree="$comment->agree_count"
                                :dissent="$comment->dissent_count"
-                               stiller-satz>
+                               kleiner-satz>
                     <x-vote-buttons
                         :votable="$comment"
                         :route="route('votes.comment', $comment)"
