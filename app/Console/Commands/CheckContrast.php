@@ -61,13 +61,22 @@ class CheckContrast extends Command
         ['vorne' => 'ink', 'hinten' => 'topic-arbeit', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-bildung', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-digitales', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-digitalisierung', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-europa', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-gesellschaft', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-gesundheit', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-ki', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-klima', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-medien', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-mobilitaet', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-politik', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-recht', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-sicherheit', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-social-media', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-stadt', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-wirtschaft', 'text' => true],
         ['vorne' => 'ink', 'hinten' => 'topic-wissenschaft', 'text' => true],
+        ['vorne' => 'ink', 'hinten' => 'topic-wohnen', 'text' => true],
     ];
 
     public function handle(): int

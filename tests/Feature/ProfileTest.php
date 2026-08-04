@@ -73,6 +73,67 @@ it('zeigt die kommentare eines kontos mit ihrer position', function (): void {
         ->assertSee('1');
 });
 
+it('gibt jeder zahl im kopf einen reiter mit ihrer liste', function (): void {
+    // Eine Kennzahl ohne die Liste dahinter ist eine Behauptung. Vier
+    // Zahlen, vier Reiter - und "antworten" statt "antworten erhalten",
+    // weil die Zeile auf einem schmalen Geraet sonst umbricht.
+    $html = $this->get(route('profiles.show', $this->user))->getContent();
+
+    expect($html)->toContain('bewertungen')
+        ->and($html)->toContain('antworten')
+        ->and($html)->not->toContain('antworten erhalten');
+
+    foreach (['beitraege', 'kommentare', 'antworten', 'bewertungen'] as $reiter) {
+        expect($html)->toContain('reiter='.$reiter);
+    }
+});
+
+it('zeigt unter antworten, was auf den eigenen thesen gelandet ist', function (): void {
+    $fremd = User::factory()->create(['pseudonym' => 'gegenrede']);
+    app(CommentService::class)->create($this->post, $fremd, 'Das halte ich fuer falsch.');
+
+    $this->get(route('profiles.show', ['user' => $this->user, 'reiter' => 'antworten']))
+        ->assertOk()
+        ->assertSee('Das halte ich fuer falsch.')
+        // Die Antwort gehoert der Person, die sie geschrieben hat.
+        ->assertSee('gegenrede')
+        ->assertSee('Anwohnerparken', false);
+});
+
+it('zeigt unter bewertungen beitraege und kommentare, das strittigste zuerst', function (): void {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+
+    $kommentar = app(CommentService::class)->create($this->post, $this->user, 'Meine eigene Ergaenzung.');
+
+    app(VoteService::class)->cast($a, $this->post, Vote::LIKE);
+    app(VoteService::class)->cast($b, $this->post, Vote::DISLIKE);
+    app(VoteService::class)->cast($a, $kommentar, Vote::LIKE);
+
+    $html = $this->get(route('profiles.show', ['user' => $this->user, 'reiter' => 'bewertungen']))
+        ->assertOk()
+        ->getContent();
+
+    // Beides steht in einer Liste, weil die Zahl darueber auch beides zaehlt.
+    expect($html)->toContain('Anwohnerparken')
+        ->and($html)->toContain('Meine eigene Ergaenzung.')
+
+        // Sortiert nach Umstrittenheit, nicht nach der Menge der Stimmen:
+        // eine Liste nach Stimmenzahl waere eine persoenliche Bestenliste.
+        ->and(strpos($html, 'Anwohnerparken'))->toBeLessThan(strpos($html, 'Meine eigene Ergaenzung.'));
+});
+
+it('laesst unbewertetes aus dem bewertungsreiter heraus', function (): void {
+    // Ein Beitrag ohne eine einzige Stimme gehoert nicht in eine Liste, die
+    // "bewertungen" heisst - eine gezaehlte Null ist keine Bewertung.
+    $html = $this->get(route('profiles.show', ['user' => $this->user, 'reiter' => 'bewertungen']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('noch nichts bewertet.')
+        ->and($html)->not->toContain('Anwohnerparken zu subventionieren');
+});
+
 it('haelt den widerspruchsschnitt hinter seinem schalter', function (): void {
     $andere = User::factory()->create();
     app(VoteService::class)->cast($andere, $this->post, Vote::LIKE);

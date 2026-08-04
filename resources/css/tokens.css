@@ -48,46 +48,57 @@
     /* ------------------------------------------------------------------
        Themenfarben
 
-       Zehn helle Abmischungen von --agree und --dissent in Richtung
-       --paper, abwechselnd und in fuenf Stufen gestaffelt (8, 16, 24, 32,
-       40 Prozent). Es kommt keine dritte Farbfamilie dazu: alles hier ist
-       eine Aufhellung der beiden Farben, die das System ohnehin traegt.
+       Neunzehn Pastelltoene auf einem Farbkreis - Rot, Orange, Gelb, Gruen,
+       Tuerkis, Blau, Violett, Magenta.
 
-       Die Schritte waren bis zum 3. August 2026 halb so gross (8 bis 24 in
-       Vierpunktschritten). Innerhalb einer Familie lagen die Kacheln damit
-       so eng beieinander, dass nebeneinander keine zehn Farben zu sehen
-       waren, sondern zwei. Doppelte Schrittweite loest das, ohne die
-       Grenze zu verschieben - eine dritte Familie kaeme nicht hier
-       dazu, sondern erst in docs/design-spec.md.
+       Bis zum 3. August 2026 waren es zehn Aufhellungen von --agree und
+       --dissent, und es sollte ausdruecklich keine dritte Farbfamilie
+       geben. Diese Regel ist am 4. August 2026 gefallen (docs/design-spec.md
+       und A4): mit neunzehn Themen laesst sich aus zwei Farben keine
+       Reihe mehr bilden, in der sich zwei Kacheln unterscheiden. Zwanzig
+       Grauabstufungen sind keine Unterscheidung, sondern eine Behauptung.
 
-       Ausgerechnet und als Hexwert hinterlegt, nicht per color-mix() im
-       Stylesheet gebildet. Der Grund ist nicht Geschmack, sondern
+       Der Ton haengt am Slug des Themas, nicht an seiner Position in der
+       Liste - eine umsortierte oder ergaenzte Liste faerbt sonst die
+       vorhandenen Themen um. Die Werte sind einmal ausgerechnet und bleiben
+       stehen; ein neues Thema bekommt den naechsten freien Ton.
+
+       Verteilt ueber den Goldenen Winkel (137,5 Grad je Schritt in
+       alphabetischer Reihenfolge), damit benachbarte Kacheln nie benachbarte
+       Farbtoene tragen. Helligkeit und Saettigung wechseln zwischen zwei
+       Stufen, was Nachbarn zusaetzlich trennt.
+
+       Ausgerechnet und als Hexwert hinterlegt, nicht per color-mix() oder
+       hsl() im Stylesheet gebildet. Der Grund ist nicht Geschmack, sondern
        Pruefbarkeit: "php artisan klatxt:contrast" liest Hexwerte aus dieser
-       Datei. Ein color-mix() sieht der Befehl nicht - er meldete gruen,
+       Datei. Eine Mischfunktion sieht der Befehl nicht - er meldete gruen,
        ohne die Farben geprueft zu haben, und A4 waere ein Merge-Blocker
        ohne Blockade.
 
-       Die Formel bleibt nachvollziehbar: Kanal = 255 - Anteil * (255 -
-       Kanal der Ausgangsfarbe), also genau das, was color-mix(in srgb)
-       rechnet.
-
-       Textfarbe darauf ist immer --ink, und jedes Paar steht in PAARE in
-       App\Console\Commands\CheckContrast.
+       Textfarbe darauf ist immer --ink, und jedes Paar steht einzeln in
+       PAARE in App\Console\Commands\CheckContrast. Der niedrigste Wert
+       liegt bei 12,79:1 (hell) und 10,73:1 (dunkel).
        ------------------------------------------------------------------ */
 
-    /* aus --agree */
-    --topic-arbeit: #EEF0FB;
-    --topic-digitales: #DDE1F6;
-    --topic-medien: #CCD2F2;
-    --topic-recht: #BBC3EE;
-    --topic-stadt: #A9B3E9;
-
-    /* aus --dissent */
-    --topic-bildung: #F4EEF2;
-    --topic-klima: #EADDE5;
-    --topic-politik: #DFCCD8;
-    --topic-social-media: #D4BBCB;
-    --topic-wissenschaft: #CAAABF;
+    --topic-arbeit: #F2D2D2;
+    --topic-bildung: #C7E8D1;
+    --topic-digitales: #E4D2F2;
+    --topic-digitalisierung: #E8E4C7;
+    --topic-europa: #D2ECF2;
+    --topic-gesellschaft: #E8C7D9;
+    --topic-gesundheit: #DAF2D2;
+    --topic-ki: #C8C7E8;
+    --topic-klima: #F2DCD2;
+    --topic-medien: #C7E8DC;
+    --topic-mobilitaet: #EFD2F2;
+    --topic-politik: #E1E8C7;
+    --topic-recht: #D2E2F2;
+    --topic-sicherheit: #E8C7CE;
+    --topic-social-media: #D2F2D4;
+    --topic-stadt: #D3C7E8;
+    --topic-wirtschaft: #F2E7D2;
+    --topic-wissenschaft: #C7E8E7;
+    --topic-wohnen: #F2D2EA;
 
     /* ------------------------------------------------------------------
        Schrift
@@ -203,21 +214,29 @@
     /* 9,92:1 auf Schwarz. Aufgehellte Pflaume. */
     --dissent: #E79BC8;
 
-    /* Dieselbe Staffelung, nur in die andere Richtung gemischt: gegen
-       --paper, und das ist hier Schwarz. Die hellen Werte von oben zu
+    /* Derselbe Farbkreis, nur dunkel abgemischt: gleicher Farbton je Thema,
+       niedrige Helligkeit gegen Schwarz. Die hellen Werte von oben zu
        erben waere kein Schoenheitsfehler, sondern weisse Schrift auf
        Pastell - 1,1:1. Der Kontrastbefehl faengt genau das ab. */
-    --topic-arbeit: #0C0D14;
-    --topic-digitales: #181B29;
-    --topic-medien: #23283D;
-    --topic-recht: #2F3552;
-    --topic-stadt: #3B4366;
-
-    --topic-bildung: #120C10;
-    --topic-klima: #251920;
-    --topic-politik: #372530;
-    --topic-social-media: #4A3240;
-    --topic-wissenschaft: #5C3E50;
+    --topic-arbeit: #381717;
+    --topic-bildung: #20412A;
+    --topic-digitales: #2A1738;
+    --topic-digitalisierung: #413D20;
+    --topic-europa: #173338;
+    --topic-gesellschaft: #412032;
+    --topic-gesundheit: #1F3817;
+    --topic-ki: #212041;
+    --topic-klima: #382217;
+    --topic-medien: #204135;
+    --topic-mobilitaet: #351738;
+    --topic-politik: #3A4120;
+    --topic-recht: #172738;
+    --topic-sicherheit: #412027;
+    --topic-social-media: #17381A;
+    --topic-stadt: #2C2041;
+    --topic-wirtschaft: #382D17;
+    --topic-wissenschaft: #204140;
+    --topic-wohnen: #381730;
 }
 
 /*
@@ -244,16 +263,24 @@
         --agree: #93A7FF;
         --dissent: #E79BC8;
 
-        --topic-arbeit: #0C0D14;
-        --topic-digitales: #181B29;
-        --topic-medien: #23283D;
-        --topic-recht: #2F3552;
-        --topic-stadt: #3B4366;
-
-        --topic-bildung: #120C10;
-        --topic-klima: #251920;
-        --topic-politik: #372530;
-        --topic-social-media: #4A3240;
-        --topic-wissenschaft: #5C3E50;
+        --topic-arbeit: #381717;
+        --topic-bildung: #20412A;
+        --topic-digitales: #2A1738;
+        --topic-digitalisierung: #413D20;
+        --topic-europa: #173338;
+        --topic-gesellschaft: #412032;
+        --topic-gesundheit: #1F3817;
+        --topic-ki: #212041;
+        --topic-klima: #382217;
+        --topic-medien: #204135;
+        --topic-mobilitaet: #351738;
+        --topic-politik: #3A4120;
+        --topic-recht: #172738;
+        --topic-sicherheit: #412027;
+        --topic-social-media: #17381A;
+        --topic-stadt: #2C2041;
+        --topic-wirtschaft: #382D17;
+        --topic-wissenschaft: #204140;
+        --topic-wohnen: #381730;
     }
 }

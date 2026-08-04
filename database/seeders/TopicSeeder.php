@@ -17,8 +17,12 @@ class TopicSeeder extends Seeder
     public function run(): void
     {
         foreach ((array) config('klatxt.topics') as $name) {
+            // 'de' schaltet die deutschen Transliterationsregeln frei: aus
+            // "Mobilität" wird "mobilitaet" und nicht "mobilitat". Der Slug
+            // steht in der Themen-URL und im Namen des Farbtokens - beides
+            // liest jemand.
             Topic::firstOrCreate(
-                ['slug' => Str::slug((string) $name)],
+                ['slug' => Str::slug((string) $name, '-', 'de')],
                 ['name' => (string) $name]
             );
         }

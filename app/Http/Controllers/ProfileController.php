@@ -28,14 +28,28 @@ class ProfileController extends Controller
             return redirect()->route('account.show');
         }
 
-        $reiter = $request->query('reiter') === 'kommentare' ? 'kommentare' : 'beitraege';
+        /*
+         * Vier Reiter, einer je Zahl im Kopf. Ein unbekannter Wert landet
+         * bei den Beitraegen und nicht in einem Fehler: ein Tippfehler im
+         * Parameter ist kein Grund, eine Seite zu verweigern.
+         */
+        $reiter = match ($request->query('reiter')) {
+            'kommentare' => 'kommentare',
+            'antworten' => 'antworten',
+            'bewertungen' => 'bewertungen',
+            default => 'beitraege',
+        };
 
         return view('profiles.show', [
             'user' => $user,
             'statistik' => $this->profiles->statistics($user),
             'reiter' => $reiter,
+
+            // Geladen wird nur, was der gewaehlte Reiter auch zeigt.
             'posts' => $reiter === 'beitraege' ? $this->profiles->posts($user) : null,
             'comments' => $reiter === 'kommentare' ? $this->profiles->comments($user) : null,
+            'antworten' => $reiter === 'antworten' ? $this->profiles->repliesReceived($user) : null,
+            'bewertet' => $reiter === 'bewertungen' ? $this->profiles->rated($user) : null,
         ]);
     }
 }

@@ -325,8 +325,19 @@ select {
    Striche und sonst nichts.
    -------------------------------------------------------------------------- */
 
+/* Das Menue liegt ueber allem, was unter ihm steht.
+
+   Ohne den z-index hier gewinnt die Kopfzeile der Schreibansicht: .appbar ist
+   sticky und liegt auf 5, das aufgeklappte Panel lag auf 1. Beide stehen im
+   selben Stapelkontext, also schnitt die Leiste "abbrechen / neuer beitrag"
+   quer durch das offene Menue - auf genau den drei Seiten, auf denen man
+   schreibt, antwortet und bearbeitet.
+
+   Der Wert steht am Menue und nicht am Panel: so ist die Reihenfolge an einer
+   Stelle entschieden und nicht an zweien. */
 .menu {
     position: relative;
+    z-index: 20;
 }
 
 .menu__toggle {
@@ -1152,13 +1163,22 @@ a.tally:hover {
 .topic__label--arbeit { background: var(--topic-arbeit); }
 .topic__label--bildung { background: var(--topic-bildung); }
 .topic__label--digitales { background: var(--topic-digitales); }
+.topic__label--digitalisierung { background: var(--topic-digitalisierung); }
+.topic__label--europa { background: var(--topic-europa); }
+.topic__label--gesellschaft { background: var(--topic-gesellschaft); }
+.topic__label--gesundheit { background: var(--topic-gesundheit); }
+.topic__label--ki { background: var(--topic-ki); }
 .topic__label--klima { background: var(--topic-klima); }
 .topic__label--medien { background: var(--topic-medien); }
+.topic__label--mobilitaet { background: var(--topic-mobilitaet); }
 .topic__label--politik { background: var(--topic-politik); }
 .topic__label--recht { background: var(--topic-recht); }
+.topic__label--sicherheit { background: var(--topic-sicherheit); }
 .topic__label--social-media { background: var(--topic-social-media); }
 .topic__label--stadt { background: var(--topic-stadt); }
+.topic__label--wirtschaft { background: var(--topic-wirtschaft); }
 .topic__label--wissenschaft { background: var(--topic-wissenschaft); }
+.topic__label--wohnen { background: var(--topic-wohnen); }
 
 /* Die Auswahl haengt nie allein an der Farbe: die Flaeche gehoert dem
    Thema, der 2px-Rahmen der Wahl. Der Innenabstand gibt das eine Pixel
@@ -1644,8 +1664,14 @@ a.tally:hover {
 }
 
 /* Reiter */
+/* Umbruch, seit das Profil vier Reiter hat: "beiträge kommentare antworten
+   bewertungen" passt auf 320px nicht in eine Zeile. Ohne wrap schoebe der
+   letzte Reiter die Zeile aus dem Bild - mit wrap steht er in der zweiten.
+   Waagerechtes Scrollen waere die Alternative und die schlechtere: ein
+   Reiter, der nur nach dem Wischen sichtbar wird, wird nicht gefunden. */
 .tabs {
     display: flex;
+    flex-wrap: wrap;
     border-bottom: 1px solid var(--rule);
 }
 

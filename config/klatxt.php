@@ -59,10 +59,22 @@ return [
      * Kuratierte Themen. Kein Freitext, keine nutzergenerierten Themen,
      * keine Hashtags. Ein Beitrag gehoert zu genau einem Thema.
      */
+    /*
+     * Alphabetisch, weil die Oberflaeche sie so ausgibt (Topic::orderBy).
+     *
+     * Die neun Themen des 4. August 2026 - Digitalisierung, Europa,
+     * Gesellschaft, Gesundheit, KI, Mobilitaet, Sicherheit, Wirtschaft,
+     * Wohnen - sind ergaenzt und ersetzen nichts. "Digitales" neben
+     * "Digitalisierung" und "Stadt" neben "Wohnen" ueberschneiden sich
+     * hoerbar; ein Thema zu entfernen, an dem Beitraege haengen, waere
+     * trotzdem der teurere Fehler. Wer zusammenlegen will, braucht dafuer
+     * eine Migration, die die Beitraege mitnimmt.
+     */
     'topics' => [
-        'Arbeit', 'Bildung', 'Digitales', 'Klima',
-        'Medien', 'Politik', 'Recht', 'Social Media',
-        'Stadt', 'Wissenschaft',
+        'Arbeit', 'Bildung', 'Digitales', 'Digitalisierung', 'Europa',
+        'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Mobilität',
+        'Politik', 'Recht', 'Sicherheit', 'Social Media', 'Stadt',
+        'Wirtschaft', 'Wissenschaft', 'Wohnen',
     ],
 
     /*

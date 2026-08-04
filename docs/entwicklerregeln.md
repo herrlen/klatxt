@@ -89,9 +89,9 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 | `muted` | `#6E6E6E` | `#8A8A8A` | Metadaten, Sekundärtext |
 | `agree` | `#2942C9` | `#93A7FF` | Zustimmung (Ultramarin) |
 | `dissent` | `#7A2B5E` | `#E79BC8` | Widerspruch (Pflaume), Wortmarke „txt" |
-| `topic-*` | 10 Pastelltöne | 10 dunkle Töne | Fläche je Thema in der Schreibansicht |
+| `topic-*` | 19 Pastelltöne | 19 dunkle Töne | Fläche je Thema in der Schreibansicht |
 
-**Themenfarben (`--topic-arbeit` … `--topic-wissenschaft`):** zehn Aufhellungen von `agree` und `dissent` in Richtung `paper`, in fünf Stufen gestaffelt (8/16/24/32/40 %) — keine dritte Farbfamilie. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen, gegen Schwarz gemischten Satz; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigster geprüfter Wert 9,29:1. Vollständige Ableitung in `docs/design-spec.md`.
+**Themenfarben (`--topic-arbeit` … `--topic-wohnen`):** neunzehn Pastelltöne auf einem Farbkreis, verteilt über den Goldenen Winkel — seit dem 4. August 2026 **mit** dritter, vierter und fünfter Farbfamilie. Die alte Regel (nur Aufhellungen von `agree` und `dissent`) ist gefallen: mit neunzehn Themen gibt sie keine unterscheidbaren Flächen mehr her. `agree` und `dissent` bleiben die einzigen Farben **mit Bedeutung**; keine Themenfarbe darf einer von beiden nahekommen. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`/`hsl()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen Satz mit gleichem Farbton bei niedriger Helligkeit; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigste geprüfte Werte 12,79:1 (hell) und 10,73:1 (dunkel). Der Ton hängt am **Slug**, nicht an der Listenposition — ein neues Thema bekommt den nächsten freien Ton. Vollständige Ableitung in `docs/design-spec.md`.
 
 **Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
 

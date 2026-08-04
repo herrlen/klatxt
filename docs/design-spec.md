@@ -36,25 +36,20 @@ Keine Verläufe, keine Schatten, keine Transparenzen. Tiefe entsteht ausschließ
 
 ### Themenfarben
 
-Jedes der zehn kuratierten Themen trägt in der Schreibansicht eine eigene Fläche. Es kommt dafür **keine dritte Farbfamilie** dazu: alle zehn sind Aufhellungen von `--agree` und `--dissent` in Richtung `--paper`, abwechselnd und in fünf Stufen gestaffelt (8, 16, 24, 32, 40 %).
+Jedes kuratierte Thema trägt in der Schreibansicht eine eigene Fläche. Seit dem **4. August 2026** sind das **neunzehn Pastelltöne auf einem Farbkreis** — Rot, Orange, Gelb, Grün, Türkis, Blau, Violett, Magenta.
 
-| Stufe | aus `--agree` | aus `--dissent` |
-|-------|---------------|-----------------|
-| 8 % | `--topic-arbeit` | `--topic-bildung` |
-| 16 % | `--topic-digitales` | `--topic-klima` |
-| 24 % | `--topic-medien` | `--topic-politik` |
-| 32 % | `--topic-recht` | `--topic-social-media` |
-| 40 % | `--topic-stadt` | `--topic-wissenschaft` |
+**Was sich geändert hat und warum.** Bis dahin galt: keine dritte Farbfamilie, alle Töne sind Aufhellungen von `--agree` und `--dissent`. Diese Regel ist gefallen. Mit zehn Themen ließ sie sich halten; mit neunzehn nicht mehr. Zwei Farbfamilien geben höchstens zwei erkennbare Reihen her — der Rest ist Abstufung, und Abstufung unterscheidet nicht, sie behauptet nur zu unterscheiden. Am 3. August war die Schrittweite bereits verdoppelt worden; das war die letzte Reserve innerhalb der alten Regel.
 
-**Stand 03.08.2026:** Die Staffelung lief vorher in Vierpunktschritten von 8 bis 24 % und lag damit innerhalb einer Familie so eng beieinander, dass die Kacheln nebeneinander wie eine einzige Farbe wirkten — auf einem Telefondisplay bei Tageslicht war zwischen `--topic-arbeit` und `--topic-digitales` kein Unterschied zu sehen. Die Schritte sind jetzt doppelt so groß. Die Grenze bleibt dieselbe: zwei Familien, keine dritte. Wer echte Buntheit will, ändert nicht die Stufen, sondern diese Regel — und rechnet danach jede Kombination neu.
+**Der Preis, offen benannt:** Die Oberfläche trägt jetzt Farben, die sonst nirgends im System vorkommen. `--agree` und `--dissent` sind damit nicht mehr die einzigen Farben, die klatxt kennt — sie bleiben aber die einzigen mit *Bedeutung*. Eine Themenfläche sagt nichts über Zustimmung oder Widerspruch, und keine Themenfarbe darf einer der beiden nahekommen.
 
 Regeln dazu:
 
-- Die Werte stehen **ausgerechnet als Hex** in `tokens.css`, nicht als `color-mix()` im Stylesheet. Grund ist die Prüfbarkeit: `klatxt:contrast` liest Hexwerte aus dieser Datei und sieht ein `color-mix()` nicht — es meldete grün, ohne gerechnet zu haben.
-- Die dunkle Darstellung hat einen **eigenen Satz**, gegen Schwarz gemischt. Würde sie die hellen Werte erben, stünde weiße Schrift auf Pastell (1,1:1).
-- Textfarbe ist immer `--ink`. Jede Kombination steht einzeln in `PAARE` in `App\Console\Commands\CheckContrast`; der niedrigste Wert liegt bei 9,29:1.
+- **Der Ton hängt am Slug**, nicht an der Position in der Liste. Die Werte sind einmal ausgerechnet und bleiben stehen; ein neues Thema bekommt den nächsten freien Ton, vorhandene färben sich nicht um.
+- Verteilt über den **Goldenen Winkel** (137,5° je Schritt in alphabetischer Reihenfolge), damit benachbarte Kacheln nie benachbarte Farbtöne tragen. Helligkeit und Sättigung wechseln zwischen zwei Stufen und trennen Nachbarn zusätzlich.
+- Die Werte stehen **ausgerechnet als Hex** in `tokens.css`, nicht als `color-mix()` oder `hsl()` im Stylesheet. Grund ist die Prüfbarkeit: `klatxt:contrast` liest Hexwerte aus dieser Datei und sieht eine Mischfunktion nicht — es meldete grün, ohne gerechnet zu haben.
+- Die dunkle Darstellung hat einen **eigenen Satz**: gleicher Farbton, niedrige Helligkeit gegen Schwarz. Würde sie die hellen Werte erben, stünde weiße Schrift auf Pastell (1,1:1).
+- Textfarbe ist immer `--ink`. Jede Kombination steht einzeln in `PAARE` in `App\Console\Commands\CheckContrast`; die niedrigsten Werte liegen bei 12,79:1 (hell) und 10,73:1 (dunkel).
 - **Die Auswahl hängt nie an der Farbe.** Die Fläche gehört dem Thema, die Wahl zeigt ein 2-px-Rahmen in `--ink`.
-- Der Token heißt nach dem **Slug** des Themas, nicht nach seiner Position in der Liste — eine umsortierte Liste färbt sonst die Themen um.
 
 ---
 

@@ -8,9 +8,14 @@
             'entwürfe' => $statistik['drafts'],
         ]
         : [
+            // Vier Zahlen, vier Reiter darunter - jede Zahl führt zu der
+            // Liste, aus der sie stammt. "antworten" statt "antworten
+            // erhalten": auf einem fremden Profil sind es ohnehin nur die
+            // erhaltenen, und die Zeile brach auf 430px um.
             'beiträge' => $statistik['posts'],
             'kommentare' => $statistik['comments'],
-            'antworten erhalten' => $statistik['replies_received'],
+            'antworten' => $statistik['replies_received'],
+            'bewertungen' => $statistik['ratings_received'],
         ];
 
     $stimmen = $statistik['agree'] + $statistik['dissent'];
