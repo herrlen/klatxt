@@ -135,8 +135,14 @@ return [
         'label' => 'sortierung',
         'apply' => 'anwenden',
         'umstritten' => 'umstritten',
+        'neu' => 'neu',
+        'alt' => 'alt',
         'like' => 'zustimmung',
         'dislike' => 'widerspruch',
+
+        // Der zweite Wähler links: nicht Sortierung, sondern Ausschnitt.
+        'topic_label' => 'thema',
+        'all_topics' => 'alle themen',
     ],
 
     /*

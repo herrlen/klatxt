@@ -9,7 +9,7 @@
     description="klatxt ist eine Meinungsplattform. Nutzerinnen und Nutzer veröffentlichen eine These, andere antworten in Threads und bewerten mit Zustimmung oder Widerspruch. Was strittig ist, steht oben."
     :canonical="url('/')"
 >
-    <x-sortbar :aktiv="$sort"/>
+    <x-sortbar :aktiv="$sort" :themen="$themen"/>
 
     @forelse ($posts as $post)
         <article class="card" style="margin-bottom: var(--space-md)">

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Post;
 use App\Models\User;
+use App\Services\PostService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -33,32 +34,54 @@ class ProduktregelnTest extends TestCase
         // Das Kernversprechen aus A1, nicht eine Voreinstellung unter
         // mehreren gleichwertigen.
         $this->assertSame('umstritten', config('klatxt.sorts.default'));
-        $this->assertSame(['umstritten', 'like', 'dislike'], config('klatxt.sorts.available'));
+        $this->assertSame(
+            ['umstritten', 'neu', 'alt', 'like', 'dislike'],
+            config('klatxt.sorts.available'),
+        );
     }
 
-    public function test_neu_gibt_es_nicht_mehr(): void
+    public function test_neu_und_alt_sind_waehlbar_aber_nie_der_ausgangszustand(): void
     {
-        // Weder als Option noch in der Abfrage. Eine Liste nach
-        // Eingangsdatum sagt nichts darueber, worueber gestritten wird - und
-        // sie war der einzige Weg, auf dem ein Beitrag ohne jede Reaktion
-        // nach oben kam.
-        $this->assertNotContains('neu', config('klatxt.sorts.available'));
+        // Seit dem 4. August 2026 wieder waehlbar. Der Einwand gilt
+        // unveraendert: eine Liste nach Eingangsdatum sagt nichts darueber,
+        // worueber gestritten wird, und sie ist der einzige Weg, auf dem ein
+        // Beitrag ohne jede Reaktion nach oben kommt. Sie traegt deshalb nur,
+        // was jemand ausdruecklich waehlt.
+        $this->assertContains('neu', config('klatxt.sorts.available'));
+        $this->assertContains('alt', config('klatxt.sorts.available'));
 
         $user = User::factory()->create();
-        $alt = Post::factory()->for($user)->create([
-            'created_at' => now()->subYear(),
+        $frueher = Post::factory()->for($user)->create([
+            'published_at' => now()->subYear(),
             'agree_count' => 50,
             'dissent_count' => 50,
             'controversy' => 100.0,
         ]);
-        Post::factory()->for($user)->create(['created_at' => now(), 'controversy' => 0.0]);
+        $spaeter = Post::factory()->for($user)->create([
+            'published_at' => now(),
+            'controversy' => 0.0,
+        ]);
 
-        // Ein unbekannter Sortierwert faellt auf "umstritten" zurueck, nicht
-        // auf die Reihenfolge des Eingangs.
+        // Gewaehlt sortieren sie nach dem Datum der Veroeffentlichung.
         $this->assertSame(
-            $alt->id,
-            Post::query()->published()->sorted('neu')->pluck('id')->first(),
+            $spaeter->id,
+            Post::query()->published()->sorted('neu')->value('id'),
         );
+        $this->assertSame(
+            $frueher->id,
+            Post::query()->published()->sorted('alt')->value('id'),
+        );
+
+        // Ungewaehlt nicht: ohne Parameter und bei einem Tippfehler bleibt es
+        // beim Kernversprechen.
+        foreach (['', 'neuu', 'aktuell'] as $eingabe) {
+            $this->assertSame(
+                $frueher->id,
+                Post::query()->published()->sorted(
+                    app(PostService::class)->resolveSort($eingabe)
+                )->value('id'),
+            );
+        }
     }
 
     public function test_like_und_dislike_sortieren_nach_menge(): void
@@ -115,10 +138,10 @@ class ProduktregelnTest extends TestCase
     public function test_die_kuratierten_themen_stehen_fest(): void
     {
         $this->assertSame([
-            'Arbeit', 'Bildung', 'Digitales', 'Digitalisierung', 'Europa',
-            'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Mobilität',
-            'Politik', 'Recht', 'Sicherheit', 'Social Media', 'Stadt',
-            'Wirtschaft', 'Wissenschaft', 'Wohnen',
+            'Arbeit', 'Bildung', 'Deutschland', 'Digitales', 'Europa',
+            'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Politik',
+            'Recht', 'Sicherheit', 'Social Media', 'Stadt', 'Wirtschaft',
+            'Wissenschaft', 'Wohnen',
         ], config('klatxt.topics'));
     }
 

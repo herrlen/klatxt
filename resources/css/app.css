@@ -1162,15 +1162,14 @@ a.tally:hover {
 
 .topic__label--arbeit { background: var(--topic-arbeit); }
 .topic__label--bildung { background: var(--topic-bildung); }
+.topic__label--deutschland { background: var(--topic-deutschland); }
 .topic__label--digitales { background: var(--topic-digitales); }
-.topic__label--digitalisierung { background: var(--topic-digitalisierung); }
 .topic__label--europa { background: var(--topic-europa); }
 .topic__label--gesellschaft { background: var(--topic-gesellschaft); }
 .topic__label--gesundheit { background: var(--topic-gesundheit); }
 .topic__label--ki { background: var(--topic-ki); }
 .topic__label--klima { background: var(--topic-klima); }
 .topic__label--medien { background: var(--topic-medien); }
-.topic__label--mobilitaet { background: var(--topic-mobilitaet); }
 .topic__label--politik { background: var(--topic-politik); }
 .topic__label--recht { background: var(--topic-recht); }
 .topic__label--sicherheit { background: var(--topic-sicherheit); }
@@ -1376,6 +1375,7 @@ a.tally:hover {
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     padding: var(--space-sm) 0;
 }
@@ -1409,6 +1409,18 @@ a.tally:hover {
     background-position: right var(--space-md) center, right calc(var(--space-md) - 4px) center;
     background-size: 4px 4px, 4px 4px;
     background-repeat: no-repeat;
+}
+
+/* Der Themenwaehler steht links und draengt alles andere an den rechten
+   Rand. Er sortiert nicht, er schneidet aus - deshalb --agree und nicht die
+   Farbe der Sortierung. Beide Werte sind geprueft: agree 7,73:1 auf Weiss,
+   dissent 8,99:1, und in der dunklen Darstellung entsprechend.
+
+   Der linke Innenabstand faellt weg, damit der Text buendig unter der Karte
+   darueber beginnt; rechts bleibt der Platz fuer den Ersatzpfeil. */
+.sortbar__select--topic {
+    margin-right: auto;
+    color: var(--agree);
 }
 
 /* Der Absendeknopf fuer den Fall ohne JavaScript. Das Skript blendet ihn

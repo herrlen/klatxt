@@ -284,6 +284,40 @@ it('bietet die sortierung als bedienbares pulldown an', function (): void {
     expect($html)->toContain('data-sortbar-submit');
 });
 
+it('waehlt das thema als zweites pulldown, ohne eine zweite adresse dafuer zu schaffen', function (): void {
+    $html = $this->get('/')->getContent();
+
+    // Auch der Themenwaehler ist ein natives <select> in einem GET-Formular.
+    expect($html)->toContain('<select name="thema" id="thema"')
+        ->and($html)->toContain('<label class="visually-hidden" for="thema">thema</label>')
+
+        // "alle themen" ist der Ausgangszustand und traegt deshalb keinen
+        // Parameter.
+        ->and($html)->toContain('<option value="">alle themen</option>');
+
+    $topic = Topic::firstWhere('name', 'Stadt');
+
+    // Die Liste eines Themas gibt es genau einmal, unter /thema/{slug}.
+    // Dieselbe Liste zusaetzlich unter /?thema= auszuliefern waere eine
+    // Dublette (F6) - deshalb ein 302 auf die kanonische Adresse.
+    $this->get('/?thema='.$topic->slug)
+        ->assertRedirect(route('topics.show', $topic));
+
+    // Die gewaehlte Sortierung faehrt mit, der Ausgangszustand nicht.
+    $this->get('/?thema='.$topic->slug.'&sort=neu')
+        ->assertRedirect(route('topics.show', ['topic' => $topic, 'sort' => 'neu']));
+
+    $this->get('/?thema='.$topic->slug.'&sort=umstritten')
+        ->assertRedirect(route('topics.show', $topic));
+
+    // Ein Tippfehler im Parameter fuehrt nicht auf eine Fehlerseite, sondern
+    // auf die volle Liste - dieselbe Nachsicht wie bei ?sort=.
+    $this->get('/?thema=gibtsnicht')->assertOk();
+
+    // Und Crawler sollen den Umweg gar nicht erst gehen.
+    expect($this->get('/robots.txt')->getContent())->toContain('Disallow: /*?thema=');
+});
+
 it('verzichtet auf nosnippet', function (): void {
     // Eine Seite muss indexiert UND snippet-faehig sein, um in generativen
     // Suchfunktionen ueberhaupt auftauchen zu koennen.

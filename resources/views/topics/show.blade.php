@@ -23,7 +23,7 @@
 
     <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $topic->name }}</h1>
 
-    <x-sortbar :aktiv="$sort" :action="route('topics.show', $topic)"/>
+    <x-sortbar :aktiv="$sort" :themen="$themen" :thema="$topic->slug"/>
 
     @forelse ($posts as $post)
         <x-post-item :post="$post"/>

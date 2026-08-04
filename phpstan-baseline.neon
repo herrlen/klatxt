@@ -459,7 +459,7 @@ parameters:
 		-
 			message: '#^Called ''first'' on Laravel collection, but could have been retrieved as a query\.$#'
 			identifier: larastan.noUnnecessaryCollectionCall
-			count: 3
+			count: 2
 			path: tests/Feature/ProduktregelnTest.php
 
 		-

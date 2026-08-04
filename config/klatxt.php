@@ -40,12 +40,18 @@ return [
      * Zustimmung zu sortieren ist eine Beliebtheitssortierung und damit eine
      * bewusste Lockerung von A1: zulässig als Option, nie als Standard.
      *
-     * "neu" gibt es nicht mehr - weder hier noch in Post::scopeSorted. Eine
-     * Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird.
+     * "neu" und "alt" sind seit dem 4. August 2026 zurück - als Option,
+     * nie als Standard. Eine Liste nach Eingangsdatum sagt weiterhin nichts
+     * darüber, worüber gestritten wird, und sie ist weiterhin der einzige
+     * Weg, auf dem ein Beitrag ohne jede Reaktion nach oben kommt. Wer
+     * nichts wählt, bekommt deshalb Umstritten (A1).
+     *
+     * Die Reihenfolge hier ist die Reihenfolge im Pulldown: zuerst das
+     * Kernversprechen, dann die Zeit, dann die Beliebtheit.
      */
     'sorts' => [
         'default' => 'umstritten',
-        'available' => ['umstritten', 'like', 'dislike'],
+        'available' => ['umstritten', 'neu', 'alt', 'like', 'dislike'],
     ],
 
     /*
@@ -62,19 +68,20 @@ return [
     /*
      * Alphabetisch, weil die Oberflaeche sie so ausgibt (Topic::orderBy).
      *
-     * Die neun Themen des 4. August 2026 - Digitalisierung, Europa,
-     * Gesellschaft, Gesundheit, KI, Mobilitaet, Sicherheit, Wirtschaft,
-     * Wohnen - sind ergaenzt und ersetzen nichts. "Digitales" neben
-     * "Digitalisierung" und "Stadt" neben "Wohnen" ueberschneiden sich
-     * hoerbar; ein Thema zu entfernen, an dem Beitraege haengen, waere
-     * trotzdem der teurere Fehler. Wer zusammenlegen will, braucht dafuer
-     * eine Migration, die die Beitraege mitnimmt.
+     * Achtzehn Themen, Stand 4. August 2026. "Digitalisierung" und
+     * "Mobilitaet" sind wieder heraus - sie standen einen Tag lang neben
+     * "Digitales" und "Stadt" und haben dieselbe Frage zweimal gestellt.
+     * "Deutschland" ist dazugekommen.
+     *
+     * Diese Liste zu kuerzen genuegt nicht: der Seeder legt nur an, er
+     * loescht nie. Das erledigt eine Migration - und die bricht ab, wenn an
+     * einem Thema noch ein Beitrag haengt, statt ihn heimlich zu entwurzeln.
      */
     'topics' => [
-        'Arbeit', 'Bildung', 'Digitales', 'Digitalisierung', 'Europa',
-        'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Mobilität',
-        'Politik', 'Recht', 'Sicherheit', 'Social Media', 'Stadt',
-        'Wirtschaft', 'Wissenschaft', 'Wohnen',
+        'Arbeit', 'Bildung', 'Deutschland', 'Digitales', 'Europa',
+        'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Politik',
+        'Recht', 'Sicherheit', 'Social Media', 'Stadt', 'Wirtschaft',
+        'Wissenschaft', 'Wohnen',
     ],
 
     /*

@@ -41,6 +41,11 @@ class TopicController extends Controller
             'topic' => $topic,
             'sort' => $sort,
             'posts' => $this->posts->feed($sort, $topic)->withQueryString(),
+
+            // Derselbe Waehler wie auf der Startseite, nur mit diesem Thema
+            // vorbelegt: von hier aus kommt man zu jedem anderen und zurueck
+            // zu allen.
+            'themen' => Topic::orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
 }

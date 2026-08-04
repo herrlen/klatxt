@@ -89,6 +89,7 @@ return [
             '/beitrag/*/antwort',
             '/suche',
             '/*?sort=',
+            '/*?thema=',
             '/*?seite=',
             '/*?reiter=',
         ],

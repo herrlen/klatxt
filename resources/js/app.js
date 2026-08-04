@@ -181,10 +181,14 @@ function antwortformular(form) {
  * einfuegt, fehlt genau dann, wenn er gebraucht wird.
  */
 function sortierung(form) {
-    const auswahl = form.querySelector('select');
+    // Beide Waehler, nicht nur der erste: seit dem 4. August 2026 steht links
+    // das Thema und rechts die Sortierung. Ein Formular, bei dem sich nur
+    // eines von zwei Feldern selbst abschickt, ist schlechter als eines, bei
+    // dem sich keines abschickt - man merkt es erst am ausbleibenden Wechsel.
+    const auswahlen = form.querySelectorAll('select');
     const knopf = form.querySelector('[data-sortbar-submit]');
 
-    if (!auswahl) {
+    if (auswahlen.length === 0) {
         return;
     }
 
@@ -192,7 +196,9 @@ function sortierung(form) {
         knopf.hidden = true;
     }
 
-    auswahl.addEventListener('change', () => form.submit());
+    auswahlen.forEach((auswahl) => {
+        auswahl.addEventListener('change', () => form.submit());
+    });
 }
 
 /**

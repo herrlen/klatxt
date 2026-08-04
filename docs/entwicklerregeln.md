@@ -25,7 +25,7 @@ Meinungsplattform. Nutzer veröffentlichen einen Beitrag, andere kommentieren in
 
 - **Claim:** „was strittig ist, steht oben."
 - **Signaturelement:** der **Widerspruchsbalken** — er zeigt Umstrittenheit, nicht Beliebtheit. **50/50 ist der interessanteste Wert, nicht der schlechteste.**
-- **Standardsortierung:** `Umstritten`. Sie ist der Ausgangszustand ohne Parameter, keine Voreinstellung unter mehreren gleichwertigen. „Neu" gibt es nicht — weder im Menü noch in der Abfrage: eine Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird, und war der einzige Weg, auf dem ein Beitrag ohne jede Reaktion nach oben kam.
+- **Standardsortierung:** `Umstritten`. Sie ist der Ausgangszustand ohne Parameter, keine Voreinstellung unter mehreren gleichwertigen. `neu` und `alt` sind seit dem 4. August 2026 wählbar (vierte Lockerung, unten) — aber nie voreingestellt.
 
 Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch — auch wenn sie sich „besser" anfühlt.
 
@@ -48,6 +48,16 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 > **Der Preis, offen benannt:** Zwei Beiträge lassen sich sichtbar nur noch über Prozentwerte vergleichen, die sich auf verschiedene Seiten beziehen können — die seitenunabhängige Angabe steht nicht mehr im Bild. Und die neutrale Farbe beim ausgeglichenen Stand ist weg: 47 zu 53 sieht jetzt aus wie ein Widerspruchsergebnis, obwohl dort niemand vorn liegt.
 >
 > **Was die Grenze hält:** `Contest::label()` liefert die Einordnung unverändert, und der Widerspruchsbalken gibt sie **ausgeblendet, aber im ersten HTML** mit aus — für Sprachausgabe (E6) und Antwortmaschinen (F7) ändert sich nichts. Der Balken selbst bleibt das Signaturelement: bei 47 zu 53 ist er nahezu mittig geteilt, und genau das ist die Aussage.
+>
+> Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
+
+> **Eine vierte dokumentierte Lockerung (Stand 4. August 2026):** Das Sortiermenü bietet zusätzlich `neu` und `alt` an, und links daneben steht ein zweiter Wähler für das **Thema**.
+>
+> Der Einwand gegen „Neu" gilt unverändert und wird hier nicht widerrufen: eine Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird, und sie ist der einzige Weg, auf dem ein Beitrag ohne jede Reaktion nach oben kommt. Genau deshalb bleibt sie eine Wahl, die jemand trifft — `config('klatxt.sorts.default')` ist weiterhin `umstritten`, und ein unbekannter Wert im Parameter fällt dorthin zurück, nicht auf das Datum. Ein Test in `tests/Feature/ProduktregelnTest.php` hält beides fest.
+>
+> Beide Zeitsortierungen rechnen mit `published_at`, nicht mit `created_at`: maßgeblich ist, wann ein Beitrag öffentlich wurde. Ein Entwurf, der drei Wochen lag, ist am Tag der Veröffentlichung neu.
+>
+> Der Themenwähler ist **keine Sortierung, sondern ein Ausschnitt** — deshalb trägt er `agree` und nicht die Farbe der Sortierung. Er erzeugt keine zweite Adresse: sein Formular geht an `/`, und `?thema=` wird per `302` auf `/thema/{slug}` geführt (F6). `/*?thema=` steht in der robots.txt-Sperrliste.
 >
 > Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
 
@@ -89,9 +99,9 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 | `muted` | `#6E6E6E` | `#8A8A8A` | Metadaten, Sekundärtext |
 | `agree` | `#2942C9` | `#93A7FF` | Zustimmung (Ultramarin) |
 | `dissent` | `#7A2B5E` | `#E79BC8` | Widerspruch (Pflaume), Wortmarke „txt" |
-| `topic-*` | 19 Pastelltöne | 19 dunkle Töne | Fläche je Thema in der Schreibansicht |
+| `topic-*` | 18 Pastelltöne | 18 dunkle Töne | Fläche je Thema in der Schreibansicht |
 
-**Themenfarben (`--topic-arbeit` … `--topic-wohnen`):** neunzehn Pastelltöne auf einem Farbkreis, verteilt über den Goldenen Winkel — seit dem 4. August 2026 **mit** dritter, vierter und fünfter Farbfamilie. Die alte Regel (nur Aufhellungen von `agree` und `dissent`) ist gefallen: mit neunzehn Themen gibt sie keine unterscheidbaren Flächen mehr her. `agree` und `dissent` bleiben die einzigen Farben **mit Bedeutung**; keine Themenfarbe darf einer von beiden nahekommen. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`/`hsl()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen Satz mit gleichem Farbton bei niedriger Helligkeit; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigste geprüfte Werte 12,79:1 (hell) und 10,73:1 (dunkel). Der Ton hängt am **Slug**, nicht an der Listenposition — ein neues Thema bekommt den nächsten freien Ton. Vollständige Ableitung in `docs/design-spec.md`.
+**Themenfarben (`--topic-arbeit` … `--topic-wohnen`):** achtzehn Pastelltöne auf einem Farbkreis, verteilt über den Goldenen Winkel — seit dem 4. August 2026 **mit** dritter, vierter und fünfter Farbfamilie. Die alte Regel (nur Aufhellungen von `agree` und `dissent`) ist gefallen: mit achtzehn Themen gibt sie keine unterscheidbaren Flächen mehr her. `agree` und `dissent` bleiben die einzigen Farben **mit Bedeutung**; keine Themenfarbe darf einer von beiden nahekommen. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`/`hsl()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen Satz mit gleichem Farbton bei niedriger Helligkeit; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigste geprüfte Werte 12,79:1 (hell) und 10,73:1 (dunkel). Der Ton hängt am **Slug**, nicht an der Listenposition — ein neues Thema bekommt den nächsten freien Ton. Vollständige Ableitung in `docs/design-spec.md`.
 
 **Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
 
@@ -630,7 +640,7 @@ Ehrlich benannt, damit es niemand später als Fehler diagnostiziert:
 
 | Fehler | Warum er falsch ist |
 |---|---|
-| Sortierung auf „Neu" oder „Top" umstellen | Widerspricht dem Kernversprechen (A1); „Neu" gibt es nicht mehr |
+| Sortierung auf „Neu" oder „Top" **voreinstellen** | Widerspricht dem Kernversprechen (A1). Als wählbare Option ist `neu`/`alt` zugelassen, als Ausgangszustand nie |
 | Sortierung nach Zustimmung zum Standard machen | A1, sie ist als Option zugelassen und nur als Option |
 | Avatar-Platzhalter „für die Optik" | A3, ersatzlos gestrichen |
 | Follower-Zahl im Profil | A3 |

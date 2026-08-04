@@ -181,13 +181,22 @@ class Post extends Model
      * 3 zu 0, auch wenn der zweite anteilig besser dasteht. Der Anteil steht
      * ohnehin am Widerspruchsbalken.
      *
-     * Es gibt kein "neu" mehr. Eine Liste nach Eingangsdatum sagt nichts
-     * darueber, worueber gestritten wird - und sie war der einzige Weg, auf
-     * dem ein Beitrag ohne jede Reaktion nach oben kam.
+     * "neu" und "alt" sind seit dem 4. August 2026 wieder da - als Option,
+     * nie als Standard. Der Einwand gegen sie gilt unveraendert: eine Liste
+     * nach Eingangsdatum sagt nichts darueber, worueber gestritten wird, und
+     * sie ist der einzige Weg, auf dem ein Beitrag ohne jede Reaktion nach
+     * oben kommt. Sie traegt deshalb nur, was jemand ausdruecklich waehlt.
+     *
+     * Beide rechnen mit published_at und nicht mit created_at: massgeblich
+     * ist, wann ein Beitrag oeffentlich wurde, nicht wann sein Entwurf
+     * angelegt wurde. Ein Entwurf, der drei Wochen liegt, ist am Tag der
+     * Veroeffentlichung neu und nicht drei Wochen alt.
      */
     public function scopeSorted(Builder $query, string $sort): Builder
     {
         return match ($sort) {
+            'neu' => $query->orderByDesc('published_at')->orderByDesc('id'),
+            'alt' => $query->orderBy('published_at')->orderBy('id'),
             'like' => $query->orderByDesc('agree_count')->orderByDesc('created_at'),
             'dislike' => $query->orderByDesc('dissent_count')->orderByDesc('created_at'),
             'aktiv' => $query->orderByDesc('last_activity_at')->orderByDesc('created_at'),

@@ -48,20 +48,23 @@
     /* ------------------------------------------------------------------
        Themenfarben
 
-       Neunzehn Pastelltoene auf einem Farbkreis - Rot, Orange, Gelb, Gruen,
+       Achtzehn Pastelltoene auf einem Farbkreis - Rot, Orange, Gelb, Gruen,
        Tuerkis, Blau, Violett, Magenta.
 
        Bis zum 3. August 2026 waren es zehn Aufhellungen von --agree und
        --dissent, und es sollte ausdruecklich keine dritte Farbfamilie
        geben. Diese Regel ist am 4. August 2026 gefallen (docs/design-spec.md
-       und A4): mit neunzehn Themen laesst sich aus zwei Farben keine
-       Reihe mehr bilden, in der sich zwei Kacheln unterscheiden. Zwanzig
+       und A4): mit achtzehn Themen laesst sich aus zwei Farben keine
+       Reihe mehr bilden, in der sich zwei Kacheln unterscheiden. Achtzehn
        Grauabstufungen sind keine Unterscheidung, sondern eine Behauptung.
 
        Der Ton haengt am Slug des Themas, nicht an seiner Position in der
        Liste - eine umsortierte oder ergaenzte Liste faerbt sonst die
        vorhandenen Themen um. Die Werte sind einmal ausgerechnet und bleiben
-       stehen; ein neues Thema bekommt den naechsten freien Ton.
+       stehen; ein neues Thema bekommt den naechsten freien Ton. "Deutschland"
+       hat den Ton uebernommen, den "Digitalisierung" bis zum 4. August 2026
+       trug - ein freier Ton ist ein freier Ton, und der Farbkreis bleibt so
+       gleichmaessig besetzt. Der Ton von "Mobilitaet" ist wieder frei.
 
        Verteilt ueber den Goldenen Winkel (137,5 Grad je Schritt in
        alphabetischer Reihenfolge), damit benachbarte Kacheln nie benachbarte
@@ -82,15 +85,14 @@
 
     --topic-arbeit: #F2D2D2;
     --topic-bildung: #C7E8D1;
+    --topic-deutschland: #E8E4C7;
     --topic-digitales: #E4D2F2;
-    --topic-digitalisierung: #E8E4C7;
     --topic-europa: #D2ECF2;
     --topic-gesellschaft: #E8C7D9;
     --topic-gesundheit: #DAF2D2;
     --topic-ki: #C8C7E8;
     --topic-klima: #F2DCD2;
     --topic-medien: #C7E8DC;
-    --topic-mobilitaet: #EFD2F2;
     --topic-politik: #E1E8C7;
     --topic-recht: #D2E2F2;
     --topic-sicherheit: #E8C7CE;
@@ -220,15 +222,14 @@
        Pastell - 1,1:1. Der Kontrastbefehl faengt genau das ab. */
     --topic-arbeit: #381717;
     --topic-bildung: #20412A;
+    --topic-deutschland: #413D20;
     --topic-digitales: #2A1738;
-    --topic-digitalisierung: #413D20;
     --topic-europa: #173338;
     --topic-gesellschaft: #412032;
     --topic-gesundheit: #1F3817;
     --topic-ki: #212041;
     --topic-klima: #382217;
     --topic-medien: #204135;
-    --topic-mobilitaet: #351738;
     --topic-politik: #3A4120;
     --topic-recht: #172738;
     --topic-sicherheit: #412027;
@@ -265,15 +266,14 @@
 
         --topic-arbeit: #381717;
         --topic-bildung: #20412A;
+        --topic-deutschland: #413D20;
         --topic-digitales: #2A1738;
-        --topic-digitalisierung: #413D20;
         --topic-europa: #173338;
         --topic-gesellschaft: #412032;
         --topic-gesundheit: #1F3817;
         --topic-ki: #212041;
         --topic-klima: #382217;
         --topic-medien: #204135;
-        --topic-mobilitaet: #351738;
         --topic-politik: #3A4120;
         --topic-recht: #172738;
         --topic-sicherheit: #412027;

@@ -28,13 +28,41 @@ class PostController extends Controller
         private readonly VoteService $votes,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $sort = $this->posts->resolveSort($request->query('sort'));
+
+        /*
+         * Der Themenwaehler schickt sein Formular hierher - ein <select>
+         * kann ohne JavaScript keine Adresse bilden. Die Adresse eines
+         * Themas ist aber /thema/{slug}, und dieselbe Liste zusaetzlich
+         * unter /?thema= auszuliefern waere eine Dublette (F6). Also ein
+         * 302 auf die kanonische Adresse, mit der gewaehlten Sortierung im
+         * Gepaeck.
+         *
+         * Ein unbekannter Slug faellt still auf die volle Liste zurueck -
+         * dieselbe Nachsicht wie bei einem Tippfehler in ?sort=. Eine
+         * Fehlerseite fuer einen Parameter, den niemand von Hand tippt,
+         * hilft niemandem.
+         */
+        $thema = $request->query('thema');
+
+        if (is_string($thema) && $thema !== '') {
+            $topic = Topic::firstWhere('slug', $thema);
+
+            if ($topic !== null) {
+                return redirect()->route('topics.show', array_filter([
+                    'topic' => $topic,
+                    // Nur mitschicken, was vom Ausgangszustand abweicht.
+                    'sort' => $sort === config('klatxt.sorts.default') ? null : $sort,
+                ]));
+            }
+        }
 
         return view('posts.index', [
             'posts' => $this->posts->feed($sort)->withQueryString(),
             'sort' => $sort,
+            'themen' => Topic::orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
 
