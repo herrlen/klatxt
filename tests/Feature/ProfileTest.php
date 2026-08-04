@@ -180,6 +180,46 @@ it('zeigt im eigenen konto beitraege, entwuerfe und einstellungen', function ():
         ->assertSee('konto löschen');
 });
 
+it('zeigt im eigenen konto dieselben reiter wie auf einem fremden profil', function (): void {
+    // Weniger zu sehen als jeder Fremde waere die falsche Sparsamkeit.
+    $fremd = User::factory()->create(['pseudonym' => 'gegenrede']);
+    $eigener = app(CommentService::class)->create($this->post, $this->user, 'Meine eigene Ergaenzung.');
+    app(CommentService::class)->create($this->post, $fremd, 'Das halte ich fuer falsch.');
+    app(VoteService::class)->cast($fremd, $eigener, Vote::LIKE);
+
+    $kopf = $this->actingAs($this->user)->get(route('account.show'))->getContent();
+
+    foreach (['beitraege', 'kommentare', 'antworten', 'bewertungen', 'entwuerfe', 'konto'] as $reiter) {
+        expect($kopf)->toContain('reiter='.$reiter);
+    }
+
+    $this->actingAs($this->user)->get(route('account.show', ['reiter' => 'kommentare']))
+        ->assertOk()
+        ->assertSee('Meine eigene Ergaenzung.');
+
+    $this->actingAs($this->user)->get(route('account.show', ['reiter' => 'antworten']))
+        ->assertOk()
+        ->assertSee('Das halte ich fuer falsch.')
+        ->assertSee('gegenrede');
+
+    $this->actingAs($this->user)->get(route('account.show', ['reiter' => 'bewertungen']))
+        ->assertOk()
+        ->assertSee('Meine eigene Ergaenzung.');
+});
+
+it('hebt den weg zum thread unter einer antwort hervor', function (): void {
+    // In einer Zeile aus lauter Metadaten ist er das einzige, was man
+    // anfassen kann.
+    app(CommentService::class)->create($this->post, $this->user, 'Sehe ich anders.');
+
+    $html = $this->get(route('profiles.show', ['user' => $this->user, 'reiter' => 'kommentare']))
+        ->getContent();
+
+    expect($html)->toContain('class="plain item__ref"')
+        ->and(file_get_contents(resource_path('css/app.css')))
+        ->toContain(".item__ref {\n    font-weight: var(--weight-strong);\n}");
+});
+
 it('nennt bei einem entwurf, ob nur noch das thema fehlt', function (): void {
     Post::factory()->draft()->create([
         'user_id' => $this->user->id,

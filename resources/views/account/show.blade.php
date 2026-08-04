@@ -3,8 +3,16 @@
 
     <x-profile-head :user="$user" :statistik="$statistik" eigenes/>
 
-    <x-tabs :aktiv="$reiter"
-            :reiter="['beitraege' => 'beiträge', 'entwuerfe' => 'entwürfe', 'konto' => 'konto']"/>
+    {{-- Dieselben vier Reiter wie auf einem fremden Profil, dahinter die
+         beiden, die nur das eigene Konto sieht. --}}
+    <x-tabs :aktiv="$reiter" :reiter="[
+        'beitraege' => 'beiträge',
+        'kommentare' => 'kommentare',
+        'antworten' => 'antworten',
+        'bewertungen' => 'bewertungen',
+        'entwuerfe' => 'entwürfe',
+        'konto' => 'konto',
+    ]"/>
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)
@@ -17,6 +25,45 @@
         @endforelse
 
         {{ $posts->links() }}
+
+    @elseif ($reiter === 'kommentare')
+        @forelse ($comments as $comment)
+            <x-comment-item :comment="$comment"/>
+        @empty
+            <p class="empty-note" style="margin-top: var(--space-lg)">
+                noch keine kommentare.
+            </p>
+        @endforelse
+
+        {{ $comments->links() }}
+
+    @elseif ($reiter === 'antworten')
+        {{-- Was auf den eigenen Thesen gelandet ist. Die Antwort gehört der
+             Person, die sie geschrieben hat - deshalb steht ihr Pseudonym
+             dabei und nicht nur der Text. --}}
+        @forelse ($antworten as $antwort)
+            <x-comment-item :comment="$antwort" mit-autor anker/>
+        @empty
+            <p class="empty-note" style="margin-top: var(--space-lg)">
+                noch keine antworten auf deine beiträge.
+            </p>
+        @endforelse
+
+        {{ $antworten->links() }}
+
+    @elseif ($reiter === 'bewertungen')
+        {{-- Beiträge und Kommentare, die Stimmen bekommen haben - das
+             Strittigste zuerst, wie im Feed. Nicht nach der Menge der
+             Stimmen sortiert: das wäre eine persönliche Bestenliste (A3). --}}
+        @forelse ($bewertet as $zeile)
+            <x-rated-item :zeile="$zeile"/>
+        @empty
+            <p class="empty-note" style="margin-top: var(--space-lg)">
+                noch nichts bewertet.
+            </p>
+        @endforelse
+
+        {{ $bewertet->links() }}
 
     @elseif ($reiter === 'entwuerfe')
         @forelse ($drafts as $draft)

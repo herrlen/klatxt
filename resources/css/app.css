@@ -1726,6 +1726,16 @@ a.tally:hover {
     color: var(--muted);
 }
 
+/* Der Weg zum Thread unter einer Antwort ("zu ...").
+
+   Fett, weil er in einer Zeile aus lauter Metadaten das einzige ist, was man
+   anfassen kann - und weil er in einer langen Liste die Stelle ist, an der
+   man haengenbleibt. Groesse und Farbe bleiben die der Metazeile: --muted
+   erreicht auf --surface 5,10:1 und ist damit auch fett zulaessig. */
+.item__ref {
+    font-weight: var(--weight-strong);
+}
+
 .item__title {
     margin-top: 6px;
     font-size: var(--size-title-feed);

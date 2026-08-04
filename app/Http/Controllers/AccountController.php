@@ -26,7 +26,16 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
+        /*
+         * Dieselben Reiter wie auf einem fremden Profil, plus die beiden,
+         * die nur das eigene Konto sieht. Was auf einem fremden Profil zu
+         * jeder Zahl gehoert, gehoert auch hier dazu - sonst sieht man den
+         * eigenen Bestand schlechter als jeder Fremde.
+         */
         $reiter = match ($request->query('reiter')) {
+            'kommentare' => 'kommentare',
+            'antworten' => 'antworten',
+            'bewertungen' => 'bewertungen',
             'entwuerfe' => 'entwuerfe',
             'konto' => 'konto',
             default => 'beitraege',
@@ -36,7 +45,12 @@ class AccountController extends Controller
             'user' => $user,
             'statistik' => $this->profiles->statistics($user),
             'reiter' => $reiter,
+
+            // Geladen wird nur, was der gewaehlte Reiter auch zeigt.
             'posts' => $reiter === 'beitraege' ? $this->profiles->posts($user) : null,
+            'comments' => $reiter === 'kommentare' ? $this->profiles->comments($user) : null,
+            'antworten' => $reiter === 'antworten' ? $this->profiles->repliesReceived($user) : null,
+            'bewertet' => $reiter === 'bewertungen' ? $this->profiles->rated($user) : null,
             'drafts' => $reiter === 'entwuerfe' ? $this->profiles->drafts($user) : null,
         ]);
     }

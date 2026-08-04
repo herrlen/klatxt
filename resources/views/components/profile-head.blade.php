@@ -3,8 +3,13 @@
 @php
     $zahlen = $eigenes
         ? [
+            // Dieselben vier wie auf einem fremden Profil, plus die
+            // Entwürfe - die sieht nur das eigene Konto. Weniger zu zeigen
+            // als jedem Fremden wäre die falsche Sparsamkeit.
             'beiträge' => $statistik['posts'],
             'kommentare' => $statistik['comments'],
+            'antworten' => $statistik['replies_received'],
+            'bewertungen' => $statistik['ratings_received'],
             'entwürfe' => $statistik['drafts'],
         ]
         : [

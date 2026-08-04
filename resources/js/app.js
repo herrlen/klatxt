@@ -202,13 +202,22 @@ function sortierung(form) {
 }
 
 /**
- * Das Menue im Kopf: ESC schliesst und gibt den Fokus zurueck.
+ * Das Menue im Kopf: ESC und ein Klick daneben schliessen es.
  *
- * Alles andere kann <details> selbst - oeffnen und schliessen mit Enter und
+ * Das meiste kann <details> selbst - oeffnen und schliessen mit Enter und
  * Space, den Zustand im open-Attribut, und das alles ohne dieses Skript.
- * Ergaenzt wird hier genau das eine Stueck, das der Browser nicht mitbringt.
- * Faellt das Skript aus, bleibt das Menue benutzbar; es schliesst dann eben
- * ueber denselben Knopf, ueber den es aufgegangen ist.
+ * Ergaenzt werden hier genau die zwei Stuecke, die der Browser nicht
+ * mitbringt. Faellt das Skript aus, bleibt das Menue benutzbar; es schliesst
+ * dann eben ueber denselben Knopf, ueber den es aufgegangen ist.
+ *
+ * Der Klick daneben ist keine Spielerei: ein Menue, das offen stehen bleibt,
+ * verdeckt den Inhalt, wegen dessen man es geschlossen haben will - und auf
+ * einem Telefon ist "daneben tippen" die uebliche Art, etwas wegzuklicken.
+ *
+ * Gehorcht wird dem Klick am Dokument, in der Bubble-Phase: was im Panel
+ * passiert - ein Link, das Suchfeld, der Umschalter der Darstellung -, soll
+ * vorher seine Wirkung entfalten. pointerdown statt click, weil sonst ein
+ * begonnener Zug innerhalb des Panels beim Loslassen ausserhalb schliesst.
  */
 function menue(details) {
     const knopf = details.querySelector('summary');
@@ -220,6 +229,17 @@ function menue(details) {
 
         details.open = false;
         knopf.focus();
+    });
+
+    document.addEventListener('pointerdown', (ereignis) => {
+        // Der Knopf selbst schliesst schon von allein; hier noch einmal
+        // zuzuschlagen hiesse, dass er beim zweiten Tippen gar nichts mehr
+        // tut - zu und sofort wieder auf.
+        if (!details.open || details.contains(ereignis.target)) {
+            return;
+        }
+
+        details.open = false;
     });
 }
 
