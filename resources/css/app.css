@@ -1657,12 +1657,39 @@ a.tally:hover {
 }
 
 /* Mengen, keine Wertung. Nichts hier laesst sich mit einem anderen Konto
-   vergleichen. */
+   vergleichen.
+
+   Diese Zeile ist zugleich die Navigation. Darunter stand bis zum
+   5. August 2026 eine zweite mit denselben Woertern noch einmal - die
+   Zahlen oben, die Reiter darunter. Zwei Zeilen, die dasselbe benennen,
+   und nur eine davon anfassbar; welche, sah man ihr nicht an.
+
+   Die Linie unten gehoert jetzt hierher: auf ihr sitzt die Markierung der
+   gewaehlten Ansicht. */
 .pnum {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-md) 26px;
     margin: var(--space-md) 0 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+/* Der ganze Block ist der Weg, nicht nur das Wort darunter: Zahl und
+   Beschriftung gehoeren zusammen, und die 44px Trefferflaeche entstehen so
+   von selbst.
+
+   Der Rahmen unten ist immer da, nur meist durchsichtig - sonst spraenge
+   die Zeile beim Wechsel der Ansicht um zwei Pixel. */
+.pnum__link {
+    display: block;
+    padding-bottom: var(--space-sm);
+    border-bottom: 2px solid transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+.pnum__link[aria-current="true"] {
+    border-bottom-color: var(--ink);
 }
 
 .pnum__value {
@@ -1677,6 +1704,13 @@ a.tally:hover {
     letter-spacing: var(--track-label);
     text-transform: uppercase;
     color: var(--muted);
+}
+
+/* Die gewaehlte Ansicht traegt ihre Beschriftung in --ink. Die Markierung
+   haengt damit nicht allein am Strich darunter - und --muted waere hier
+   ohnehin die falsche Farbe fuer das, was gerade gilt. */
+.pnum__link[aria-current="true"] .pnum__key {
+    color: var(--ink);
 }
 
 /* Widerspruchsschnitt ueber alle Beitraege eines Kontos. Hinter einem
@@ -1720,36 +1754,8 @@ a.tally:hover {
     color: var(--muted);
 }
 
-/* Reiter */
-/* Umbruch, seit das Profil vier Reiter hat: "beiträge kommentare antworten
-   bewertungen" passt auf 320px nicht in eine Zeile. Ohne wrap schoebe der
-   letzte Reiter die Zeile aus dem Bild - mit wrap steht er in der zweiten.
-   Waagerechtes Scrollen waere die Alternative und die schlechtere: ein
-   Reiter, der nur nach dem Wischen sichtbar wird, wird nicht gefunden. */
-.tabs {
-    display: flex;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--rule);
-}
-
-.tabs__tab {
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch);
-    border-bottom: 2px solid transparent;
-    font-size: var(--size-meta);
-    letter-spacing: var(--track-label);
-    color: var(--muted);
-    text-decoration: none;
-}
-
-.tabs__tab[aria-current="true"] {
-    color: var(--ink);
-    font-weight: var(--weight-strong);
-    border-bottom-color: var(--ink);
-}
+/* Die eigene Reiterzeile ist am 5. August 2026 entfallen - die Zahlen im
+   Profilkopf (.pnum) tragen die Navigation jetzt selbst. */
 
 /* Listeneintrag: Beitrag oder Kommentar in einer Liste. */
 .item {

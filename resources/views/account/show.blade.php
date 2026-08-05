@@ -1,25 +1,12 @@
 <x-layouts.app title="mein konto">
     <x-status/>
 
-    <x-profile-head :user="$user" :statistik="$statistik" eigenes/>
+    {{-- Dieselben vier Zahlen wie auf einem fremden Profil, dazu die
+         Entwürfe - und jede führt zu ihrer Liste.
 
-    {{-- Dieselben vier Reiter wie auf einem fremden Profil, dahinter der
-         eine, den nur das eigene Konto sieht.
-
-         "konto" steht nicht mehr dabei. Die Reiter zeigen Listen, hinter
-         "konto" stand als einziges eine Einstellungsansicht - und sechs
-         Reiter passten auf 320px ohnehin nicht mehr in zwei Zeilen. Der
-         Weg dorthin führt jetzt über das Menü, neben "profil".
-
-         Beschriftet in der Einzahl wie die Zahlen darüber; die Schlüssel
-         bleiben in der Mehrzahl, weil sie in der Adresse stehen. --}}
-    <x-tabs :aktiv="$reiter" :reiter="[
-        'beitraege' => 'beitrag',
-        'kommentare' => 'kommentar',
-        'antworten' => 'antwort',
-        'bewertungen' => 'bewertung',
-        'entwuerfe' => 'entwurf',
-    ]"/>
+         "konto" steht nicht dabei: es hat keine Zahl, weil es nichts
+         zählt. Der Weg dorthin führt über das Menü, neben "profil". --}}
+    <x-profile-head :user="$user" :statistik="$statistik" :aktiv="$reiter" eigenes/>
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)

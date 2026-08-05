@@ -23,22 +23,11 @@
     og-type="profile"
     :schema="[Schema::profilePage($user)]"
 >
-    <x-profile-head :user="$user" :statistik="$statistik"/>
-
-    {{-- Ein Reiter je Zahl im Kopf. Wer eine Zahl liest, soll sehen können,
-         woraus sie besteht - eine Kennzahl ohne Liste dahinter ist eine
-         Behauptung.
-
-         Beschriftet wie die Zahlen darüber, also in der Einzahl. Die
-         Schlüssel bleiben in der Mehrzahl: sie stehen in der Adresse
-         (?reiter=), und eine Adresse zu ändern, um ein Wort zu kürzen,
-         bricht jeden Verweis darauf. --}}
-    <x-tabs :aktiv="$reiter" :reiter="[
-        'beitraege' => 'beitrag',
-        'kommentare' => 'kommentar',
-        'antworten' => 'antwort',
-        'bewertungen' => 'bewertung',
-    ]"/>
+    {{-- Die Zahlen im Kopf sind zugleich die Reiter: wer eine Zahl liest,
+         kommt mit demselben Klick zu der Liste, aus der sie besteht. Eine
+         zweite Zeile mit denselben Wörtern stand bis zum 5. August 2026
+         darunter. --}}
+    <x-profile-head :user="$user" :statistik="$statistik" :aktiv="$reiter"/>
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)

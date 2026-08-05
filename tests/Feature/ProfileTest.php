@@ -74,9 +74,9 @@ it('zeigt die kommentare eines kontos mit ihrer position', function (): void {
 });
 
 it('gibt jeder zahl im kopf einen reiter mit ihrer liste', function (): void {
-    // Eine Kennzahl ohne die Liste dahinter ist eine Behauptung. Vier
-    // Zahlen, vier Reiter - und "antworten" statt "antworten erhalten",
-    // weil die Zeile auf einem schmalen Geraet sonst umbricht.
+    // Eine Kennzahl ohne die Liste dahinter ist eine Behauptung. Die Zahl
+    // selbst ist der Weg dorthin - und "antwort" statt "antworten
+    // erhalten", weil die Zeile auf einem schmalen Geraet sonst umbricht.
     $html = $this->get(route('profiles.show', $this->user))->getContent();
 
     expect($html)->toContain('bewertungen')
@@ -86,6 +86,11 @@ it('gibt jeder zahl im kopf einen reiter mit ihrer liste', function (): void {
     foreach (['beitraege', 'kommentare', 'antworten', 'bewertungen'] as $reiter) {
         expect($html)->toContain('reiter='.$reiter);
     }
+
+    // Und zwar genau einmal. Bis zum 5. August 2026 stand unter den Zahlen
+    // eine zweite Zeile mit denselben Woertern - zwei Navigationen, die
+    // dasselbe tun, und nur eine davon sah man an, dass sie anfassbar ist.
+    expect(substr_count($html, 'aria-label="Ansicht"'))->toBe(1);
 });
 
 it('zeigt unter antworten, was auf den eigenen thesen gelandet ist', function (): void {

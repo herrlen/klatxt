@@ -1,30 +1,44 @@
-@props(['user', 'statistik', 'eigenes' => false])
+@props(['user', 'statistik', 'aktiv', 'eigenes' => false])
 
 @php
-    // Die Beschriftungen stehen in der Einzahl: "beitrag", nicht "beiträge".
-    // Sie benennen, was gezählt wurde, und die Menge steht als Zahl schon
-    // darüber - die Mehrzahl sagt dasselbe ein zweites Mal und kostet die
-    // Zeichen, an denen die Zeile auf 430px umbrach.
+    /*
+     * Die Zahlen sind die Navigation.
+     *
+     * Bis zum 5. August 2026 stand unter dieser Zeile eine zweite mit
+     * denselben Wörtern noch einmal - oben die Menge, darunter der Reiter.
+     * Zwei Zeilen, die dasselbe benennen, und nur eine davon war anfassbar;
+     * welche, sah man ihr nicht an. Jetzt führt die Zahl selbst zu der
+     * Liste, aus der sie stammt: eine Kennzahl ohne die Liste dahinter ist
+     * eine Behauptung, und der Weg dorthin ist die Zahl.
+     *
+     * Die Beschriftungen stehen in der Einzahl: "beitrag", nicht "beiträge".
+     * Sie benennen, was gezählt wurde, und die Menge steht als Zahl schon
+     * darüber - die Mehrzahl sagt dasselbe ein zweites Mal und kostet die
+     * Zeichen, an denen die Zeile auf 430px umbrach.
+     *
+     * Beschriftung => [Menge, Reiter in der Adresse]. Der Schlüssel in der
+     * Adresse bleibt in der Mehrzahl: er ist verlinkbar, und ihn zu ändern,
+     * um ein Wort zu kürzen, bricht jeden Verweis darauf.
+     */
     $zahlen = $eigenes
         ? [
             // Dieselben vier wie auf einem fremden Profil, plus die
             // Entwürfe - die sieht nur das eigene Konto. Weniger zu zeigen
             // als jedem Fremden wäre die falsche Sparsamkeit.
-            'beitrag' => $statistik['posts'],
-            'kommentar' => $statistik['comments'],
-            'antwort' => $statistik['replies_received'],
-            'bewertung' => $statistik['ratings_received'],
-            'entwurf' => $statistik['drafts'],
+            'beitrag' => [$statistik['posts'], 'beitraege'],
+            'kommentar' => [$statistik['comments'], 'kommentare'],
+            'antwort' => [$statistik['replies_received'], 'antworten'],
+            'bewertung' => [$statistik['ratings_received'], 'bewertungen'],
+            'entwurf' => [$statistik['drafts'], 'entwuerfe'],
         ]
         : [
-            // Vier Zahlen, vier Reiter darunter - jede Zahl führt zu der
-            // Liste, aus der sie stammt. "antwort" statt "antworten
-            // erhalten": auf einem fremden Profil sind es ohnehin nur die
-            // erhaltenen, und die Zeile brach auf 430px um.
-            'beitrag' => $statistik['posts'],
-            'kommentar' => $statistik['comments'],
-            'antwort' => $statistik['replies_received'],
-            'bewertung' => $statistik['ratings_received'],
+            // "antwort" statt "antworten erhalten": auf einem fremden Profil
+            // sind es ohnehin nur die erhaltenen, und die Zeile brach auf
+            // 430px um.
+            'beitrag' => [$statistik['posts'], 'beitraege'],
+            'kommentar' => [$statistik['comments'], 'kommentare'],
+            'antwort' => [$statistik['replies_received'], 'antworten'],
+            'bewertung' => [$statistik['ratings_received'], 'bewertungen'],
         ];
 
     $stimmen = $statistik['agree'] + $statistik['dissent'];
@@ -44,14 +58,20 @@
         @endif
     </p>
 
-    <div class="pnum">
-        @foreach ($zahlen as $schluessel => $wert)
-            <div>
+    {{-- Links, keine Schaltflächen: jede Ansicht hat ihre eigene Adresse,
+         lässt sich teilen und überlebt den Zurück-Knopf. Der Preis ist ein
+         Seitenwechsel pro Klick - auf einer Textplattform ist das der
+         günstigere Tausch. --}}
+    <nav class="pnum" aria-label="Ansicht">
+        @foreach ($zahlen as $schluessel => [$wert, $reiter])
+            <a href="{{ request()->fullUrlWithQuery(['reiter' => $reiter, 'seite' => null]) }}"
+               class="pnum__link"
+               aria-current="{{ $reiter === $aktiv ? 'true' : 'false' }}">
                 <b class="pnum__value">{{ $wert }}</b>
                 <x-eyebrow class="pnum__key">{{ $schluessel }}</x-eyebrow>
-            </div>
+            </a>
         @endforeach
-    </div>
+    </nav>
 
     {{-- Widerspruchsschnitt über alle Beiträge dieses Kontos.
 
