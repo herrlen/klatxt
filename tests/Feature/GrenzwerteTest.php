@@ -35,8 +35,8 @@ dataset('beitrag', [
 ]);
 
 dataset('kommentar', [
-    'ein Zeichen zu kurz' => [1, false],
-    'genau die Mindestlaenge' => [2, true],
+    'ein Zeichen zu kurz' => [2, false],
+    'genau die Mindestlaenge' => [3, true],
     'genau die Hoechstlaenge' => [2000, true],
     'ein Zeichen zu lang' => [2001, false],
 ]);
@@ -51,7 +51,7 @@ it('begrenzt den Beitrag auf 200 bis 5000 Zeichen', function (int $laenge, bool 
         ->toBe($erwartet);
 })->with('beitrag');
 
-it('begrenzt den Kommentar auf 2 bis 2000 Zeichen', function (int $laenge, bool $erwartet) {
+it('begrenzt den Kommentar auf 3 bis 2000 Zeichen', function (int $laenge, bool $erwartet) {
     expect(passt(['body' => str_repeat('a', $laenge)], ['body' => ContentRules::comment()]))
         ->toBe($erwartet);
 })->with('kommentar');
@@ -64,7 +64,9 @@ it('zaehlt Zeichen, nicht Bytes', function () {
 
 it('laesst die Mindestlaenge von 200 Zeichen nicht auf Kommentare durchschlagen', function () {
     // Kurze Zustimmung ist erlaubt - die 200 gelten nur fuer Beitraege.
-    expect(passt(['body' => 'ja'], ['body' => ContentRules::comment()]))->toBeTrue();
+    // Seit dem 5. August 2026 aber ab drei Zeichen: "ja" liess nicht mehr
+    // erkennen, ob jemand geantwortet oder das Feld gestreift hat.
+    expect(passt(['body' => 'klar'], ['body' => ContentRules::comment()]))->toBeTrue();
 });
 
 it('rendert eine URL im Beitragstext nicht als Link', function () {

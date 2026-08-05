@@ -27,12 +27,17 @@
 
     {{-- Ein Reiter je Zahl im Kopf. Wer eine Zahl liest, soll sehen können,
          woraus sie besteht - eine Kennzahl ohne Liste dahinter ist eine
-         Behauptung. --}}
+         Behauptung.
+
+         Beschriftet wie die Zahlen darüber, also in der Einzahl. Die
+         Schlüssel bleiben in der Mehrzahl: sie stehen in der Adresse
+         (?reiter=), und eine Adresse zu ändern, um ein Wort zu kürzen,
+         bricht jeden Verweis darauf. --}}
     <x-tabs :aktiv="$reiter" :reiter="[
-        'beitraege' => 'beiträge',
-        'kommentare' => 'kommentare',
-        'antworten' => 'antworten',
-        'bewertungen' => 'bewertungen',
+        'beitraege' => 'beitrag',
+        'kommentare' => 'kommentar',
+        'antworten' => 'antwort',
+        'bewertungen' => 'bewertung',
     ]"/>
 
     @if ($reiter === 'beitraege')

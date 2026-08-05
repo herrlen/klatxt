@@ -206,6 +206,12 @@ return [
         // ausgeblendet - drei Striche sind kein Wort.
         'menu' => 'menü',
         'profile' => 'profil',
+
+        // Der Weg in die eigenen Einstellungen. Steht im Menü und nicht
+        // mehr als Reiter über den eigenen Listen - dort war es das
+        // einzige, was keine Liste zeigt.
+        'account' => 'konto',
+
         'write' => 'schreiben',
     ],
 

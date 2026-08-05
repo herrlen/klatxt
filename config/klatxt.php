@@ -19,7 +19,14 @@ return [
     'lengths' => [
         'title' => ['min' => 15, 'max' => 120],
         'post' => ['min' => 200, 'max' => 5000],
-        'comment' => ['min' => 2, 'max' => 2000],
+
+        // Seit dem 5. August 2026 drei statt zwei Zeichen. Kurze
+        // Zustimmung bleibt erlaubt - "ja" war aber die Laenge, bei der
+        // sich nicht mehr unterscheiden laesst, ob jemand geantwortet oder
+        // das Feld gestreift hat. Die Zahl steht nur hier: Server,
+        // Hinweistext unter dem Feld und die Sperre der Schaltflaeche
+        // lesen sie von hier, sonst laufen sie auseinander.
+        'comment' => ['min' => 3, 'max' => 2000],
     ],
 
     /*

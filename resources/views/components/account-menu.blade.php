@@ -38,6 +38,19 @@
 
             <a href="{{ route('account.show') }}" class="menu__item">{{ __('klatxt.nav.profile') }}</a>
 
+            {{-- Das Konto stand bis zum 5. August 2026 als sechster Reiter
+                 über den eigenen Listen. Dort war es der einzige Reiter, der
+                 keine Liste zeigt, sondern Einstellungen - und der sechste,
+                 der die Reiterzeile auf einem schmalen Gerät in eine dritte
+                 Reihe schob.
+
+                 Es erscheint hier unter denselben Bedingungen wie "profil":
+                 angemeldet, sonst gar nicht. Eine bestätigte Adresse
+                 verlangt es nicht - Export und Löschung müssen auch einem
+                 unbestätigten Konto offenstehen. --}}
+            <a href="{{ route('account.show', ['reiter' => 'konto']) }}"
+               class="menu__item">{{ __('klatxt.nav.account') }}</a>
+
             {{-- Schreiben erscheint erst mit bestätigter Adresse. Ein Link,
                  der nur zu einer Sperre führt, ist kein Angebot. --}}
             @if (auth()->user()->hasVerifiedEmail())

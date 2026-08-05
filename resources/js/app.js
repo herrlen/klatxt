@@ -144,7 +144,19 @@ function schreibformular(form) {
     pruefen();
 }
 
-/** Antwortformular: nur Zaehler und die Untergrenze von zwei Zeichen. */
+/**
+ * Antwortformular: Zaehler, die Untergrenze aus der Konfiguration und die
+ * Haltung.
+ *
+ * Zwei Bedingungen, nicht eine. Die Haltung ist im Formular Pflicht und
+ * steht dort bewusst vor dem Textfeld - eine Schaltflaeche, die schwarz
+ * aussieht, waehrend die Haltung noch fehlt, verspricht ein Absenden, das
+ * der Server danach abweist.
+ *
+ * Gepruefte wird sie nur, wenn es sie gibt: hinter dem Schalter
+ * stance_selector kann der Block fehlen, und dann darf seine Abwesenheit
+ * die Schaltflaeche nicht dauerhaft sperren.
+ */
 function antwortformular(form) {
     const text = form.querySelector('[data-write-body]');
     const knopf = form.querySelector('[data-publish]');
@@ -161,14 +173,20 @@ function antwortformular(form) {
 
     const min = Number(text.dataset.min);
     const max = Number(text.dataset.max);
+    const haltungNoetig = form.querySelector('[name="stance"]') !== null;
 
     const pruefen = () => {
         const n = zeichen(text.value.trim());
+        const haltung = form.querySelector('[name="stance"]:checked') !== null;
 
-        knopf.disabled = n < min || n > max;
+        knopf.disabled = n < min || n > max || (haltungNoetig && !haltung);
     };
 
+    // change und nicht nur input: Radiobuttons melden ihre Auswahl in
+    // beiden Ereignissen, aber ein Wechsel per Tastatur zuverlaessig erst
+    // in change.
     form.addEventListener('input', pruefen);
+    form.addEventListener('change', pruefen);
     pruefen();
 }
 

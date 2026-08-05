@@ -3,15 +3,22 @@
 
     <x-profile-head :user="$user" :statistik="$statistik" eigenes/>
 
-    {{-- Dieselben vier Reiter wie auf einem fremden Profil, dahinter die
-         beiden, die nur das eigene Konto sieht. --}}
+    {{-- Dieselben vier Reiter wie auf einem fremden Profil, dahinter der
+         eine, den nur das eigene Konto sieht.
+
+         "konto" steht nicht mehr dabei. Die Reiter zeigen Listen, hinter
+         "konto" stand als einziges eine Einstellungsansicht - und sechs
+         Reiter passten auf 320px ohnehin nicht mehr in zwei Zeilen. Der
+         Weg dorthin führt jetzt über das Menü, neben "profil".
+
+         Beschriftet in der Einzahl wie die Zahlen darüber; die Schlüssel
+         bleiben in der Mehrzahl, weil sie in der Adresse stehen. --}}
     <x-tabs :aktiv="$reiter" :reiter="[
-        'beitraege' => 'beiträge',
-        'kommentare' => 'kommentare',
-        'antworten' => 'antworten',
-        'bewertungen' => 'bewertungen',
-        'entwuerfe' => 'entwürfe',
-        'konto' => 'konto',
+        'beitraege' => 'beitrag',
+        'kommentare' => 'kommentar',
+        'antworten' => 'antwort',
+        'bewertungen' => 'bewertung',
+        'entwuerfe' => 'entwurf',
     ]"/>
 
     @if ($reiter === 'beitraege')

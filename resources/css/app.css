@@ -493,41 +493,75 @@ select {
 
    Die Reihenfolge im Markup ist eine andere - erst beide Zahlen, dann der
    Satz. Das ist Absicht: vorgelesen kommen die Bedienelemente zuerst und
-   die Zusammenfassung danach. Was die Augen in der Mitte sehen, ordnet
-   `order` an, ohne die Vorlesereihenfolge anzufassen. */
+   die Zusammenfassung danach. Was die Augen in der Mitte sehen, ordnet das
+   Raster an, ohne die Vorlesereihenfolge anzufassen.
+
+   Raster und nicht mehr Flexbox mit Umbruch. Der Umbruch loeste bei
+   verschachtelten Antworten genau das aus, was er verhindern sollte: sobald
+   der Satz nicht mehr zwischen die beiden Knoepfe passte, rutschte der
+   Widerspruchsknopf in eine zweite Zeile - und stand dort links unter der
+   Zustimmung statt ihr gegenueber. Je tiefer die Verschachtelung, desto
+   schmaler die Spalte, desto sicherer der Fall.
+
+   Im Raster haben die Knoepfe feste Plaetze am Anfang und am Ende der
+   ersten Zeile. Zu schmal wird jetzt der Satz, und der bricht innerhalb
+   seiner Spalte um - Text darf umbrechen, Bedienelemente nicht. */
 .bar-legend {
-    display: flex;
+    display: grid;
+    /* minmax(0, 1fr): die mittlere Spalte darf schmaler werden als ihr
+       laengstes Wort, statt die Zeile zu sprengen. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
+    gap: var(--space-xs) var(--space-sm);
     margin-top: var(--space-xs);
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
+    /* Bezugsgroesse fuer die Abfrage weiter unten: gemessen wird die Breite
+       dieser Zeile, nicht die des Fensters. Die Verschachtelung nimmt
+       Breite weg, ohne dass sich das Fenster aendert - eine
+       Media-Query traefe deshalb die falsche Groesse. */
+    container-type: inline-size;
 }
 
 .tally-slot--agree {
-    order: 1;
+    grid-column: 1;
+    grid-row: 1;
 }
 
 .bar-legend .contest-statement {
-    order: 2;
-    /* Nimmt den Platz, den die beiden Enden uebrig lassen, und bricht
-       darin um, statt die Zahlen zu verschieben. */
-    flex: 1 1 auto;
+    grid-column: 2;
+    grid-row: 1;
     min-width: 0;
     margin-top: 0;
     text-align: center;
 }
 
 .tally-slot--dissent {
-    order: 3;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
 }
 
 /* Der Hinweis fuer Gaeste gehoert unter die Zeile, nicht hinein. */
 .vote-hint {
-    order: 4;
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
+}
+
+/* Unterhalb dieser Breite bleibt zwischen zwei 44px-Knoepfen keine Spalte
+   uebrig, in der ein Satz noch lesbar umbricht - er stuende dort als
+   Buchstabenturm. Dann rueckt er unter die Knoepfe und bekommt die ganze
+   Breite. Die Knoepfe behalten ihre Plaetze links und rechts; genau darum
+   geht es. */
+@container (max-width: 240px) {
+    .bar-legend .contest-statement {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        text-align: left;
+    }
+
+    .vote-hint {
+        grid-row: 3;
+    }
 }
 
 /* Zustimmung und Widerspruch nie allein ueber Farbe: das Symbol steht
@@ -1416,11 +1450,22 @@ a.tally:hover {
    Farbe der Sortierung. Beide Werte sind geprueft: agree 7,73:1 auf Weiss,
    dissent 8,99:1, und in der dunklen Darstellung entsprechend.
 
-   Der linke Innenabstand faellt weg, damit der Text buendig unter der Karte
-   darueber beginnt; rechts bleibt der Platz fuer den Ersatzpfeil. */
+   Der Pfeil steht hier links vom Text, nicht rechts - gespiegelt zur
+   Sortierung am anderen Ende der Zeile. Das ist keine Zierde: beide Felder
+   sind randbuendig, und der Pfeil ist das einzige, was sie als bedienbar
+   ausweist. Aussen liegt er an beiden Enden am Rand und damit dort, wo der
+   Blick die Zeile beginnt und beendet; innen stuende er einmal mitten in
+   der Zeile und einmal am Rand.
+
+   Er sitzt buendig am linken Rand (0), damit die Zeile unter der Karte
+   darueber beginnt und nicht eingerueckt. Der linke Innenabstand haelt den
+   Text von ihm ab, rechts faellt er weg. Der Pfeil traegt currentColor und
+   ist damit blau wie das Feld. */
 .sortbar__select--topic {
     margin-right: auto;
     color: var(--agree);
+    padding: 0 0 0 var(--space-md);
+    background-position: left 0 center, left 4px center;
 }
 
 /* Der Absendeknopf fuer den Fall ohne JavaScript. Das Skript blendet ihn

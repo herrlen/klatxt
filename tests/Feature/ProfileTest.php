@@ -189,9 +189,14 @@ it('zeigt im eigenen konto dieselben reiter wie auf einem fremden profil', funct
 
     $kopf = $this->actingAs($this->user)->get(route('account.show'))->getContent();
 
-    foreach (['beitraege', 'kommentare', 'antworten', 'bewertungen', 'entwuerfe', 'konto'] as $reiter) {
+    foreach (['beitraege', 'kommentare', 'antworten', 'bewertungen', 'entwuerfe'] as $reiter) {
         expect($kopf)->toContain('reiter='.$reiter);
     }
+
+    // "konto" ist keiner davon mehr: es zeigt keine Liste, sondern
+    // Einstellungen. Erreichbar bleibt es trotzdem - im Menue, neben
+    // "profil" und unter denselben Bedingungen.
+    expect($kopf)->toContain('reiter=konto');
 
     $this->actingAs($this->user)->get(route('account.show', ['reiter' => 'kommentare']))
         ->assertOk()

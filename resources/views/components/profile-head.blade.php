@@ -1,26 +1,30 @@
 @props(['user', 'statistik', 'eigenes' => false])
 
 @php
+    // Die Beschriftungen stehen in der Einzahl: "beitrag", nicht "beiträge".
+    // Sie benennen, was gezählt wurde, und die Menge steht als Zahl schon
+    // darüber - die Mehrzahl sagt dasselbe ein zweites Mal und kostet die
+    // Zeichen, an denen die Zeile auf 430px umbrach.
     $zahlen = $eigenes
         ? [
             // Dieselben vier wie auf einem fremden Profil, plus die
             // Entwürfe - die sieht nur das eigene Konto. Weniger zu zeigen
             // als jedem Fremden wäre die falsche Sparsamkeit.
-            'beiträge' => $statistik['posts'],
-            'kommentare' => $statistik['comments'],
-            'antworten' => $statistik['replies_received'],
-            'bewertungen' => $statistik['ratings_received'],
-            'entwürfe' => $statistik['drafts'],
+            'beitrag' => $statistik['posts'],
+            'kommentar' => $statistik['comments'],
+            'antwort' => $statistik['replies_received'],
+            'bewertung' => $statistik['ratings_received'],
+            'entwurf' => $statistik['drafts'],
         ]
         : [
             // Vier Zahlen, vier Reiter darunter - jede Zahl führt zu der
-            // Liste, aus der sie stammt. "antworten" statt "antworten
+            // Liste, aus der sie stammt. "antwort" statt "antworten
             // erhalten": auf einem fremden Profil sind es ohnehin nur die
             // erhaltenen, und die Zeile brach auf 430px um.
-            'beiträge' => $statistik['posts'],
-            'kommentare' => $statistik['comments'],
-            'antworten' => $statistik['replies_received'],
-            'bewertungen' => $statistik['ratings_received'],
+            'beitrag' => $statistik['posts'],
+            'kommentar' => $statistik['comments'],
+            'antwort' => $statistik['replies_received'],
+            'bewertung' => $statistik['ratings_received'],
         ];
 
     $stimmen = $statistik['agree'] + $statistik['dissent'];
