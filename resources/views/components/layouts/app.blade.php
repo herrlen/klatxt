@@ -185,6 +185,7 @@
          passen fünf Einträge nicht in eine Zeile. --}}
     <nav class="meta shell footer-nav" aria-label="Übersicht">
         <a href="{{ route('topics.index') }}" class="plain">themen</a>
+        <a href="{{ route('legal.guidelines') }}" class="plain">richtlinien</a>
         <a href="{{ route('legal.datenschutz') }}" class="plain">datenschutz</a>
         <a href="{{ route('legal.terms') }}" class="plain">nutzungsbedingungen</a>
         <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>

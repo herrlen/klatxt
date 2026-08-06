@@ -47,7 +47,7 @@ class ExportUserData
                 ->map(fn ($consent): array => [
                     'dokument' => $consent->document_type,
                     'fassung' => $consent->document_version,
-                    'akzeptiert_am' => $consent->accepted_at?->toAtomString(),
+                    'akzeptiert_am' => $consent->accepted_at->toAtomString(),
                 ])->all(),
 
             'beitraege' => $user->posts()

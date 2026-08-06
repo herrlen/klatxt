@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -66,6 +67,7 @@ Route::get('/impressum', [LegalController::class, 'impressum'])->name('legal.imp
 Route::get('/datenschutz', [LegalController::class, 'datenschutz'])->name('legal.datenschutz');
 Route::get('/nutzungsbedingungen', [LegalController::class, 'nutzungsbedingungen'])
     ->name('legal.terms');
+Route::get('/richtlinien', [LegalController::class, 'richtlinien'])->name('legal.guidelines');
 Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt');
 
 /*
@@ -79,6 +81,20 @@ Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt
 Route::get('/suche', SearchController::class)
     ->middleware('throttle:suche')
     ->name('search');
+
+/*
+ * Erneute Zustimmung nach einer Aenderung der Rechtstexte.
+ *
+ * Ausserhalb der verified-Gruppe: wer seine Adresse noch nicht bestaetigt
+ * hat, muss trotzdem zustimmen koennen - und die Sperre der Middleware
+ * greift ohnehin frueher.
+ *
+ * "zustimmung" steht in der Sperrliste in config/seo.php.
+ */
+Route::middleware('auth')->group(function (): void {
+    Route::get('/zustimmung', [ConsentController::class, 'show'])->name('consent.show');
+    Route::post('/zustimmung', [ConsentController::class, 'store'])->name('consent.store');
+});
 
 /*
  * Meldeverfahren nach Art. 16 DSA.

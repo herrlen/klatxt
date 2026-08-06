@@ -117,6 +117,29 @@ return [
      * rechtswidrig ist, nicht, was einem nicht passt. Der Hinweistext sagt
      * genau das.
      */
+    /*
+     * Erneute Zustimmung nach einer Textänderung.
+     *
+     * Der Ton ist knapp und nennt den Ausweg mit: eine Seite, die den Weg
+     * versperrt und dabei freundlich klingt, ist unangenehmer als eine, die
+     * sagt, was Sache ist.
+     */
+    'consent' => [
+        'title' => 'die rechtstexte haben sich geändert',
+        'intro' => 'bevor es weitergeht, brauchen wir deine zustimmung zur neuen fassung. lesen kannst du sie über die links unten - abmelden und dein konto löschen geht weiterhin ohne zustimmung.',
+        'changed' => 'was sich geändert hat',
+        'unspecified' => 'zu dieser fassung ist keine zusammenfassung hinterlegt. der vollständige text steht unter dem link.',
+        'accept' => 'ich stimme der neuen fassung zu.',
+        'submit' => 'zustimmen',
+        'leave' => 'abmelden',
+        'recorded' => 'danke - deine zustimmung ist festgehalten.',
+
+        'documents' => [
+            'terms' => 'nutzungsbedingungen',
+            'privacy' => 'datenschutzerklärung',
+        ],
+    ],
+
     'report' => [
         'link' => 'melden',
         'title' => 'inhalt melden',

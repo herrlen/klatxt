@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,6 +12,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Ein Nachweis, dass ein Konto eine bestimmte Fassung eines Dokuments
  * akzeptiert hat. Eintraege werden nie geaendert - eine neue Zustimmung
  * ist eine neue Zeile, damit die Historie lueckenlos bleibt.
+ *
+ * Die Zeitspalte ausdruecklich als Carbon deklariert, aus demselben Grund
+ * wie bei Post: casts() sieht die statische Analyse nicht.
+ *
+ * @property string $document_type
+ * @property string $document_version
+ * @property CarbonInterface $accepted_at
  */
 class Consent extends Model
 {

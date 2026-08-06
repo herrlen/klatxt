@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CanonicalUrl;
 use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\EnsureCurrentConsent;
 use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +43,16 @@ return Application::configure(basePath: dirname(__DIR__))
          * Selbst das soll die Auslieferung nicht anfassen.
          */
         $middleware->web(append: [TrackPageView::class]);
+
+        /*
+         * Re-Consent nach einer Aenderung der Rechtstexte.
+         *
+         * In der web-Gruppe und damit bei jeder Anfrage, nicht nur beim
+         * Anmelden: wer dauerhaft angemeldet bleibt, meldet sich nach einer
+         * Textaenderung nie wieder an - die Zusicherung in den
+         * Nutzungsbedingungen ginge fuer genau diese Konten ins Leere.
+         */
+        $middleware->web(append: [EnsureCurrentConsent::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

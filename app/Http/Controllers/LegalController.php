@@ -50,6 +50,20 @@ class LegalController extends Controller
         ]);
     }
 
+    /**
+     * Die Community-Richtlinien.
+     *
+     * Sie tragen die Fassung der Nutzungsbedingungen und keine eigene: es
+     * sind dieselben Regeln in kurz, und zwei Fassungsnummern fuer einen
+     * Regelsatz wuerden nur auseinanderlaufen.
+     */
+    public function richtlinien(): View
+    {
+        return view('legal.richtlinien', [
+            'fassung' => (string) config('klatxt.legal.terms.version'),
+        ]);
+    }
+
     public function kontakt(): View
     {
         return view('legal.kontakt', [

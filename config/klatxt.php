@@ -146,6 +146,26 @@ return [
         'privacy' => ['version' => '1.0'],
 
         /*
+         * Was sich mit der aktuellen Fassung geaendert hat.
+         *
+         * Steht auf der Re-Consent-Seite ueber der Schaltflaeche. Ohne
+         * diesen Satz ist die erneute Zustimmung eine Zumutung: niemand
+         * liest zwei Rechtstexte noch einmal ganz, um herauszufinden, was
+         * anders ist.
+         *
+         * Wird hier von Hand gepflegt und nicht erzeugt - ein maschineller
+         * Diff zweier Rechtstexte liest sich wie ein Diff und nicht wie
+         * eine Erklaerung. Bleibt der Eintrag leer, steht auf der Seite
+         * nur, dass sich die Fassung geaendert hat.
+         *
+         * TODO(entscheidung): Bei der naechsten Fassungsaenderung ausfuellen.
+         */
+        'changes' => [
+            'terms' => null,
+            'privacy' => null,
+        ],
+
+        /*
          * Anbieterkennzeichnung nach § 5 DDG und Verantwortlicher nach
          * Art. 4 Nr. 7 DSGVO.
          *

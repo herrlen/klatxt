@@ -97,7 +97,7 @@ class SitemapController extends Controller
          * "yearly", weil sie sich genau dann aendern, wenn sich etwas
          * aendert - und ein haeufigerer Wert waere eine Behauptung.
          */
-        foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+        foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.guidelines', 'legal.kontakt'] as $name) {
             $urls[] = [
                 'loc' => route($name),
                 'changefreq' => 'yearly',

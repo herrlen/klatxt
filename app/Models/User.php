@@ -81,6 +81,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->hasMany(Vote::class);
     }
 
+    /** @return HasMany<Consent, $this> */
     public function consents(): HasMany
     {
         return $this->hasMany(Consent::class);

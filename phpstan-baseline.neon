@@ -7,12 +7,6 @@ parameters:
 			path: app/Actions/DeleteUserAccount.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$accepted_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$agree_count\.$#'
 			identifier: property.notFound
 			count: 2
@@ -34,18 +28,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dissent_count\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$document_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$document_version\.$#'
-			identifier: property.notFound
-			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
@@ -111,13 +93,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 3
+			count: 2
 			path: app/Actions/ExportUserData.php
 
 		-
 			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
-			count: 3
+			count: 2
 			path: app/Actions/ExportUserData.php
 
 		-
@@ -125,12 +107,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Anonymous function should return App\\Models\\Consent but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Actions/RecordConsent.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Comment\:\:\$position\.$#'
@@ -331,12 +307,6 @@ parameters:
 			path: app/Models/User.php
 
 		-
-			message: '#^Method App\\Models\\User\:\:consents\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/User.php
-
-		-
 			message: '#^Method App\\Models\\User\:\:posts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -457,19 +427,7 @@ parameters:
 			path: tests/Feature/RegistrierungTest.php
 
 		-
-			message: '#^Unable to resolve the template type TAndValue in call to method Pest\\Expectation\<mixed\>\:\:and\(\)$#'
-			identifier: argument.templateType
-			count: 1
-			path: tests/Feature/RegistrierungTest.php
-
-		-
 			message: '#^Unable to resolve the template type TAndValue in call to method Pest\\Expectation\<string\>\:\:and\(\)$#'
-			identifier: argument.templateType
-			count: 1
-			path: tests/Feature/RegistrierungTest.php
-
-		-
-			message: '#^Unable to resolve the template type TValue in call to function expect$#'
 			identifier: argument.templateType
 			count: 1
 			path: tests/Feature/RegistrierungTest.php

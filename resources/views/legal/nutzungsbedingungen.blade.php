@@ -79,6 +79,43 @@
         punktestand pro konto.
     </p>
 
+    {{-- Art. 14 Abs. 1 DSA: die Angaben zu Moderation gehören in die
+         Nutzungsbedingungen und nicht auf eine Unterseite. Was hier steht,
+         beschreibt das Verfahren, das seit dem 6. August 2026 tatsächlich
+         läuft - keine Absichtserklärung. --}}
+    <h2 class="eyebrow">moderation</h2>
+    <p class="body-text">
+        unter jedem beitrag und jeder antwort steht „melden". das verfahren
+        richtet sich nach art. 16 der verordnung (eu) 2022/2065 (digital
+        services act) und steht auch ohne konto offen. pflichtangaben sind
+        eine kategorie und eine begründung; eine e-mail-adresse ist
+        freiwillig.
+    </p>
+    <p class="body-text">
+        wer eine adresse angibt, bekommt eine eingangsbestätigung mit einer
+        vorgangsnummer und später die entscheidung mit begründung - so
+        verlangt es art. 17 dsa. ohne adresse wird die meldung ebenfalls
+        geprüft, es kann dann aber keine rückmeldung geben.
+    </p>
+    <p class="body-text">
+        geprüft wird von hand. es gibt keine automatisierte inhaltsprüfung
+        und keine automatisierten entscheidungen. mögliche folgen sind das
+        entfernen des inhalts oder die abweisung der meldung; jede
+        entscheidung wird begründet und protokolliert.
+    </p>
+    <p class="body-text">
+        gegen eine entscheidung kannst du dich an die im
+        <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
+        genannte adresse wenden. der weg zu den gerichten steht unabhängig
+        davon offen. ein internes beschwerdemanagementsystem nach art. 20 dsa
+        besteht nicht - kleinst- und kleinunternehmen sind davon nach art. 19
+        dsa ausgenommen.
+    </p>
+    <p class="body-text">
+        was im umgang miteinander gilt, steht kurz gefasst in den
+        <a href="{{ route('legal.guidelines') }}" class="plain">richtlinien</a>.
+    </p>
+
     <h2 class="eyebrow">beendigung</h2>
     <p class="body-text">
         du kannst dein konto jederzeit löschen; was dabei mit deinen texten
