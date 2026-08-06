@@ -9,6 +9,16 @@
 <x-layouts.app title="konto anlegen">
     <h1 class="page-title">konto anlegen</h1>
 
+    {{-- Abgelaufener oder verbrauchter Einladungslink: sagt es und lässt
+         den normalen Weg offen, statt lautlos hier zu landen. --}}
+    @if (session('status'))
+        <p class="notice" role="status" aria-live="polite">{{ session('status') }}</p>
+    @endif
+
+    @if ($eingeladen)
+        <p class="notice" role="status">{{ __('klatxt.invitation.welcome') }}</p>
+    @endif
+
     <p class="page-intro">
         klatxt kennt nur ein pseudonym. kein klarname, kein geburtsdatum,
         keine adresse, kein profilbild - wir fragen nichts ab, was wir
