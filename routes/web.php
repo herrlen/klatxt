@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -79,6 +81,24 @@ Route::get('/suche', SearchController::class)
     ->name('search');
 
 /*
+ * Meldeverfahren nach Art. 16 DSA.
+ *
+ * Bewusst ausserhalb jeder auth-Gruppe: die Pflicht, rechtswidrige Inhalte
+ * melden zu koennen, haengt nicht daran, ob die meldende Person hier ein
+ * Konto hat. Ein Meldeverfahren hinter einer Anmeldung ist keins.
+ *
+ * "melden" und "meldung" stehen in der Sperrliste in config/seo.php.
+ */
+Route::get('/melden/{art}/{id}', [ReportController::class, 'create'])
+    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
+    ->name('reports.create');
+
+Route::post('/melden/{art}/{id}', [ReportController::class, 'store'])
+    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
+    ->middleware('throttle:meldung')
+    ->name('reports.store');
+
+/*
  * Helle oder dunkle Darstellung. Ein Formular, kein Skript: der Schalter
  * funktioniert ohne JavaScript, und der Server kennt die Wahl, bevor die
  * erste Zeile HTML das Haus verlaesst - deshalb blitzt nie die falsche
@@ -115,6 +135,19 @@ Route::get('/beitrag/{post:id}', [PostController::class, 'legacy'])->name('posts
  * Leute, die sich vertippt haben.
  */
 Route::middleware('guest')->group(function (): void {
+    /*
+     * Einladungslink. Legt den Code in die Sitzung und leitet auf das
+     * normale Registrierungsformular weiter - er ueberspringt keinen
+     * Schritt, er markiert nur, dass jemand eingeladen wurde.
+     *
+     * "einladung" steht in der Sperrliste in config/seo.php, sonst koennte
+     * ein Beitragstitel diese Route verdecken.
+     */
+    Route::get('/einladung/{code}', InvitationController::class)
+        ->where('code', '[a-z0-9]{32}')
+        ->middleware('throttle:login')
+        ->name('invitation');
+
     Route::get('/registrieren', [RegisterController::class, 'create'])->name('register');
     Route::post('/registrieren', [RegisterController::class, 'store'])
         ->middleware('throttle:register');

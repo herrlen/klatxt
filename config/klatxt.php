@@ -36,6 +36,25 @@ return [
     'counter_reveal_at' => 0.8,
 
     /*
+     * Meldungen nach Art. 16 DSA.
+     *
+     * Die Untergrenze ist keine Huerde, sondern die Umsetzung von Art. 16
+     * Abs. 2 lit. a: verlangt ist eine "hinreichend begruendete
+     * Erlaeuterung". "das geht ja wohl gar nicht" ist keine, und eine
+     * Meldung ohne Begruendung koennen wir weder pruefen noch begruendet
+     * bescheiden.
+     *
+     * Die Grenze pro Stunde haengt an der IP, weil eine Meldung ohne Konto
+     * moeglich sein muss. Sie ist bewusst niedrig: das Meldeformular ist
+     * der einzige Weg, auf dem eine nicht angemeldete Person Text bei uns
+     * ablegen kann.
+     */
+    'reporting' => [
+        'reason' => ['min' => 30, 'max' => 2000],
+        'per_hour' => 5,
+    ],
+
+    /*
      * Sortierungen der Beitragsliste.
      *
      * "umstritten" steht an erster Stelle und ist der Ausgangszustand: ohne

@@ -96,6 +96,16 @@ class AppServiceProvider extends ServiceProvider
          * Mobilfunk-NAT alle gemeinsam ausbremsen. Gaeste laufen
          * ausschliesslich ueber die IP-Grenze.
          */
+        /*
+         * Melden geht ohne Konto - die Grenze haengt deshalb an der IP und
+         * nicht am Konto. Sie schuetzt zwei Dinge gleichzeitig: die
+         * Warteschlange der Moderation vor einer Flut, und die gemeldeten
+         * Konten davor, per Massenmeldung unter Druck gesetzt zu werden.
+         */
+        RateLimiter::for('meldung', fn (Request $request) => Limit::perHour(
+            (int) config('klatxt.reporting.per_hour')
+        )->by((string) $request->ip()));
+
         RateLimiter::for('suche', fn (Request $request) => array_filter([
             Limit::perMinute(30)->by('ip:'.$request->ip()),
             $request->user() !== null

@@ -92,6 +92,65 @@ return [
     ],
 
     /*
+     * Einladungslinks.
+     *
+     * Der Link nimmt keinen Schritt ab - er sagt nur, dass jemand
+     * eingeladen wurde. Deshalb steht hier kein Willkommensversprechen,
+     * sondern ein Satz, der erklärt, was der Link ändert: nichts am
+     * Verfahren.
+     */
+    'invitation' => [
+        'welcome' => 'du bist eingeladen worden. das konto legst du wie jedes andere an - die einladung ändert daran nichts.',
+        'invalid' => 'dieser einladungslink ist abgelaufen oder wurde schon benutzt. du kannst dich trotzdem anmelden.',
+    ],
+
+    /*
+     * Meldeverfahren nach Art. 16 DSA.
+     *
+     * Der Ton ist hier nüchterner als sonst auf der Seite und das mit
+     * Absicht: wer etwas meldet, soll nicht raten müssen, was als Nächstes
+     * passiert. Kein Versprechen auf ein bestimmtes Ergebnis, keine
+     * Beschwichtigung.
+     *
+     * "widerspruch" heißt auf klatxt eine Bewertung. Deshalb steht hier
+     * nirgends "melden, wenn du widersprichst" - gemeldet wird, was
+     * rechtswidrig ist, nicht, was einem nicht passt. Der Hinweistext sagt
+     * genau das.
+     */
+    'report' => [
+        'link' => 'melden',
+        'title' => 'inhalt melden',
+        'submit' => 'meldung abschicken',
+        'cancel' => 'zurück, ohne zu melden',
+
+        'intro' => 'hier meldest du inhalte, die gegen geltendes recht verstoßen. eine meldung ist kein widerspruch: wenn du anderer meinung bist, antworte im thread oder bewerte den beitrag.',
+
+        'reported_content' => 'gemeldeter inhalt',
+
+        'category' => 'worum geht es',
+        'reason' => 'begründung',
+        'reason_hint' => 'beschreibe, was an diesem inhalt rechtswidrig ist. je genauer, desto schneller lässt sich das prüfen. mindestens :min zeichen.',
+
+        'email' => 'e-mail-adresse für die rückmeldung',
+        'email_hint' => 'freiwillig. ohne adresse können wir dir die entscheidung nicht mitteilen - die meldung wird trotzdem geprüft.',
+        'email_from_account' => 'du bist angemeldet - die entscheidung geht an die adresse deines kontos.',
+        'email_account_note' => 'die entscheidung geht an die adresse deines kontos.',
+
+        'notice' => 'jede meldung wird geprüft. gibst du eine adresse an, bekommst du die entscheidung mit begründung. missbräuchliche meldungen können zur sperrung führen.',
+
+        'received' => 'deine meldung ist eingegangen. vorgangsnummer: :reference',
+
+        'categories' => [
+            'illegal_content' => 'rechtswidriger inhalt',
+            'hate_speech' => 'volksverhetzung',
+            'harassment' => 'beleidigung oder bedrohung',
+            'copyright' => 'urheberrechtsverletzung',
+            'personal_data' => 'persönliche daten',
+            'other' => 'etwas anderes',
+        ],
+    ],
+
+    /*
      * Bewerten.
      *
      * Die Schlüssel heißen wie die Werte in der Datenbank - like und dislike.

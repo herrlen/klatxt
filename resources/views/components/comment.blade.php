@@ -116,13 +116,23 @@
             </div>
         @endif
 
-        @if ($canReply && $post && ! $deleted)
+        @unless ($deleted)
             <div class="actions">
-                <x-act-button :href="route('comments.create', ['post' => $post, 'parent' => $comment])">
-                    antworten
+                @if ($canReply && $post)
+                    <x-act-button :href="route('comments.create', ['post' => $post, 'parent' => $comment])">
+                        antworten
+                    </x-act-button>
+                @endif
+
+                {{-- Auch ohne Konto und auch ohne Antwortrecht: melden können
+                     muss man jeden sichtbaren Inhalt (Art. 16 DSA). Am
+                     entfernten Kommentar fehlt der Weg - da ist nichts mehr,
+                     was gemeldet werden könnte. --}}
+                <x-act-button :href="route('reports.create', ['art' => 'antwort', 'id' => $comment->id])">
+                    {{ __('klatxt.report.link') }}
                 </x-act-button>
             </div>
-        @endif
+        @endunless
     </div>
 
     @foreach ($comment->children ?? [] as $kind)

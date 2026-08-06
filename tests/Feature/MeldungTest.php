@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Comment;
+use App\Models\ModerationLogEntry;
+use App\Models\Post;
+use App\Models\Report;
+use App\Models\User;
+use App\Notifications\ReportReceived;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * Meldeverfahren nach Art. 16 DSA.
+ *
+ * Die Pflicht trifft jeden Hostingdiensteanbieter, auch eine Plattform mit
+ * einer einzigen betreibenden Person. Was hier abgesichert ist: melden geht
+ * ohne Konto, eine Begruendung ist Pflicht, der Eingang wird protokolliert
+ * und - sofern eine Adresse vorliegt - bestaetigt.
+ */
+/**
+ * @param  array<string, string>  $ueberschreiben
+ * @return array<string, string>
+ */
+function meldedaten(array $ueberschreiben = []): array
+{
+    return array_merge([
+        'category' => Report::CATEGORY_HARASSMENT,
+        'reason' => 'in dieser antwort steht eine konkrete drohung gegen eine namentlich genannte person.',
+    ], $ueberschreiben);
+}
+
+it('nimmt eine meldung ohne konto entgegen und bestaetigt sie mit vorgangsnummer', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten([
+        'reporter_email' => 'melderin@example.org',
+    ]))->assertRedirect(route('posts.show', ['post' => $post->slug]));
+
+    $report = Report::sole();
+
+    expect($report->reference)->toStartWith('M-')
+        ->and($report->status)->toBe(Report::STATUS_OPEN)
+        ->and($report->reporter_id)->toBeNull()
+        ->and($report->reporter_email)->toBe('melderin@example.org')
+        ->and($report->reportable_id)->toBe($post->id);
+
+    Notification::assertSentOnDemand(ReportReceived::class);
+});
+
+it('haelt den eingang im protokoll fest', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten());
+
+    $eintrag = ModerationLogEntry::sole();
+
+    expect($eintrag->action)->toBe(ModerationLogEntry::ACTION_REPORT_RECEIVED)
+        ->and($eintrag->subject_id)->toBe(Report::sole()->id)
+        ->and($eintrag->payload['anonymous'])->toBeTrue();
+});
+
+it('verlangt eine begruendung, statt eine leere meldung anzunehmen', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+
+    $this->from(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
+        ->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten(['reason' => 'nein']))
+        ->assertSessionHasErrors('reason');
+
+    expect(Report::count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('schickt ohne adresse keine mail und nimmt die meldung trotzdem an', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten());
+
+    expect(Report::count())->toBe(1)
+        ->and(Report::sole()->contactAddress())->toBeNull();
+
+    Notification::assertNothingSent();
+});
+
+it('nimmt beim angemeldeten konto dessen adresse und weist ein zweites feld ab', function (): void {
+    Notification::fake();
+
+    $konto = User::factory()->create(['email' => 'konto@example.org']);
+    $post = Post::factory()->create();
+
+    $this->actingAs($konto)
+        ->from(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
+        ->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten([
+            'reporter_email' => 'fremde@example.org',
+        ]))
+        ->assertSessionHasErrors('reporter_email');
+
+    expect(Report::count())->toBe(0);
+
+    $this->actingAs($konto)
+        ->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten());
+
+    $report = Report::sole();
+
+    expect($report->reporter_id)->toBe($konto->id)
+        ->and($report->reporter_email)->toBeNull()
+        ->and($report->contactAddress())->toBe('konto@example.org');
+});
+
+it('legt die adresse einer meldung ohne konto verschluesselt ab', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten([
+        'reporter_email' => 'melderin@example.org',
+    ]));
+
+    $roh = DB::table('reports')->where('id', Report::sole()->id)->value('reporter_email');
+
+    expect($roh)->not->toContain('melderin@example.org');
+});
+
+it('meldet auch eine antwort', function (): void {
+    Notification::fake();
+
+    $comment = Comment::factory()->create();
+
+    $this->post(route('reports.store', ['art' => 'antwort', 'id' => $comment->id]), meldedaten())
+        ->assertRedirect(route('posts.show', ['post' => $comment->post->slug]));
+
+    expect(Report::sole()->reportable_type)->toBe($comment->getMorphClass());
+});
+
+it('bietet keinen weg, einen entwurf zu melden', function (): void {
+    $entwurf = Post::factory()->draft()->create();
+
+    $this->get(route('reports.create', ['art' => 'beitrag', 'id' => $entwurf->id]))
+        ->assertNotFound();
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $entwurf->id]), meldedaten())
+        ->assertNotFound();
+});
+
+it('nimmt keine erfundene inhaltsart entgegen', function (): void {
+    $this->get(route('reports.create', ['art' => 'beitrag', 'id' => 999999]))
+        ->assertNotFound();
+
+    $this->get('/melden/konto/1')->assertNotFound();
+});
+
+it('zeigt den meldeweg an beitrag und antwort, auch ohne konto', function (): void {
+    $comment = Comment::factory()->create();
+
+    $this->get(route('posts.show', ['post' => $comment->post->slug]))
+        ->assertOk()
+        ->assertSee(route('reports.create', ['art' => 'beitrag', 'id' => $comment->post_id]))
+        ->assertSee(route('reports.create', ['art' => 'antwort', 'id' => $comment->id]));
+});
+
+it('trennt melden von widersprechen, statt beides zu vermischen', function (): void {
+    $post = Post::factory()->create();
+
+    // Der Satz ist keine Verzierung: auf einer Plattform, deren Kernfunktion
+    // Widerspruch heisst, ist genau diese Verwechslung der Normalfall.
+    $this->get(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
+        ->assertOk()
+        ->assertSee(__('klatxt.report.intro'));
+});
+
+it('begrenzt die anzahl der meldungen pro stunde', function (): void {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+    $grenze = (int) config('klatxt.reporting.per_hour');
+
+    for ($i = 0; $i < $grenze; $i++) {
+        $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten())
+            ->assertRedirect();
+    }
+
+    $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten())
+        ->assertStatus(429);
+});

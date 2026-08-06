@@ -156,7 +156,7 @@
              Der Weg dorthin gehört an den Beitrag: das Konto listet nur
              Entwürfe, ein veröffentlichter Beitrag wird dort gelesen, wo er
              steht. --}}
-        @if ($darfAntworten || $darfBearbeiten)
+        @if ($darfAntworten || $darfBearbeiten || ! $post->isDraft())
             <div class="actions">
                 @if ($darfBearbeiten)
                     <x-act-button :href="route('posts.edit', $post)">
@@ -167,6 +167,16 @@
                 @if ($darfAntworten)
                     <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>
                 @endif
+
+                {{-- Melden steht auch Gästen offen: die Pflicht aus Art. 16
+                     DSA hängt nicht daran, ob jemand hier ein Konto hat. Am
+                     Entwurf fehlt der Weg, weil ihn außer dem eigenen Konto
+                     niemand sieht. --}}
+                @unless ($post->isDraft())
+                    <x-act-button :href="route('reports.create', ['art' => 'beitrag', 'id' => $post->id])">
+                        {{ __('klatxt.report.link') }}
+                    </x-act-button>
+                @endunless
             </div>
         @endif
 

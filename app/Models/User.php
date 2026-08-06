@@ -51,8 +51,19 @@ class User extends Authenticatable implements MustVerifyEmailContract
     {
         return [
             'email_verified_at' => 'datetime',
+            'moderator_since' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Betriebsrolle, kein Rang: die Moderation oeffnet das Gate "moderate"
+     * und ist in der Oberflaeche nirgends sichtbar. Nicht in $fillable - ein
+     * Moderationsrecht wird nicht per Formularfeld vergeben.
+     */
+    public function isModerator(): bool
+    {
+        return $this->moderator_since !== null;
     }
 
     public function posts(): HasMany
@@ -73,6 +84,16 @@ class User extends Authenticatable implements MustVerifyEmailContract
     public function consents(): HasMany
     {
         return $this->hasMany(Consent::class);
+    }
+
+    /**
+     * Meldungen, die dieses Konto abgegeben hat - nicht die gegen es.
+     *
+     * @return HasMany<Report, $this>
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'reporter_id');
     }
 
     /** Der Monat des Beitritts - genauer wird es auf Profilen nicht. */
