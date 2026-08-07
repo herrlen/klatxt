@@ -16,7 +16,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * Sie kann von einem Konto oder von einer nicht angemeldeten Person kommen -
  * ein Meldeverfahren, das erst eine Registrierung verlangt, ist keins.
  *
+ * Der gemeldete Inhalt ist ausdruecklich als Beitrag oder Antwort
+ * deklariert: mehr laesst die Zuordnung in ReportService::REPORTABLE nicht
+ * zu, und ohne diese Zeile sieht die Analyse nur ein beliebiges Model.
+ *
  * @property string $status
+ * @property Post|Comment|null $reportable
  * @property ?int $reporter_id
  * @property ?string $reporter_email
  * @property ?CarbonInterface $decided_at

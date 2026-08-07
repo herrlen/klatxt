@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAuthor;
 use App\Support\ThreadPath;
+use Carbon\CarbonInterface;
 use Database\Factories\CommentFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
+/**
+ * @property string $body
+ * @property ?CarbonInterface $removed_at
+ * @property ?int $removed_by
+ */
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
@@ -32,7 +39,28 @@ class Comment extends Model
     {
         return [
             'controversy' => 'float',
+            'removed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Von der Moderation entfernt.
+     *
+     * Der Kommentar bleibt als Notiz stehen: die Antworten darunter
+     * gehoeren anderen und wuerden sonst im Nichts haengen.
+     */
+    public function isRemoved(): bool
+    {
+        return $this->removed_at !== null;
+    }
+
+    /**
+     * @param  Builder<Comment>  $query
+     * @return Builder<Comment>
+     */
+    public function scopeNotRemoved(Builder $query): Builder
+    {
+        return $query->whereNull('removed_at');
     }
 
     /**

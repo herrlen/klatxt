@@ -91,6 +91,7 @@ return [
             '/adresse-bestaetigen',
             '/beitrag/*/antwort',
             '/melden/',
+            '/moderation',
             '/suche',
             '/*?sort=',
             '/*?thema=',

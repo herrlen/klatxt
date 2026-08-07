@@ -52,6 +52,18 @@ return [
     'reporting' => [
         'reason' => ['min' => 30, 'max' => 2000],
         'per_hour' => 5,
+
+        /*
+         * Die Begruendung der Entscheidung nach Art. 17 DSA. Pflichtfeld in
+         * beide Richtungen: eine abgewiesene Meldung ohne Begruendung ist
+         * fuer die meldende Person nicht von Willkuer zu unterscheiden.
+         *
+         * Die Untergrenze ist niedriger als bei der Meldung selbst. Eine
+         * Entscheidung kann knapp richtig sein - "der text zitiert die
+         * aussage, er stellt sie nicht auf" ist eine vollstaendige
+         * Begruendung.
+         */
+        'decision' => ['min' => 20, 'max' => 2000],
     ],
 
     /*

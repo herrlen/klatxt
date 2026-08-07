@@ -13,6 +13,12 @@
     $grenze = (int) config('klatxt.max_visual_depth');
     $einzug = $comment->depth > 1 && $comment->depth <= $grenze ? 1 : 0;
 
+    // Von der Moderation entfernt. Hier abgeleitet und nicht an jeder
+    // Aufrufstelle durchgereicht: die verschachtelten Antworten rendert
+    // dieselbe Komponente rekursiv, und ein vergessenes Attribut an einer
+    // Stelle würde einen entfernten Text wieder sichtbar machen.
+    $deleted = $deleted || $comment->isRemoved();
+
     $eigeneStimme = $eigeneStimmen[$comment->id] ?? null;
     $anker = ($post?->canonicalUrl() ?? '').'#k'.$comment->id;
 
@@ -92,7 +98,7 @@
                  im Markup steht dann "gelöscht" und nicht der Satz, den die
                  Oberfläche an die Stelle setzt. --}}
             <meta itemprop="creativeWorkStatus" content="Deleted">
-            <p class="deleted-note">dieser kommentar wurde entfernt.</p>
+            <p class="deleted-note">{{ __('klatxt.removed.comment') }}</p>
         @else
             <x-body-text :text="$comment->body" class="body-text--comment" itemprop="text"/>
 

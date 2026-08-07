@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Notifications\PasswordResetLink;
 use App\Notifications\VerifyEmail;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,9 @@ use Illuminate\Notifications\Notifiable;
  * kein Schreibrecht. Lesen darf jedes Konto sofort - eine Plattform, die
  * einen erst nach dem Klick in einer Mail hineinlaesst, verliert Leute an
  * einer Stelle, an der nichts zu schuetzen ist.
+ */
+/**
+ * @property ?CarbonInterface $moderator_since
  */
 class User extends Authenticatable implements MustVerifyEmailContract
 {

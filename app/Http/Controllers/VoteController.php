@@ -33,7 +33,9 @@ class VoteController extends Controller
 
     public function post(Request $request, Post $post): RedirectResponse
     {
-        if ($post->isDraft()) {
+        // Ein entfernter Beitrag nimmt keine Stimmen mehr an: der Balken
+        // stuende sonst unter einem Text, den niemand mehr lesen kann.
+        if ($post->isDraft() || $post->isRemoved()) {
             throw new NotFoundHttpException;
         }
 
@@ -42,7 +44,7 @@ class VoteController extends Controller
 
     public function comment(Request $request, Comment $comment): RedirectResponse
     {
-        if ($comment->post->isDraft()) {
+        if ($comment->post->isDraft() || $comment->post->isRemoved() || $comment->isRemoved()) {
             throw new NotFoundHttpException;
         }
 

@@ -105,7 +105,7 @@ class SitemapController extends Controller
         }
 
         Topic::query()
-            ->whereHas('posts', fn ($query) => $query->published())
+            ->whereHas('posts', fn ($query) => $query->published()->notRemoved())
             ->orderBy('name')
             ->get()
             ->each(function (Topic $topic) use (&$urls): void {
@@ -150,6 +150,7 @@ class SitemapController extends Controller
     {
         return Post::query()
             ->published()
+            ->notRemoved()
             ->whereNotNull('slug')
             ->where('comment_count', '>=', (int) config('seo.index.min_comments_for_post', 1));
     }

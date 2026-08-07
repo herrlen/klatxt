@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -81,6 +82,20 @@ Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt
 Route::get('/suche', SearchController::class)
     ->middleware('throttle:suche')
     ->name('search');
+
+/*
+ * Moderation. Hinter dem Gate "moderate", das nur ueber
+ * "php artisan klatxt:moderator" geoeffnet wird.
+ *
+ * "moderation" steht in der Sperrliste in config/seo.php, und /moderation
+ * ist in der robots.txt gesperrt: die Warteschlange zeigt gemeldete Texte
+ * im Wortlaut, und die haben in keinem Index etwas zu suchen.
+ */
+Route::middleware(['auth', 'can:moderate'])->prefix('moderation')->group(function (): void {
+    Route::get('/', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::get('/{report}', [ModerationController::class, 'show'])->name('moderation.show');
+    Route::post('/{report}', [ModerationController::class, 'decide'])->name('moderation.decide');
+});
 
 /*
  * Erneute Zustimmung nach einer Aenderung der Rechtstexte.

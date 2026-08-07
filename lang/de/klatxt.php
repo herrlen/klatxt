@@ -140,6 +140,60 @@ return [
         ],
     ],
 
+    /*
+     * Moderation.
+     *
+     * Nur eine Person sieht diese Texte, trotzdem stehen sie hier und nicht
+     * im Blade: eine Ausnahme von A2 wäre nach der dritten Ansicht keine
+     * Ausnahme mehr.
+     */
+    'moderation' => [
+        'title' => 'moderation',
+        'queue' => 'offene meldungen',
+        'decided' => 'zuletzt entschieden',
+        'empty' => 'nichts offen.',
+        'none_decided' => 'noch keine entscheidung getroffen.',
+
+        'reported_at' => 'gemeldet',
+        'category' => 'kategorie',
+        'reason' => 'begründung der meldung',
+        'reporter' => 'meldende person',
+        'reporter_account' => 'konto',
+        'reporter_anonymous' => 'ohne konto',
+        'reporter_no_contact' => 'ohne adresse - es kann keine rückmeldung geben',
+        'content' => 'gemeldeter inhalt',
+        'context' => 'im strang ansehen',
+        'already_removed' => 'dieser inhalt ist bereits entfernt.',
+        'content_gone' => 'der gemeldete inhalt existiert nicht mehr.',
+
+        'decision' => 'entscheidung',
+        'remove' => 'inhalt entfernen',
+        'reject' => 'meldung abweisen',
+        'reason_label' => 'begründung',
+        'reason_hint' => 'geht im wortlaut an die meldende person und - beim entfernen - an das betroffene konto. mindestens :min zeichen.',
+
+        'decided_by' => 'entschieden von',
+        'decided_at' => 'entschieden',
+        'outcome_upheld' => 'inhalt entfernt',
+        'outcome_rejected' => 'meldung abgewiesen',
+
+        'decided' => 'entschieden. vorgang :reference ist abgeschlossen.',
+        'already_decided' => 'über diese meldung ist bereits entschieden.',
+    ],
+
+    /*
+     * Was an der Stelle eines entfernten Inhalts steht.
+     *
+     * Kein Platzhaltertext, der so tut, als stünde dort noch etwas: die
+     * Notiz sagt, dass entfernt wurde, und sonst nichts. Der Grund steht
+     * nicht dabei - er ginge die Lesenden nichts an und wäre ohne den
+     * entfernten Text ohnehin nicht einzuordnen.
+     */
+    'removed' => [
+        'post' => 'dieser beitrag wurde nach einer meldung entfernt. die antworten darunter bleiben stehen.',
+        'comment' => 'diese antwort wurde nach einer meldung entfernt.',
+    ],
+
     'report' => [
         'link' => 'melden',
         'title' => 'inhalt melden',

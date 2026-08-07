@@ -56,10 +56,18 @@ class CommentController extends Controller
     /**
      * Ein Entwurf nimmt keine Antworten an, und ein Elternkommentar aus
      * einem fremden Beitrag ergaebe eine Position, die es nicht gibt.
+     *
+     * Entfernte Inhalte ebenfalls nicht: auf einen Text zu antworten, der
+     * nicht mehr dasteht, ergibt eine Antwort ins Leere - und an einem
+     * entfernten Beitrag haengt der ganze Strang.
      */
     private function pruefeZugehoerigkeit(Post $post, ?Comment $parent): void
     {
-        if ($post->isDraft() || ($parent !== null && $parent->post_id !== $post->id)) {
+        if ($post->isDraft() || $post->isRemoved()) {
+            throw new NotFoundHttpException;
+        }
+
+        if ($parent !== null && ($parent->post_id !== $post->id || $parent->isRemoved())) {
             throw new NotFoundHttpException;
         }
     }
