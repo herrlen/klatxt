@@ -124,19 +124,23 @@
 
         @unless ($deleted)
             <div class="actions">
+                {{-- Auch ohne Konto und auch ohne Antwortrecht: melden können
+                     muss man jeden sichtbaren Inhalt (Art. 16 DSA). Am
+                     entfernten Kommentar fehlt der Weg - da ist nichts mehr,
+                     was gemeldet werden könnte.
+
+                     Vor "antworten", damit der rechte Platz frei bleibt für
+                     die Handlung, die man ständig braucht. --}}
+                <x-act-button variant="report"
+                              :href="route('reports.create', ['art' => 'antwort', 'id' => $comment->id])">
+                    {{ __('klatxt.report.link') }}
+                </x-act-button>
+
                 @if ($canReply && $post)
                     <x-act-button :href="route('comments.create', ['post' => $post, 'parent' => $comment])">
                         antworten
                     </x-act-button>
                 @endif
-
-                {{-- Auch ohne Konto und auch ohne Antwortrecht: melden können
-                     muss man jeden sichtbaren Inhalt (Art. 16 DSA). Am
-                     entfernten Kommentar fehlt der Weg - da ist nichts mehr,
-                     was gemeldet werden könnte. --}}
-                <x-act-button :href="route('reports.create', ['art' => 'antwort', 'id' => $comment->id])">
-                    {{ __('klatxt.report.link') }}
-                </x-act-button>
             </div>
         @endunless
     </div>

@@ -191,3 +191,29 @@ it('begrenzt die anzahl der meldungen pro stunde', function (): void {
     $this->post(route('reports.store', ['art' => 'beitrag', 'id' => $post->id]), meldedaten())
         ->assertStatus(429);
 });
+
+it('haelt den rechten platz in der knopfreihe fuer das antworten frei', function (): void {
+    /*
+     * Der rechte Platz ist auf dem Telefon der Daumenweg der Haltehand -
+     * .actions > .action:last-child traegt dafuer margin-left: auto. Er
+     * gehoert der Handlung, die man staendig braucht, nicht der seltensten.
+     *
+     * Der Test steht hier, weil genau das beim Einbau des Meldeknopfes
+     * schon einmal gekippt ist: "melden" kam ans Ende der Reihe und hat
+     * "antworten" aus dem rechten Platz verdraengt.
+     */
+    $konto = User::factory()->create();
+    $comment = Comment::factory()->create();
+
+    $this->actingAs($konto)
+        ->get(route('posts.show', ['post' => $comment->post->slug]))
+        ->assertOk()
+        ->assertSeeInOrder([
+            route('reports.create', ['art' => 'beitrag', 'id' => $comment->post_id]),
+            route('comments.create', $comment->post),
+        ])
+        ->assertSeeInOrder([
+            route('reports.create', ['art' => 'antwort', 'id' => $comment->id]),
+            route('comments.create', ['post' => $comment->post, 'parent' => $comment]),
+        ]);
+});
