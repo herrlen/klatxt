@@ -44,7 +44,7 @@ return [
             // Bestehende Routen
             'anmelden', 'abmelden', 'registrieren', 'passwort-vergessen',
             'passwort-neu', 'adresse-bestaetigen', 'konto', 'profil',
-            'einladung', 'zustimmung',
+            'einladung', 'zustimmung', 'gesperrt',
             'schreiben', 'entwurf', 'bearbeiten', 'beitrag', 'kommentar',
             'thema', 'stimme', 'antwort', 'up',
 
@@ -86,6 +86,7 @@ return [
             '/registrieren',
             '/einladung/',
             '/zustimmung',
+            '/gesperrt',
             '/passwort-vergessen',
             '/passwort-neu/',
             '/adresse-bestaetigen',

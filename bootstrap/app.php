@@ -3,6 +3,7 @@
 use App\Http\Middleware\CanonicalUrl;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureCurrentConsent;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -53,6 +54,13 @@ return Application::configure(basePath: dirname(__DIR__))
          * Nutzungsbedingungen ginge fuer genau diese Konten ins Leere.
          */
         $middleware->web(append: [EnsureCurrentConsent::class]);
+
+        /*
+         * Die Sperre haengt an einzelnen Routen und nicht an der Gruppe:
+         * sie nimmt das Schreibrecht, nicht den Zugang. Lesen, melden und
+         * die eigenen Daten bleiben erreichbar.
+         */
+        $middleware->alias(['nicht-gesperrt' => EnsureNotSuspended::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -19,6 +19,7 @@ use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SuspensionController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
@@ -95,7 +96,19 @@ Route::middleware(['auth', 'can:moderate'])->prefix('moderation')->group(functio
     Route::get('/', [ModerationController::class, 'index'])->name('moderation.index');
     Route::get('/{report}', [ModerationController::class, 'show'])->name('moderation.show');
     Route::post('/{report}', [ModerationController::class, 'decide'])->name('moderation.decide');
+    Route::post('/{report}/notiz', [ModerationController::class, 'note'])->name('moderation.note');
+    Route::post('/{report}/sperren', [ModerationController::class, 'suspend'])->name('moderation.suspend');
 });
+
+/*
+ * Die Erklaerung zur eigenen Sperre. Ausserhalb der Sperr-Middleware, sonst
+ * fuehrte sie auf sich selbst.
+ *
+ * "gesperrt" steht in der Sperrliste in config/seo.php.
+ */
+Route::get('/gesperrt', SuspensionController::class)
+    ->middleware('auth')
+    ->name('suspended');
 
 /*
  * Erneute Zustimmung nach einer Aenderung der Rechtstexte.
@@ -205,7 +218,7 @@ Route::middleware('guest')->group(function (): void {
  * Double-Opt-in. Lesen, Bewerten und das eigene Konto verwalten geht auch
  * ohne: dort schuetzt die Bestaetigung niemanden.
  */
-Route::middleware(['auth', 'verified'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'nicht-gesperrt'])->group(function (): void {
     Route::get('/schreiben', [PostController::class, 'create'])->name('posts.create');
     Route::post('/schreiben', [PostController::class, 'store'])
         ->middleware('throttle:beitrag')

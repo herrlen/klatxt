@@ -2,15 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Actions\SuspendUser;
 use App\Models\Comment;
 use App\Models\ModerationLogEntry;
 use App\Models\Post;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\AccountSuspended;
 use App\Notifications\ContentRemoved;
 use App\Notifications\ReportDecided;
 use App\Services\ModerationService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -290,4 +293,112 @@ it('vergibt und entzieht das moderationsrecht ueber das kommando', function (): 
 
     // Kein stiller Abbruch bei einem Pseudonym, das es nicht gibt.
     $this->artisan('klatxt:moderator', ['pseudonym' => 'gibtesnicht'])->assertFailed();
+});
+
+it('sperrt ein konto mit begruendung und unterrichtet es', function (): void {
+    Notification::fake();
+
+    $autor = User::factory()->create();
+    $post = Post::factory()->for($autor)->create();
+    $report = meldung($post);
+
+    $this->actingAs(moderator())
+        ->post(route('moderation.suspend', $report), [
+            'begruendung' => 'wiederholte beleidigungen trotz vorheriger verwarnung.',
+            'tage' => 7,
+        ])
+        ->assertRedirect(route('moderation.show', $report));
+
+    $autor->refresh();
+
+    expect($autor->isSuspended())->toBeTrue();
+    expect($autor->suspension_reason)->toContain('wiederholte beleidigungen');
+    expect($autor->suspendedUntil())->not->toBeNull();
+
+    Notification::assertSentTo($autor, AccountSuspended::class);
+});
+
+it('nimmt einem gesperrten konto das schreiben, nicht den zugang', function (): void {
+    Notification::fake();
+
+    $autor = User::factory()->create();
+    app(SuspendUser::class)->suspend($autor, moderator(), 'wiederholte beleidigungen trotz verwarnung.', 7);
+
+    // Kein stiller 403: der Weg führt auf die Seite mit Grund und Dauer.
+    $this->actingAs($autor)->get(route('posts.create'))->assertRedirect(route('suspended'));
+    $this->actingAs($autor)->get(route('suspended'))
+        ->assertOk()
+        ->assertSee('wiederholte beleidigungen');
+
+    // Lesen, die eigenen Daten und das Melden bleiben offen - eine Sperre,
+    // die davon etwas nimmt, wäre keine Moderationsmaßnahme mehr.
+    $post = Post::factory()->create();
+
+    $this->actingAs($autor)->get('/')->assertOk();
+    $this->actingAs($autor)->get(route('account.show'))->assertOk();
+    $this->actingAs($autor)->get(route('account.export'))->assertOk();
+    $this->actingAs($autor)->get(route('account.delete'))->assertOk();
+    $this->actingAs($autor)
+        ->get(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
+        ->assertOk();
+});
+
+it('laesst eine befristete sperre von selbst enden', function (): void {
+    Notification::fake();
+
+    $autor = User::factory()->create();
+    app(SuspendUser::class)->suspend($autor, moderator(), 'wiederholte beleidigungen trotz verwarnung.', 1);
+
+    expect($autor->refresh()->isSuspended())->toBeTrue();
+
+    $this->travel(2)->days();
+
+    // Die Spur bleibt stehen: suspended_at wird nicht aufgeräumt.
+    expect($autor->refresh()->isSuspended())->toBeFalse();
+    expect($autor->suspended_at)->not->toBeNull();
+
+    $this->actingAs($autor)->get(route('posts.create'))->assertOk();
+});
+
+it('sperrt kein moderierendes konto', function (): void {
+    $mod = moderator();
+
+    expect(fn () => app(SuspendUser::class)->suspend($mod, moderator(), 'irgendein grund, der lang genug ist.', 7))
+        ->toThrow(InvalidArgumentException::class);
+});
+
+it('haelt sperre und aufhebung im protokoll fest', function (): void {
+    Notification::fake();
+
+    $autor = User::factory()->create();
+    $mod = moderator();
+    $sperren = app(SuspendUser::class);
+
+    $sperren->suspend($autor, $mod, 'wiederholte beleidigungen trotz verwarnung.', 7);
+    $sperren->lift($autor->refresh(), $mod);
+
+    $aktionen = ModerationLogEntry::query()->pluck('action')->all();
+
+    expect($aktionen)->toContain(SuspendUser::ACTION_SUSPENDED)
+        ->and($aktionen)->toContain(SuspendUser::ACTION_LIFTED);
+
+    expect($autor->refresh()->isSuspended())->toBeFalse();
+});
+
+it('haelt die interne notiz aus mails und datenexport heraus', function (): void {
+    $report = meldung();
+
+    $this->actingAs(moderator())
+        ->post(route('moderation.note', $report), ['notiz' => 'derselbe text wurde schon dreimal gemeldet.'])
+        ->assertRedirect(route('moderation.show', $report));
+
+    $report->refresh();
+
+    expect($report->moderator_note)->toBe('derselbe text wurde schon dreimal gemeldet.');
+
+    // Verschlüsselt in der Datenbank und aus jeder Serialisierung heraus.
+    $roh = DB::table('reports')->where('id', $report->id)->value('moderator_note');
+
+    expect($roh)->not->toContain('dreimal gemeldet')
+        ->and($report->toArray())->not->toHaveKey('moderator_note');
 });

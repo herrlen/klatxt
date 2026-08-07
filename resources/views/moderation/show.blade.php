@@ -73,6 +73,28 @@
         </div>
     @endif
 
+    {{-- Die interne Notiz. Steht bewusst zwischen Inhalt und Entscheidung:
+         sie ist Arbeitsmaterial, kein Ergebnis. --}}
+    <form method="POST" action="{{ route('moderation.note', $report) }}" class="card">
+        @csrf
+
+        <label class="field" for="notiz">
+            <span class="field__label">{{ __('klatxt.moderation.note') }}</span>
+            <span class="field__hint" id="notiz-hint">{{ __('klatxt.moderation.note_hint') }}</span>
+
+            <textarea class="field__input"
+                      id="notiz"
+                      name="notiz"
+                      rows="3"
+                      maxlength="2000"
+                      aria-describedby="notiz-hint">{{ old('notiz', $report->moderator_note) }}</textarea>
+        </label>
+
+        <div class="form-actions">
+            <button type="submit" class="plain meta">{{ __('klatxt.moderation.note_save') }}</button>
+        </div>
+    </form>
+
     @if ($report->isDecided())
         <div class="card">
             <p class="meta">
@@ -126,5 +148,65 @@
                 </button>
             </div>
         </form>
+    @endif
+
+    {{-- Die Sperre steht getrennt von der Entscheidung über die Meldung.
+         Ein entfernter Beitrag heißt nicht, dass das Konto gesperrt gehört,
+         und eine abgewiesene Meldung schließt eine Sperre aus anderem
+         Anlass nicht aus. --}}
+    @if ($autor !== null)
+        <h2 class="eyebrow">{{ __('klatxt.moderation.suspend') }}</h2>
+
+        <div class="card">
+            <p class="meta">
+                {{ __('klatxt.moderation.author') }}:
+                <a href="{{ route('profiles.show', $autor) }}" class="plain pseudonym">{{ $autor->pseudonym }}</a>
+            </p>
+
+            @if ($autor->isSuspended())
+                <p class="notice">
+                    {{ $autor->suspendedUntil() === null
+                        ? __('klatxt.moderation.already_suspended_permanent')
+                        : __('klatxt.moderation.already_suspended', ['datum' => $autor->suspendedUntil()->format('d.m.Y')]) }}
+                </p>
+            @else
+                <form method="POST" action="{{ route('moderation.suspend', $report) }}">
+                    @csrf
+
+                    <p class="field__hint">{{ __('klatxt.moderation.suspend_hint') }}</p>
+
+                    <label class="field" for="sperr-begruendung">
+                        <span class="field__label">{{ __('klatxt.moderation.suspend_reason') }}</span>
+
+                        <textarea class="field__input"
+                                  id="sperr-begruendung"
+                                  name="begruendung"
+                                  rows="4"
+                                  required
+                                  minlength="{{ $grenzen['min'] }}"
+                                  maxlength="{{ $grenzen['max'] }}"
+                                  aria-invalid="{{ $errors->has('begruendung') ? 'true' : 'false' }}">{{ old('begruendung') }}</textarea>
+                    </label>
+
+                    <label class="field" for="tage">
+                        <span class="field__label">{{ __('klatxt.moderation.suspend_days') }}</span>
+                        <span class="field__hint" id="tage-hint">{{ __('klatxt.moderation.suspend_days_hint') }}</span>
+
+                        <input class="field__input"
+                               id="tage"
+                               name="tage"
+                               type="number"
+                               min="1"
+                               max="3650"
+                               value="{{ old('tage') }}"
+                               aria-describedby="tage-hint">
+                    </label>
+
+                    <div class="form-actions">
+                        <button type="submit" class="plain meta">{{ __('klatxt.moderation.suspend') }}</button>
+                    </div>
+                </form>
+            @endif
+        </div>
     @endif
 </x-layouts.app>

@@ -22,6 +22,9 @@ use Illuminate\Notifications\Notifiable;
  */
 /**
  * @property ?CarbonInterface $moderator_since
+ * @property ?CarbonInterface $suspended_at
+ * @property ?CarbonInterface $suspended_until
+ * @property ?string $suspension_reason
  */
 class User extends Authenticatable implements MustVerifyEmailContract
 {
@@ -56,6 +59,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return [
             'email_verified_at' => 'datetime',
             'moderator_since' => 'datetime',
+            'suspended_at' => 'datetime',
+            'suspended_until' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -68,6 +73,32 @@ class User extends Authenticatable implements MustVerifyEmailContract
     public function isModerator(): bool
     {
         return $this->moderator_since !== null;
+    }
+
+    /**
+     * Gesperrt heisst: kein Schreibrecht.
+     *
+     * Nicht "kein Zugang". Lesen, Datenexport und Kontoloeschung bleiben
+     * offen - eine Sperre, die jemanden von seinen Betroffenenrechten
+     * abschneidet, waere keine Moderationsmassnahme mehr.
+     *
+     * Eine abgelaufene Sperre endet von selbst. Sie wird nicht aufgeraeumt:
+     * suspended_at bleibt als Spur stehen, und ein Cronjob, der Spalten
+     * leert, waere ein Weg, eine Massnahme unbemerkt verschwinden zu lassen.
+     */
+    public function isSuspended(): bool
+    {
+        if ($this->suspended_at === null) {
+            return false;
+        }
+
+        return $this->suspended_until === null || $this->suspended_until->isFuture();
+    }
+
+    /** Null bei einer unbefristeten Sperre. */
+    public function suspendedUntil(): ?CarbonInterface
+    {
+        return $this->isSuspended() ? $this->suspended_until : null;
     }
 
     public function posts(): HasMany

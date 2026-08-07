@@ -61,6 +61,7 @@ class Report extends Model
         'decision_reason',
         'decided_at',
         'decided_by',
+        'moderator_note',
     ];
 
     /**
@@ -75,14 +76,18 @@ class Report extends Model
     {
         return [
             'reporter_email' => 'encrypted',
+            'moderator_note' => 'encrypted',
             'decided_at' => 'datetime',
         ];
     }
 
     /**
+     * Beides verlaesst die Moderationsansicht nie - weder in einer Mail
+     * noch im Datenexport.
+     *
      * @var list<string>
      */
-    protected $hidden = ['reporter_email'];
+    protected $hidden = ['reporter_email', 'moderator_note'];
 
     /**
      * @return list<string>

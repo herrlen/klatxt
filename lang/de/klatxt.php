@@ -177,8 +177,42 @@ return [
         'outcome_upheld' => 'inhalt entfernt',
         'outcome_rejected' => 'meldung abgewiesen',
 
-        'decided' => 'entschieden. vorgang :reference ist abgeschlossen.',
+        // Nicht "decided": so heißt schon die Überschrift der Liste weiter
+        // oben, und der zweite Schlüssel hätte den ersten überschrieben.
+        'decision_saved' => 'entschieden. vorgang :reference ist abgeschlossen.',
         'already_decided' => 'über diese meldung ist bereits entschieden.',
+
+        'note' => 'interne notiz',
+        'note_hint' => 'nur für die moderation. steht in keiner mail und in keinem datenexport.',
+        'note_save' => 'notiz speichern',
+        'note_saved' => 'notiz gespeichert.',
+
+        'suspend' => 'konto sperren',
+        'suspend_hint' => 'nimmt das schreibrecht, nicht den zugang. lesen, datenexport und löschen bleiben offen. die begründung geht im wortlaut an das konto.',
+        'suspend_days' => 'dauer in tagen',
+        'suspend_days_hint' => 'leer lassen sperrt unbefristet.',
+        'suspend_reason' => 'begründung der sperre',
+        'suspended' => ':pseudonym kann vorerst nicht mehr schreiben.',
+        'already_suspended' => 'dieses konto ist bereits gesperrt, bis :datum.',
+        'already_suspended_permanent' => 'dieses konto ist unbefristet gesperrt.',
+        'no_account' => 'hinter diesem inhalt steht kein konto mehr.',
+        'author' => 'schreibendes konto',
+    ],
+
+    /*
+     * Die eigene Sperre.
+     *
+     * Der Text nennt Grund und Dauer und sagt in einem Satz, was weiterhin
+     * geht. Eine Sperrseite ohne diesen Satz liest sich wie das Ende des
+     * Kontos - und die Betroffenenrechte sind gerade nicht gesperrt.
+     */
+    'suspension' => [
+        'title' => 'dein konto kann vorerst nicht schreiben',
+        'reason' => 'begründung',
+        'until' => 'die sperre endet am :datum.',
+        'permanent' => 'die sperre ist unbefristet.',
+        'still_possible' => 'lesen kannst du weiterhin. der export deiner daten und das löschen deines kontos bleiben ebenfalls offen.',
+        'appeal' => 'hältst du die maßnahme für falsch, wende dich an die kontaktstelle. der weg zu den gerichten steht unabhängig davon offen.',
     ],
 
     /*
