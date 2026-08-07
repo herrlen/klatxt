@@ -159,6 +159,7 @@ class PostService
 
         return Post::query()
             ->published()
+            ->notRemoved()
             ->where('topic_id', $post->topic_id)
             ->whereKeyNot($post->id)
             ->orderByDesc('controversy')
@@ -181,6 +182,7 @@ class PostService
     {
         return Post::query()
             ->published()
+            ->notRemoved()
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
             ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
             ->sorted($this->resolveSort($sort))

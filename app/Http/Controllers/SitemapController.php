@@ -97,7 +97,7 @@ class SitemapController extends Controller
          * "yearly", weil sie sich genau dann aendern, wenn sich etwas
          * aendert - und ein haeufigerer Wert waere eine Behauptung.
          */
-        foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+        foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.guidelines', 'legal.kontakt'] as $name) {
             $urls[] = [
                 'loc' => route($name),
                 'changefreq' => 'yearly',
@@ -105,7 +105,7 @@ class SitemapController extends Controller
         }
 
         Topic::query()
-            ->whereHas('posts', fn ($query) => $query->published())
+            ->whereHas('posts', fn ($query) => $query->published()->notRemoved())
             ->orderBy('name')
             ->get()
             ->each(function (Topic $topic) use (&$urls): void {
@@ -150,6 +150,7 @@ class SitemapController extends Controller
     {
         return Post::query()
             ->published()
+            ->notRemoved()
             ->whereNotNull('slug')
             ->where('comment_count', '>=', (int) config('seo.index.min_comments_for_post', 1));
     }

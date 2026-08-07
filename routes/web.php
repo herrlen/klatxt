@@ -3,18 +3,23 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SuspensionController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
@@ -64,6 +69,7 @@ Route::get('/impressum', [LegalController::class, 'impressum'])->name('legal.imp
 Route::get('/datenschutz', [LegalController::class, 'datenschutz'])->name('legal.datenschutz');
 Route::get('/nutzungsbedingungen', [LegalController::class, 'nutzungsbedingungen'])
     ->name('legal.terms');
+Route::get('/richtlinien', [LegalController::class, 'richtlinien'])->name('legal.guidelines');
 Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt');
 
 /*
@@ -77,6 +83,64 @@ Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt
 Route::get('/suche', SearchController::class)
     ->middleware('throttle:suche')
     ->name('search');
+
+/*
+ * Moderation. Hinter dem Gate "moderate", das nur ueber
+ * "php artisan klatxt:moderator" geoeffnet wird.
+ *
+ * "moderation" steht in der Sperrliste in config/seo.php, und /moderation
+ * ist in der robots.txt gesperrt: die Warteschlange zeigt gemeldete Texte
+ * im Wortlaut, und die haben in keinem Index etwas zu suchen.
+ */
+Route::middleware(['auth', 'can:moderate'])->prefix('moderation')->group(function (): void {
+    Route::get('/', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::get('/{report}', [ModerationController::class, 'show'])->name('moderation.show');
+    Route::post('/{report}', [ModerationController::class, 'decide'])->name('moderation.decide');
+    Route::post('/{report}/notiz', [ModerationController::class, 'note'])->name('moderation.note');
+    Route::post('/{report}/sperren', [ModerationController::class, 'suspend'])->name('moderation.suspend');
+});
+
+/*
+ * Die Erklaerung zur eigenen Sperre. Ausserhalb der Sperr-Middleware, sonst
+ * fuehrte sie auf sich selbst.
+ *
+ * "gesperrt" steht in der Sperrliste in config/seo.php.
+ */
+Route::get('/gesperrt', SuspensionController::class)
+    ->middleware('auth')
+    ->name('suspended');
+
+/*
+ * Erneute Zustimmung nach einer Aenderung der Rechtstexte.
+ *
+ * Ausserhalb der verified-Gruppe: wer seine Adresse noch nicht bestaetigt
+ * hat, muss trotzdem zustimmen koennen - und die Sperre der Middleware
+ * greift ohnehin frueher.
+ *
+ * "zustimmung" steht in der Sperrliste in config/seo.php.
+ */
+Route::middleware('auth')->group(function (): void {
+    Route::get('/zustimmung', [ConsentController::class, 'show'])->name('consent.show');
+    Route::post('/zustimmung', [ConsentController::class, 'store'])->name('consent.store');
+});
+
+/*
+ * Meldeverfahren nach Art. 16 DSA.
+ *
+ * Bewusst ausserhalb jeder auth-Gruppe: die Pflicht, rechtswidrige Inhalte
+ * melden zu koennen, haengt nicht daran, ob die meldende Person hier ein
+ * Konto hat. Ein Meldeverfahren hinter einer Anmeldung ist keins.
+ *
+ * "melden" und "meldung" stehen in der Sperrliste in config/seo.php.
+ */
+Route::get('/melden/{art}/{id}', [ReportController::class, 'create'])
+    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
+    ->name('reports.create');
+
+Route::post('/melden/{art}/{id}', [ReportController::class, 'store'])
+    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
+    ->middleware('throttle:meldung')
+    ->name('reports.store');
 
 /*
  * Helle oder dunkle Darstellung. Ein Formular, kein Skript: der Schalter
@@ -115,6 +179,19 @@ Route::get('/beitrag/{post:id}', [PostController::class, 'legacy'])->name('posts
  * Leute, die sich vertippt haben.
  */
 Route::middleware('guest')->group(function (): void {
+    /*
+     * Einladungslink. Legt den Code in die Sitzung und leitet auf das
+     * normale Registrierungsformular weiter - er ueberspringt keinen
+     * Schritt, er markiert nur, dass jemand eingeladen wurde.
+     *
+     * "einladung" steht in der Sperrliste in config/seo.php, sonst koennte
+     * ein Beitragstitel diese Route verdecken.
+     */
+    Route::get('/einladung/{code}', InvitationController::class)
+        ->where('code', '[a-z0-9]{32}')
+        ->middleware('throttle:login')
+        ->name('invitation');
+
     Route::get('/registrieren', [RegisterController::class, 'create'])->name('register');
     Route::post('/registrieren', [RegisterController::class, 'store'])
         ->middleware('throttle:register');
@@ -141,7 +218,7 @@ Route::middleware('guest')->group(function (): void {
  * Double-Opt-in. Lesen, Bewerten und das eigene Konto verwalten geht auch
  * ohne: dort schuetzt die Bestaetigung niemanden.
  */
-Route::middleware(['auth', 'verified'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'nicht-gesperrt'])->group(function (): void {
     Route::get('/schreiben', [PostController::class, 'create'])->name('posts.create');
     Route::post('/schreiben', [PostController::class, 'store'])
         ->middleware('throttle:beitrag')

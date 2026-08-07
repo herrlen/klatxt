@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Notifications\PasswordResetLink;
 use App\Notifications\VerifyEmail;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,12 @@ use Illuminate\Notifications\Notifiable;
  * kein Schreibrecht. Lesen darf jedes Konto sofort - eine Plattform, die
  * einen erst nach dem Klick in einer Mail hineinlaesst, verliert Leute an
  * einer Stelle, an der nichts zu schuetzen ist.
+ */
+/**
+ * @property ?CarbonInterface $moderator_since
+ * @property ?CarbonInterface $suspended_at
+ * @property ?CarbonInterface $suspended_until
+ * @property ?string $suspension_reason
  */
 class User extends Authenticatable implements MustVerifyEmailContract
 {
@@ -51,8 +58,47 @@ class User extends Authenticatable implements MustVerifyEmailContract
     {
         return [
             'email_verified_at' => 'datetime',
+            'moderator_since' => 'datetime',
+            'suspended_at' => 'datetime',
+            'suspended_until' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Betriebsrolle, kein Rang: die Moderation oeffnet das Gate "moderate"
+     * und ist in der Oberflaeche nirgends sichtbar. Nicht in $fillable - ein
+     * Moderationsrecht wird nicht per Formularfeld vergeben.
+     */
+    public function isModerator(): bool
+    {
+        return $this->moderator_since !== null;
+    }
+
+    /**
+     * Gesperrt heisst: kein Schreibrecht.
+     *
+     * Nicht "kein Zugang". Lesen, Datenexport und Kontoloeschung bleiben
+     * offen - eine Sperre, die jemanden von seinen Betroffenenrechten
+     * abschneidet, waere keine Moderationsmassnahme mehr.
+     *
+     * Eine abgelaufene Sperre endet von selbst. Sie wird nicht aufgeraeumt:
+     * suspended_at bleibt als Spur stehen, und ein Cronjob, der Spalten
+     * leert, waere ein Weg, eine Massnahme unbemerkt verschwinden zu lassen.
+     */
+    public function isSuspended(): bool
+    {
+        if ($this->suspended_at === null) {
+            return false;
+        }
+
+        return $this->suspended_until === null || $this->suspended_until->isFuture();
+    }
+
+    /** Null bei einer unbefristeten Sperre. */
+    public function suspendedUntil(): ?CarbonInterface
+    {
+        return $this->isSuspended() ? $this->suspended_until : null;
     }
 
     public function posts(): HasMany
@@ -70,9 +116,20 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->hasMany(Vote::class);
     }
 
+    /** @return HasMany<Consent, $this> */
     public function consents(): HasMany
     {
         return $this->hasMany(Consent::class);
+    }
+
+    /**
+     * Meldungen, die dieses Konto abgegeben hat - nicht die gegen es.
+     *
+     * @return HasMany<Report, $this>
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'reporter_id');
     }
 
     /** Der Monat des Beitritts - genauer wird es auf Profilen nicht. */

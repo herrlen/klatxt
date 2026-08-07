@@ -17,8 +17,8 @@ use App\Models\User;
  * Zusicherung.
  */
 
-it('liefert alle vier seiten aus', function (): void {
-    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+it('liefert alle fuenf seiten aus', function (): void {
+    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.guidelines', 'legal.kontakt'] as $name) {
         $this->get(route($name))->assertOk();
     }
 });
@@ -30,7 +30,7 @@ it('verlinkt sie aus dem fuss jeder seite', function (): void {
     foreach (['/', route('topics.index'), route('posts.show', $beitrag)] as $pfad) {
         $html = $this->get($pfad)->getContent();
 
-        foreach (['datenschutz', 'nutzungsbedingungen', 'impressum', 'kontakt'] as $ziel) {
+        foreach (['richtlinien', 'datenschutz', 'nutzungsbedingungen', 'impressum', 'kontakt'] as $ziel) {
             expect($html)->toContain('/'.$ziel.'" class="plain">'.$ziel.'</a>');
         }
     }
@@ -40,7 +40,7 @@ it('haelt einen beitragstitel von den rechtstexten fern', function (): void {
     // Beitraege liegen auf der Wurzelebene. Ohne die Sperrliste verdeckte
     // ein Beitrag mit dem Titel "Datenschutz" genau die Seite, die ihn
     // zulaessig macht.
-    foreach (['Impressum', 'Datenschutz', 'Nutzungsbedingungen', 'Kontakt'] as $titel) {
+    foreach (['Impressum', 'Datenschutz', 'Nutzungsbedingungen', 'Richtlinien', 'Kontakt'] as $titel) {
         expect(config('seo.slug.reserved'))->toContain(mb_strtolower($titel));
     }
 });
@@ -128,7 +128,7 @@ it('zeichnet sie als webpage aus und nicht als forenbeitrag', function (): void 
 it('nimmt sie in die sitemap auf und laesst sie indexierbar', function (): void {
     $xml = $this->get(route('sitemap.part', ['teil' => 'themen']))->assertOk()->getContent();
 
-    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.kontakt'] as $name) {
+    foreach (['legal.impressum', 'legal.datenschutz', 'legal.terms', 'legal.guidelines', 'legal.kontakt'] as $name) {
         expect($xml)->toContain('<loc>'.route($name).'</loc>');
     }
 
@@ -145,4 +145,27 @@ it('nennt die fassung, auf die sich die einwilligung bezieht', function (): void
 
     $this->get(route('legal.datenschutz'))
         ->assertSee('fassung '.config('klatxt.legal.privacy.version'));
+});
+
+it('fasst die regeln in den richtlinien zusammen, ohne einen zweiten regelsatz aufzumachen', function (): void {
+    // Zwei Texte, die dasselbe regeln, laufen auseinander. Die Richtlinien
+    // sagen deshalb selbst, dass im Zweifel die Bedingungen gelten - und
+    // sie tragen deren Fassung, nicht eine eigene.
+    $this->get(route('legal.guidelines'))
+        ->assertOk()
+        ->assertSee('fassung '.config('klatxt.legal.terms.version'))
+        ->assertSee(route('legal.terms'));
+});
+
+it('beschreibt das meldeverfahren dort, wo art. 14 dsa es verlangt', function (): void {
+    // Art. 14 Abs. 1 DSA: Angaben zur Moderation gehoeren in die
+    // Nutzungsbedingungen, nicht auf eine Unterseite.
+    $html = $this->get(route('legal.terms'))->assertOk()->getContent();
+
+    expect($html)->toContain('art. 16')
+        ->and($html)->toContain('art. 17')
+        // Kein internes Beschwerdemanagement: Art. 19 DSA nimmt
+        // Kleinunternehmen davon aus, und was es nicht gibt, wird nicht
+        // versprochen.
+        ->and($html)->toContain('art. 19');
 });

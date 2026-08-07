@@ -92,6 +92,176 @@ return [
     ],
 
     /*
+     * Einladungslinks.
+     *
+     * Der Link nimmt keinen Schritt ab - er sagt nur, dass jemand
+     * eingeladen wurde. Deshalb steht hier kein Willkommensversprechen,
+     * sondern ein Satz, der erklärt, was der Link ändert: nichts am
+     * Verfahren.
+     */
+    'invitation' => [
+        'welcome' => 'du bist eingeladen worden. das konto legst du wie jedes andere an - die einladung ändert daran nichts.',
+        'invalid' => 'dieser einladungslink ist abgelaufen oder wurde schon benutzt. du kannst dich trotzdem anmelden.',
+    ],
+
+    /*
+     * Meldeverfahren nach Art. 16 DSA.
+     *
+     * Der Ton ist hier nüchterner als sonst auf der Seite und das mit
+     * Absicht: wer etwas meldet, soll nicht raten müssen, was als Nächstes
+     * passiert. Kein Versprechen auf ein bestimmtes Ergebnis, keine
+     * Beschwichtigung.
+     *
+     * "widerspruch" heißt auf klatxt eine Bewertung. Deshalb steht hier
+     * nirgends "melden, wenn du widersprichst" - gemeldet wird, was
+     * rechtswidrig ist, nicht, was einem nicht passt. Der Hinweistext sagt
+     * genau das.
+     */
+    /*
+     * Erneute Zustimmung nach einer Textänderung.
+     *
+     * Der Ton ist knapp und nennt den Ausweg mit: eine Seite, die den Weg
+     * versperrt und dabei freundlich klingt, ist unangenehmer als eine, die
+     * sagt, was Sache ist.
+     */
+    'consent' => [
+        'title' => 'die rechtstexte haben sich geändert',
+        'intro' => 'bevor es weitergeht, brauchen wir deine zustimmung zur neuen fassung. lesen kannst du sie über die links unten - abmelden und dein konto löschen geht weiterhin ohne zustimmung.',
+        'changed' => 'was sich geändert hat',
+        'unspecified' => 'zu dieser fassung ist keine zusammenfassung hinterlegt. der vollständige text steht unter dem link.',
+        'accept' => 'ich stimme der neuen fassung zu.',
+        'submit' => 'zustimmen',
+        'leave' => 'abmelden',
+        'recorded' => 'danke - deine zustimmung ist festgehalten.',
+
+        'documents' => [
+            'terms' => 'nutzungsbedingungen',
+            'privacy' => 'datenschutzerklärung',
+        ],
+    ],
+
+    /*
+     * Moderation.
+     *
+     * Nur eine Person sieht diese Texte, trotzdem stehen sie hier und nicht
+     * im Blade: eine Ausnahme von A2 wäre nach der dritten Ansicht keine
+     * Ausnahme mehr.
+     */
+    'moderation' => [
+        'title' => 'moderation',
+        'queue' => 'offene meldungen',
+        'decided' => 'zuletzt entschieden',
+        'empty' => 'nichts offen.',
+        'none_decided' => 'noch keine entscheidung getroffen.',
+
+        'reported_at' => 'gemeldet',
+        'category' => 'kategorie',
+        'reason' => 'begründung der meldung',
+        'reporter' => 'meldende person',
+        'reporter_account' => 'konto',
+        'reporter_anonymous' => 'ohne konto',
+        'reporter_no_contact' => 'ohne adresse - es kann keine rückmeldung geben',
+        'content' => 'gemeldeter inhalt',
+        'context' => 'im strang ansehen',
+        'already_removed' => 'dieser inhalt ist bereits entfernt.',
+        'content_gone' => 'der gemeldete inhalt existiert nicht mehr.',
+
+        'decision' => 'entscheidung',
+        'remove' => 'inhalt entfernen',
+        'reject' => 'meldung abweisen',
+        'reason_label' => 'begründung',
+        'reason_hint' => 'geht im wortlaut an die meldende person und - beim entfernen - an das betroffene konto. mindestens :min zeichen.',
+
+        'decided_by' => 'entschieden von',
+        'decided_at' => 'entschieden',
+        'outcome_upheld' => 'inhalt entfernt',
+        'outcome_rejected' => 'meldung abgewiesen',
+
+        // Nicht "decided": so heißt schon die Überschrift der Liste weiter
+        // oben, und der zweite Schlüssel hätte den ersten überschrieben.
+        'decision_saved' => 'entschieden. vorgang :reference ist abgeschlossen.',
+        'already_decided' => 'über diese meldung ist bereits entschieden.',
+
+        'note' => 'interne notiz',
+        'note_hint' => 'nur für die moderation. steht in keiner mail und in keinem datenexport.',
+        'note_save' => 'notiz speichern',
+        'note_saved' => 'notiz gespeichert.',
+
+        'suspend' => 'konto sperren',
+        'suspend_hint' => 'nimmt das schreibrecht, nicht den zugang. lesen, datenexport und löschen bleiben offen. die begründung geht im wortlaut an das konto.',
+        'suspend_days' => 'dauer in tagen',
+        'suspend_days_hint' => 'leer lassen sperrt unbefristet.',
+        'suspend_reason' => 'begründung der sperre',
+        'suspended' => ':pseudonym kann vorerst nicht mehr schreiben.',
+        'already_suspended' => 'dieses konto ist bereits gesperrt, bis :datum.',
+        'already_suspended_permanent' => 'dieses konto ist unbefristet gesperrt.',
+        'no_account' => 'hinter diesem inhalt steht kein konto mehr.',
+        'author' => 'schreibendes konto',
+    ],
+
+    /*
+     * Die eigene Sperre.
+     *
+     * Der Text nennt Grund und Dauer und sagt in einem Satz, was weiterhin
+     * geht. Eine Sperrseite ohne diesen Satz liest sich wie das Ende des
+     * Kontos - und die Betroffenenrechte sind gerade nicht gesperrt.
+     */
+    'suspension' => [
+        'title' => 'dein konto kann vorerst nicht schreiben',
+        'reason' => 'begründung',
+        'until' => 'die sperre endet am :datum.',
+        'permanent' => 'die sperre ist unbefristet.',
+        'still_possible' => 'lesen kannst du weiterhin. der export deiner daten und das löschen deines kontos bleiben ebenfalls offen.',
+        'appeal' => 'hältst du die maßnahme für falsch, wende dich an die kontaktstelle. der weg zu den gerichten steht unabhängig davon offen.',
+    ],
+
+    /*
+     * Was an der Stelle eines entfernten Inhalts steht.
+     *
+     * Kein Platzhaltertext, der so tut, als stünde dort noch etwas: die
+     * Notiz sagt, dass entfernt wurde, und sonst nichts. Der Grund steht
+     * nicht dabei - er ginge die Lesenden nichts an und wäre ohne den
+     * entfernten Text ohnehin nicht einzuordnen.
+     */
+    'removed' => [
+        'post' => 'dieser beitrag wurde nach einer meldung entfernt. die antworten darunter bleiben stehen.',
+        'comment' => 'diese antwort wurde nach einer meldung entfernt.',
+    ],
+
+    'report' => [
+        'link' => 'melden',
+        'title' => 'inhalt melden',
+        'submit' => 'meldung abschicken',
+        'cancel' => 'zurück, ohne zu melden',
+
+        'intro' => 'hier meldest du inhalte, die gegen geltendes recht verstoßen. eine meldung ist kein widerspruch: wenn du anderer meinung bist, antworte im thread oder bewerte den beitrag.',
+
+        'reported_content' => 'gemeldeter inhalt',
+
+        'category' => 'worum geht es',
+        'reason' => 'begründung',
+        'reason_hint' => 'beschreibe, was an diesem inhalt rechtswidrig ist. je genauer, desto schneller lässt sich das prüfen. mindestens :min zeichen.',
+
+        'email' => 'e-mail-adresse für die rückmeldung',
+        'email_hint' => 'freiwillig. ohne adresse können wir dir die entscheidung nicht mitteilen - die meldung wird trotzdem geprüft.',
+        'email_from_account' => 'du bist angemeldet - die entscheidung geht an die adresse deines kontos.',
+        'email_account_note' => 'die entscheidung geht an die adresse deines kontos.',
+
+        'notice' => 'jede meldung wird geprüft. gibst du eine adresse an, bekommst du die entscheidung mit begründung. missbräuchliche meldungen können zur sperrung führen.',
+
+        'received' => 'deine meldung ist eingegangen. vorgangsnummer: :reference',
+
+        'categories' => [
+            'illegal_content' => 'rechtswidriger inhalt',
+            'hate_speech' => 'volksverhetzung',
+            'harassment' => 'beleidigung oder bedrohung',
+            'copyright' => 'urheberrechtsverletzung',
+            'personal_data' => 'persönliche daten',
+            'other' => 'etwas anderes',
+        ],
+    ],
+
+    /*
      * Bewerten.
      *
      * Die Schlüssel heißen wie die Werte in der Datenbank - like und dislike.

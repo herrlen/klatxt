@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property ?CarbonInterface $published_at
  * @property ?CarbonInterface $edited_at
  * @property ?CarbonInterface $last_activity_at
+ * @property ?CarbonInterface $removed_at
+ * @property ?int $removed_by
  */
 class Post extends Model
 {
@@ -39,6 +41,7 @@ class Post extends Model
             'published_at' => 'datetime',
             'edited_at' => 'datetime',
             'last_activity_at' => 'datetime',
+            'removed_at' => 'datetime',
             'controversy' => 'float',
         ];
     }
@@ -99,6 +102,27 @@ class Post extends Model
     }
 
     /**
+     * Von der Moderation entfernt.
+     *
+     * Der Datensatz bleibt, der Text verschwindet aus der Ansicht: mit dem
+     * Beitrag verschwaende der ganze Strang, und die Antworten darunter
+     * gehoeren anderen.
+     */
+    public function isRemoved(): bool
+    {
+        return $this->removed_at !== null;
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeNotRemoved(Builder $query): Builder
+    {
+        return $query->whereNull('removed_at');
+    }
+
+    /**
      * Die kanonische Adresse des Beitrags - absolut, ohne Parameter.
      *
      * Es gibt genau eine gueltige Form: kleingeschrieben, ohne abschliessenden
@@ -123,7 +147,10 @@ class Post extends Model
      */
     public function isIndexable(): bool
     {
-        if ($this->isDraft() || $this->slug === null) {
+        // Ein entfernter Beitrag bleibt erreichbar, damit der Strang
+        // nachvollziehbar bleibt - in den Index gehoert die Seite dann
+        // aber nicht mehr.
+        if ($this->isDraft() || $this->isRemoved() || $this->slug === null) {
             return false;
         }
 

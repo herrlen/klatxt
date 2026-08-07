@@ -36,7 +36,11 @@
 
 <x-layouts.app
     :title="$post->title"
-    :description="Seo::description($post->body)"
+    {{-- Der Text eines entfernten Beitrags darf auch nicht in der
+         Meta-Description stehen. Sonst wäre er über die Vorschau in jeder
+         Trefferliste weiter lesbar - entfernt wäre er dann nur dort, wo
+         ohnehin niemand hinsieht. --}}
+    :description="$post->isRemoved() ? __('klatxt.removed.post') : Seo::description($post->body)"
     :canonical="$post->canonicalUrl()"
     :indexable="$post->isIndexable()"
     og-type="article"
@@ -136,7 +140,7 @@
         <div style="margin-bottom: var(--space-lg)">
             <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count">
                 {{-- Bewerten, ohne etwas schreiben zu müssen. --}}
-                @unless ($post->isDraft())
+                @unless ($post->isDraft() || $post->isRemoved())
                     <x-vote-buttons
                         :votable="$post"
                         :route="route('votes.post', $post)"
@@ -150,13 +154,27 @@
         <x-interaction-counter type="DislikeAction" :count="$post->dissent_count"/>
         <x-interaction-counter type="ReplyAction" :count="$post->comment_count"/>
 
-        <x-body-text :text="$post->body" itemprop="text"/>
+        {{-- Ein entfernter Beitrag bleibt erreichbar, sein Text nicht. Der
+             Strang darunter gehört anderen und würde sonst im Nichts
+             hängen - dieselbe Regel wie bei der entfernten Antwort.
+
+             creativeWorkStatus statt eines Platzhaltertexts: im Markup
+             steht dann "gelöscht" und nicht der Satz, den die Oberfläche
+             an die Stelle setzt. --}}
+        @if ($post->isRemoved())
+            <meta itemprop="creativeWorkStatus" content="Deleted">
+            <p class="deleted-note">{{ __('klatxt.removed.post') }}</p>
+        @else
+            <x-body-text :text="$post->body" itemprop="text"/>
+        @endif
 
         {{-- Antworten steht allen offen, bearbeiten nur dem eigenen Konto.
              Der Weg dorthin gehört an den Beitrag: das Konto listet nur
              Entwürfe, ein veröffentlichter Beitrag wird dort gelesen, wo er
              steht. --}}
-        @if ($darfAntworten || $darfBearbeiten)
+        {{-- An einem entfernten Beitrag gibt es nichts mehr zu tun: nicht
+             antworten, nicht bearbeiten, und melden schon gar nicht. --}}
+        @if (! $post->isRemoved() && ($darfAntworten || $darfBearbeiten || ! $post->isDraft()))
             <div class="actions">
                 @if ($darfBearbeiten)
                     <x-act-button :href="route('posts.edit', $post)">
@@ -167,6 +185,16 @@
                 @if ($darfAntworten)
                     <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>
                 @endif
+
+                {{-- Melden steht auch Gästen offen: die Pflicht aus Art. 16
+                     DSA hängt nicht daran, ob jemand hier ein Konto hat. Am
+                     Entwurf fehlt der Weg, weil ihn außer dem eigenen Konto
+                     niemand sieht. --}}
+                @unless ($post->isDraft())
+                    <x-act-button :href="route('reports.create', ['art' => 'beitrag', 'id' => $post->id])">
+                        {{ __('klatxt.report.link') }}
+                    </x-act-button>
+                @endunless
             </div>
         @endif
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Actions\RecordConsent;
+use App\Models\Consent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -35,10 +37,54 @@ class UserFactory extends Factory
         ];
     }
 
+    /**
+     * Ein Konto aus der Fabrik sieht aus wie ein registriertes: mit
+     * Einwilligungsnachweis in der geltenden Fassung.
+     *
+     * Ohne das waere jedes Testkonto ein Fall fuer den Re-Consent, und die
+     * Tests wuerden einen Zustand pruefen, den die Registrierung gar nicht
+     * erzeugen kann.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            foreach ([Consent::TYPE_TERMS, Consent::TYPE_PRIVACY, Consent::TYPE_AGE] as $typ) {
+                $user->consents()->create([
+                    'document_type' => $typ,
+                    'document_version' => RecordConsent::versionOf($typ),
+                    'accepted_at' => now(),
+                ]);
+            }
+        });
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Ein Konto ohne jeden Einwilligungsnachweis - der Altbestand aus der
+     * Zeit vor der consents-Tabelle. Fuer die Tests des Re-Consent.
+     */
+    public function ohneEinwilligung(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->consents()->delete();
+        });
+    }
+
+    /**
+     * Ein Konto, das eine aeltere Fassung akzeptiert hat.
+     */
+    public function mitAlterFassung(string $fassung = '0.9'): static
+    {
+        return $this->afterCreating(function (User $user) use ($fassung): void {
+            $user->consents()
+                ->whereIn('document_type', [Consent::TYPE_TERMS, Consent::TYPE_PRIVACY])
+                ->update(['document_version' => $fassung]);
+        });
     }
 }

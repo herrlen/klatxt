@@ -49,4 +49,35 @@ class RecordConsent
             default => (string) config('klatxt.legal.privacy.version'),
         };
     }
+
+    /**
+     * Welche Dokumente dieses Konto in der geltenden Fassung noch nicht
+     * akzeptiert hat.
+     *
+     * Verglichen wird auf Gleichheit, nicht auf "groesser": jede Aenderung
+     * der Fassung loest den Re-Consent aus. Eine Reihenfolge ueber
+     * Versionsnummern zu definieren waere eine zweite Wahrheit neben der
+     * Zahl in der Konfiguration.
+     *
+     * Die Altersbestaetigung steht bewusst nicht in der Liste. Sie ist eine
+     * einmalige Selbstauskunft ueber eine Tatsache und keine Zustimmung zu
+     * einem Text - wer einmal 16 war, wird es nicht wieder rueckgaengig.
+     *
+     * @return list<string>
+     */
+    public static function outstanding(User $user): array
+    {
+        $akzeptiert = $user->consents()
+            ->whereIn('document_type', [Consent::TYPE_TERMS, Consent::TYPE_PRIVACY])
+            ->orderByDesc('accepted_at')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('document_type')
+            ->map(fn (Collection $eintraege): string => (string) $eintraege->first()->document_version);
+
+        return collect([Consent::TYPE_TERMS, Consent::TYPE_PRIVACY])
+            ->reject(fn (string $type): bool => ($akzeptiert[$type] ?? null) === self::versionOf($type))
+            ->values()
+            ->all();
+    }
 }

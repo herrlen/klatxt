@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Session\PseudonymousSessionHandler;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,20 @@ class AppServiceProvider extends ServiceProvider
         $this->registerSessionHandler();
         $this->registerRateLimiters();
         $this->registerPasswordRules();
+        $this->registerGates();
+    }
+
+    /**
+     * Wer moderieren darf.
+     *
+     * Ein Gate und keine Rolle mit Rechteliste: es gibt genau eine
+     * Berechtigung, und ein Rechtesystem fuer eine einzige Berechtigung ist
+     * mehr Angriffsflaeche als Nutzen. Vergeben wird sie ueber
+     * "php artisan klatxt:moderator", nicht ueber ein Formular.
+     */
+    private function registerGates(): void
+    {
+        Gate::define('moderate', fn (User $user): bool => $user->isModerator());
     }
 
     /**
@@ -96,6 +112,16 @@ class AppServiceProvider extends ServiceProvider
          * Mobilfunk-NAT alle gemeinsam ausbremsen. Gaeste laufen
          * ausschliesslich ueber die IP-Grenze.
          */
+        /*
+         * Melden geht ohne Konto - die Grenze haengt deshalb an der IP und
+         * nicht am Konto. Sie schuetzt zwei Dinge gleichzeitig: die
+         * Warteschlange der Moderation vor einer Flut, und die gemeldeten
+         * Konten davor, per Massenmeldung unter Druck gesetzt zu werden.
+         */
+        RateLimiter::for('meldung', fn (Request $request) => Limit::perHour(
+            (int) config('klatxt.reporting.per_hour')
+        )->by((string) $request->ip()));
+
         RateLimiter::for('suche', fn (Request $request) => array_filter([
             Limit::perMinute(30)->by('ip:'.$request->ip()),
             $request->user() !== null

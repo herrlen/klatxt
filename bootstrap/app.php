@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\CanonicalUrl;
 use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\EnsureCurrentConsent;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +44,23 @@ return Application::configure(basePath: dirname(__DIR__))
          * Selbst das soll die Auslieferung nicht anfassen.
          */
         $middleware->web(append: [TrackPageView::class]);
+
+        /*
+         * Re-Consent nach einer Aenderung der Rechtstexte.
+         *
+         * In der web-Gruppe und damit bei jeder Anfrage, nicht nur beim
+         * Anmelden: wer dauerhaft angemeldet bleibt, meldet sich nach einer
+         * Textaenderung nie wieder an - die Zusicherung in den
+         * Nutzungsbedingungen ginge fuer genau diese Konten ins Leere.
+         */
+        $middleware->web(append: [EnsureCurrentConsent::class]);
+
+        /*
+         * Die Sperre haengt an einzelnen Routen und nicht an der Gruppe:
+         * sie nimmt das Schreibrecht, nicht den Zugang. Lesen, melden und
+         * die eigenen Daten bleiben erreichbar.
+         */
+        $middleware->alias(['nicht-gesperrt' => EnsureNotSuspended::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

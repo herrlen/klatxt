@@ -36,6 +36,37 @@ return [
     'counter_reveal_at' => 0.8,
 
     /*
+     * Meldungen nach Art. 16 DSA.
+     *
+     * Die Untergrenze ist keine Huerde, sondern die Umsetzung von Art. 16
+     * Abs. 2 lit. a: verlangt ist eine "hinreichend begruendete
+     * Erlaeuterung". "das geht ja wohl gar nicht" ist keine, und eine
+     * Meldung ohne Begruendung koennen wir weder pruefen noch begruendet
+     * bescheiden.
+     *
+     * Die Grenze pro Stunde haengt an der IP, weil eine Meldung ohne Konto
+     * moeglich sein muss. Sie ist bewusst niedrig: das Meldeformular ist
+     * der einzige Weg, auf dem eine nicht angemeldete Person Text bei uns
+     * ablegen kann.
+     */
+    'reporting' => [
+        'reason' => ['min' => 30, 'max' => 2000],
+        'per_hour' => 5,
+
+        /*
+         * Die Begruendung der Entscheidung nach Art. 17 DSA. Pflichtfeld in
+         * beide Richtungen: eine abgewiesene Meldung ohne Begruendung ist
+         * fuer die meldende Person nicht von Willkuer zu unterscheiden.
+         *
+         * Die Untergrenze ist niedriger als bei der Meldung selbst. Eine
+         * Entscheidung kann knapp richtig sein - "der text zitiert die
+         * aussage, er stellt sie nicht auf" ist eine vollstaendige
+         * Begruendung.
+         */
+        'decision' => ['min' => 20, 'max' => 2000],
+    ],
+
+    /*
      * Sortierungen der Beitragsliste.
      *
      * "umstritten" steht an erster Stelle und ist der Ausgangszustand: ohne
@@ -125,6 +156,26 @@ return [
     'legal' => [
         'terms' => ['version' => '1.0'],
         'privacy' => ['version' => '1.0'],
+
+        /*
+         * Was sich mit der aktuellen Fassung geaendert hat.
+         *
+         * Steht auf der Re-Consent-Seite ueber der Schaltflaeche. Ohne
+         * diesen Satz ist die erneute Zustimmung eine Zumutung: niemand
+         * liest zwei Rechtstexte noch einmal ganz, um herauszufinden, was
+         * anders ist.
+         *
+         * Wird hier von Hand gepflegt und nicht erzeugt - ein maschineller
+         * Diff zweier Rechtstexte liest sich wie ein Diff und nicht wie
+         * eine Erklaerung. Bleibt der Eintrag leer, steht auf der Seite
+         * nur, dass sich die Fassung geaendert hat.
+         *
+         * TODO(entscheidung): Bei der naechsten Fassungsaenderung ausfuellen.
+         */
+        'changes' => [
+            'terms' => null,
+            'privacy' => null,
+        ],
 
         /*
          * Anbieterkennzeichnung nach § 5 DDG und Verantwortlicher nach
