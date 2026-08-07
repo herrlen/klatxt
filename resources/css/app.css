@@ -736,6 +736,16 @@ select {
     margin-left: auto;
 }
 
+/* Ausnahme: "melden" nimmt den rechten Platz nie ein.
+
+   Bei einem Gast oder an einem Kommentar ohne Antwortrecht ist es der
+   einzige Knopf in der Reihe und damit last-child - ohne diese Zeile
+   ruecke ausgerechnet die seltenste Handlung unter den Daumen. Der rechte
+   Platz gehoert dem Antworten oder er bleibt leer. */
+.actions > .action--report:last-child {
+    margin-left: 0;
+}
+
 .action {
     display: inline-flex;
     align-items: center;
