@@ -338,9 +338,10 @@ it('nimmt einem gesperrten konto das schreiben, nicht den zugang', function (): 
     $this->actingAs($autor)->get(route('account.show'))->assertOk();
     $this->actingAs($autor)->get(route('account.export'))->assertOk();
     $this->actingAs($autor)->get(route('account.delete'))->assertOk();
-    $this->actingAs($autor)
-        ->get(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
-        ->assertOk();
+    // Melden lief bis zum 8. August 2026 ueber ein Formular. Es gibt jetzt
+    // keins mehr - Meldungen kommen per Mail an die Kontaktstelle, und die
+    // steht jedem offen, gesperrt oder nicht.
+    $this->actingAs($autor)->get(route('legal.kontakt'))->assertOk();
 });
 
 it('laesst eine befristete sperre von selbst enden', function (): void {

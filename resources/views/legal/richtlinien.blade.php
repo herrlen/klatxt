@@ -72,10 +72,11 @@
 
     <h2 class="eyebrow">wenn dir etwas auffällt</h2>
     <p class="body-text">
-        unter jedem beitrag und jeder antwort steht „melden". das ist für
-        inhalte gedacht, die gegen geltendes recht verstoßen - nicht für
-        inhalte, denen du widersprichst. für widerspruch gibt es den balken
-        und das antwortfeld.
+        rechtswidrige inhalte meldest du an die adresse im
+        <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>.
+        das ist für inhalte gedacht, die gegen geltendes recht verstoßen -
+        nicht für inhalte, denen du widersprichst. für widerspruch gibt es
+        den balken und das antwortfeld.
     </p>
     <p class="body-text">
         wie eine meldung geprüft wird und was danach passiert, steht in den

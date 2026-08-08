@@ -30,6 +30,16 @@
     Grenzwerte gehören nicht ins Template.
 --}}
 <div {{ $attributes->merge(['class' => 'contest-bar']) }}>
+    {{-- Der Endstand steht über der Skala, mittig.
+
+         Er beschreibt nicht die Zahl darunter, sondern den Balken darüber:
+         dieselbe Aufteilung bedeutet einmal Zwischenstand und einmal
+         Ergebnis. Wer den Balken ansieht, soll das wissen, bevor er ihn
+         liest - nicht danach. --}}
+    @if ($closed && $share !== null)
+        <p class="contest-final">{{ __('klatxt.vote.final') }}</p>
+    @endif
+
     <div class="{{ $compact ? 'item__bar' : 'bar' }} @if ($share === null) bar--empty @endif"
          aria-hidden="true">
         @if ($share !== null)
@@ -108,12 +118,7 @@
                        'contest-statement',
                        'contest-statement--small' => $kleinerSatz,
                        'contest-statement--'.Contest::namedSide($agree, $dissent),
-                   ])>@if ($closed){{--
-                    Das Präfix des Endstands. Es steht vor dem Satz und
-                    nicht dahinter, weil es die Lesart des ganzen Satzes
-                    ändert: dieselbe Zahl bedeutet einmal Zwischenstand und
-                    einmal Ergebnis.
-                --}}<span class="contest-statement__final">{{ __('klatxt.vote.final') }}</span> &middot; @endif{{ $satz }}{{--
+                   ])>{{ $satz }}{{--
                     Die Einordnung. Sichtbar stand sie bis zum 3. August 2026
                     im selben Satz; zwischen zwei Bewertungsknöpfen brach die
                     Zeile damit auf schmalen Geräten um und schob den rechten

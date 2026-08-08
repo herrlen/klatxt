@@ -91,7 +91,6 @@ return [
             '/passwort-neu/',
             '/adresse-bestaetigen',
             '/beitrag/*/antwort',
-            '/melden/',
             '/moderation',
             '/suche',
             '/*?sort=',

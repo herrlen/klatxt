@@ -48,6 +48,32 @@
         wofür es in der oberfläche keinen weg gibt.
     </p>
 
+    <h2 class="eyebrow">rechtswidrige inhalte melden</h2>
+    <p class="body-text">
+        das ist der weg nach art. 16 der verordnung (eu) 2022/2065 (digital
+        services act). ein konto brauchst du dafür nicht. bis zum
+        8. august 2026 stand dafür ein formular unter jedem beitrag; seitdem
+        läuft es über diese adresse.
+    </p>
+    <p class="body-text">
+        damit sich eine meldung prüfen lässt, gehören drei angaben hinein:
+    </p>
+    <p class="body-text">
+        <strong>die adresse des beitrags</strong> oder der antwort - die
+        vollständige web-adresse aus der adresszeile, damit die stelle
+        eindeutig ist.
+    </p>
+    <p class="body-text">
+        <strong>eine begründung</strong>, was daran rechtswidrig ist. nicht,
+        was dir daran nicht passt: widerspruch gehört in den thread und auf
+        den balken, nicht in eine meldung.
+    </p>
+    <p class="body-text">
+        <strong>eine adresse für die rückmeldung</strong>. du bekommst eine
+        eingangsbestätigung mit vorgangsnummer und danach die entscheidung
+        mit begründung, wie art. 17 dsa es verlangt.
+    </p>
+
     <p class="body-text">
         wer klatxt betreibt, steht im
         <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>.
