@@ -22,7 +22,9 @@ wenn sie sich besser anfühlt.
 > widerspruch bei 60 bewertungen") in der Farbe der genannten Seite. Die
 > Einordnung steht weiterhin im Dokument, nur ausgeblendet. Seit dem
 > 4. August 2026 sind `neu` und `alt` wählbar und links daneben steht ein
-> Themen-Wähler. Voreingestellt bleibt in jedem Fall `umstritten`.
+> Themen-Wähler. Seit dem 8. August 2026 ist `neu` voreingestellt (fünfte
+> Lockerung in A1) — `umstritten` bleibt wählbar und steht im Wähler an
+> erster Stelle.
 
 ## Stack
 
@@ -40,7 +42,10 @@ php artisan migrate       # niemals eine bestehende Migration bearbeiten
 Diese Liste ist **kein vergessenes Backlog**. Fehlt etwas davon, ist das
 Absicht. Nicht „ergänzen".
 
-- ❌ Kein Folgen von Personen. Abonnierbar sind nur Themen und Diskussionen.
+- ⚠️ Folgen von Personen ist seit dem 8. August 2026 zugelassen — und zwar
+  nur das: folgen und entfolgen. Keine Benachrichtigung, kein
+  personalisierter Feed, keine sichtbare Followerzahl, keine Sortierung
+  darauf. Die Grenzen stehen in A3 der Entwicklerregeln.
 - ❌ Kein Profilbild, kein Avatar — auch kein Platzhalter, kein Initialen-Kreis.
   An dieser Stelle steht die **Thread-Position** als Monospace-Nummer (`1.1.2.1`).
 - ❌ Kein Karma, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.

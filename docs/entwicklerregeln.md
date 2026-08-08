@@ -25,7 +25,7 @@ Meinungsplattform. Nutzer veröffentlichen einen Beitrag, andere kommentieren in
 
 - **Claim:** „was strittig ist, steht oben."
 - **Signaturelement:** der **Widerspruchsbalken** — er zeigt Umstrittenheit, nicht Beliebtheit. **50/50 ist der interessanteste Wert, nicht der schlechteste.**
-- **Standardsortierung:** `Umstritten`. Sie ist der Ausgangszustand ohne Parameter, keine Voreinstellung unter mehreren gleichwertigen. `neu` und `alt` sind seit dem 4. August 2026 wählbar (vierte Lockerung, unten) — aber nie voreingestellt.
+- **Standardsortierung:** `neu`, seit dem 8. August 2026 (fünfte Lockerung, unten). `Umstritten` bleibt wählbar und bleibt die Sortierung, die das Produkt beschreibt — sie ist nur nicht mehr der Ausgangszustand.
 
 Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch — auch wenn sie sich „besser" anfühlt.
 
@@ -51,6 +51,18 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 >
 > Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst.
 
+> **Eine fünfte dokumentierte Lockerung (Stand 8. August 2026):** Die Startseite sortiert ohne Parameter nach `neu`. `umstritten` ist damit eine Wahl unter mehreren und nicht mehr der Ausgangszustand.
+>
+> Das ist die weitreichendste der fünf. Die vierte hielt ausdrücklich fest, dass `neu` „nie voreingestellt" ist, und begründete das damit, dass eine Liste nach Eingangsdatum nichts darüber sagt, worüber gestritten wird. Dieser Einwand wird hier nicht widerlegt, sondern überstimmt.
+>
+> **Anlass:** Das Bewertungsfenster (E7, 8. August 2026) nimmt Beiträge nach 48 Stunden aus der Bewertung. In einer jungen Datenbank steht damit die meiste Zeit nichts Strittiges oben, weil nichts Strittiges offen ist. Eine Startseite, die ihre Stärke erst ab einer Menge zeigt, die es noch nicht gibt, zeigt sie nie.
+>
+> **Der Preis, offen benannt:** Der Claim „was strittig ist, steht oben" gilt für die Startseite nicht mehr. Oben steht, was zuletzt geschrieben wurde — dieselbe Anordnung wie bei jeder anderen Plattform, und damit fällt genau das Unterscheidungsmerkmal weg, das A1 als Kern benennt. Wer laut ist, wird nicht mehr durch Reibung sortiert, sondern durch Frequenz.
+>
+> **Was die Grenze hält:** Der Widerspruchsbalken bleibt an jedem Beitrag, in jeder Liste, unverändert. `umstritten` bleibt im Wähler an erster Stelle und rechnet weiter mit `App\Support\Controversy`. Abgeschlossene Beiträge verschwinden nicht mehr aus den Listen (8. August 2026) — sie stehen hinter den offenen.
+>
+> Wer diese Grenze zurückschieben will, ändert diesen Absatz zuerst: `config('klatxt.sorts.default')` von `neu` zurück auf `umstritten`.
+
 > **Eine vierte dokumentierte Lockerung (Stand 4. August 2026):** Das Sortiermenü bietet zusätzlich `neu` und `alt` an, und links daneben steht ein zweiter Wähler für das **Thema**.
 >
 > Der Einwand gegen „Neu" gilt unverändert und wird hier nicht widerrufen: eine Liste nach Eingangsdatum sagt nichts darüber, worüber gestritten wird, und sie ist der einzige Weg, auf dem ein Beitrag ohne jede Reaktion nach oben kommt. Genau deshalb bleibt sie eine Wahl, die jemand trifft — `config('klatxt.sorts.default')` ist weiterhin `umstritten`, und ein unbekannter Wert im Parameter fällt dorthin zurück, nicht auf das Datum. Ein Test in `tests/Feature/ProduktregelnTest.php` hält beides fest.
@@ -74,7 +86,9 @@ Jede Designentscheidung, die Beliebtheit über Strittigkeit stellt, ist falsch �
 
 Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Absicht. Assistenten dürfen sie **nicht** als Lücke „ergänzen".
 
-- ❌ **Kein Folgen von Personen.** Nur Themen und Diskussionen lassen sich abonnieren.
+- ⚠️ **Folgen von Personen** — seit dem 8. August 2026 zugelassen, in engen Grenzen. Konten können einander folgen und wieder entfolgen. **Mehr nicht:** keine Benachrichtigung über eine neue Folge, kein personalisierter Feed, keine sichtbare Followerzahl, keine Sortierung und keine Empfehlung, die darauf zugreift.
+  Der Grund für das ursprüngliche Verbot bleibt gültig und ist der Grund für die Grenzen: eine sichtbare Followerzahl ist ein Punktestand, ein Folgen-Feed ist eine Beliebtheitssortierung, und beides stellt Reichweite über Strittigkeit. Wer eine dieser Grenzen verschieben will, ändert diesen Absatz zuerst.
+  Die Beziehung ist ein personenbezogener Datensatz: Zweck und Löschfrist stehen in der Migration, die Datenschutzerklärung nennt sie.
 - ❌ **Kein Profilbild, kein Avatar** — nirgends. Auch kein generierter Platzhalter, kein Initialen-Kreis, kein Gravatar.
 - ❌ **Kein Karma**, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
 - ❌ **Keine Hashtags.**
@@ -403,9 +417,15 @@ Das Gegenstück zur „Deceptive Code Policy" — hier keine Store-Auflage, sond
   gesetzt, für alle Betrachter identisch und pro Besucher nicht
   neu startet. Unzulässig bleibt jede Frist, die nur der
   Dringlichkeit dient: erfundene oder pro Sitzung zurückgesetzte
-  Zeiten, Sekundenanzeige, Farbwechsel oder Bewegung gegen Ende,
-  Formulierungen wie „nur noch kurz". Die Anzeige nennt einen
-  Zeitpunkt, sie drängt nicht.
+  Zeiten, Farbwechsel oder Bewegung gegen Ende, Formulierungen wie
+  „nur noch kurz".
+  Seit dem 8. August 2026 sind **Sekundengenauigkeit und fette
+  Auszeichnung** zugelassen. Der Verzicht darauf stand hier zwei Tage
+  und wird damit aufgegeben: eine sekündlich laufende, fett gesetzte
+  Restzeit ist die Dringlichkeitsanzeige, die dieser Absatz sonst
+  ausschließt — sie ist nur eine echte. Was bleibt: die Frist ist
+  serverseitig gesetzt, für alle identisch und startet pro Besucher
+  nicht neu. Farbwechsel und Bewegung bleiben verboten.
 - Beiträge aus der Kaltstart-Phase stammen von echten Personen mit echter Position.
 - Ein manipulierter Widerspruchsbalken entwertet das einzige Element, das klatxt von allem anderen unterscheidet. Das ist kein Wachstums-Trick, sondern Produktzerstörung.
 
