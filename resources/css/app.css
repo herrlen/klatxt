@@ -832,7 +832,8 @@ a.tally:hover {
    aria-pressed sagt ihn an und das Gewicht zeigt ihn mit.
 
    paper auf agree und auf dissent steht im Kontrastbefehl (7,73:1 und
-   8,99:1 hell, 9,21:1 und 9,92:1 dunkel). */
+   8,99:1 hell, 9,21:1 und 9,92:1 dunkel).
+
    Nach Abschluss des Bewertungsfensters gibt es kein aria-pressed mehr -
    es gibt nichts mehr zu druecken. Die Markierung der eigenen Stimme
    bleibt trotzdem, jetzt ueber eine Klasse, und das Textaequivalent
