@@ -47,6 +47,16 @@
         beide sind technisch notwendig und brauchen keine einwilligung.
     </p>
     <p class="body-text">
+        <strong>folgen.</strong> wenn du einem konto folgst, wird gespeichert,
+        wer wem folgt, und wann. sichtbar ist das ausschließlich für dich
+        selbst - es gibt keine liste deiner abos, keine liste derer, die dir
+        folgen, und keine zahl an einem profil. die angabe wird für nichts
+        weiter verwendet: sie löst keine benachrichtigung aus, beeinflusst
+        keine sortierung und keine empfehlung. mit der löschung eines der
+        beiden konten verschwindet sie vollständig. rechtsgrundlage ist
+        art. 6 abs. 1 lit. b dsgvo.
+    </p>
+    <p class="body-text">
         <strong>einwilligungen.</strong> beim registrieren wird festgehalten,
         welche fassung der nutzungsbedingungen und der datenschutzerklärung
         du akzeptiert hast. art. 7 abs. 1 dsgvo legt diese nachweispflicht

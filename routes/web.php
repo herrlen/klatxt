@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PostController;
@@ -228,6 +229,20 @@ Route::middleware('guest')->group(function (): void {
  * ohne: dort schuetzt die Bestaetigung niemanden.
  */
 Route::middleware(['auth', 'verified', 'nicht-gesperrt'])->group(function (): void {
+    /*
+     * Folgen und Entfolgen (A3, seit dem 8. August 2026).
+     *
+     * Hinter "verified" und "nicht-gesperrt" wie jede andere Handlung: wer
+     * nicht schreiben darf, folgt auch nicht. Es gibt bewusst keine Route,
+     * die Abos oder Follower auflistet - beides schliesst A3 aus.
+     */
+    Route::post('/profil/{user}/folgen', [FollowController::class, 'store'])
+        ->middleware('throttle:stimme')
+        ->name('follows.store');
+    Route::delete('/profil/{user}/folgen', [FollowController::class, 'destroy'])
+        ->middleware('throttle:stimme')
+        ->name('follows.destroy');
+
     Route::get('/schreiben', [PostController::class, 'create'])->name('posts.create');
     Route::post('/schreiben', [PostController::class, 'store'])
         ->middleware('throttle:beitrag')

@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Auskunft nach Art. 15 und Datenuebertragbarkeit nach Art. 20 DSGVO in
@@ -40,6 +41,21 @@ class ExportUserData
                 'email_bestaetigt_am' => $user->email_verified_at?->toAtomString(),
                 'registriert_am' => $user->created_at?->toAtomString(),
             ],
+
+            /*
+             * Die eigenen Abos - wem dieses Konto folgt.
+             *
+             * Bewusst nur diese Richtung. Wer diesem Konto folgt, ist eine
+             * Angabe ueber die anderen Konten und gehoert nicht in einen
+             * Export, den diese Person anfordert (Art. 15 Abs. 4 DSGVO:
+             * die Rechte anderer bleiben unberuehrt).
+             */
+            'ich_folge' => DB::table('follows')
+                ->join('users', 'follows.followed_id', '=', 'users.id')
+                ->where('follows.follower_id', $user->id)
+                ->orderBy('follows.created_at')
+                ->pluck('users.pseudonym')
+                ->all(),
 
             'einwilligungen' => $user->consents()
                 ->orderBy('accepted_at')

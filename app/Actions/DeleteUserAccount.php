@@ -58,6 +58,16 @@ class DeleteUserAccount
                 'comments_anonymised' => $user->comments()->count(),
                 'votes_deleted' => $user->votes()->count(),
                 'consents_deleted' => $user->consents()->count(),
+
+                // Beide Richtungen: die eigenen Abos und die Beziehungen,
+                // in denen dieses Konto das gefolgte ist. Sie verschwinden
+                // ueber cascadeOnDelete mit der Zeile, gezaehlt werden sie
+                // vorher - ein Loeschprotokoll, das eine Datenart
+                // verschweigt, ist als Nachweis unvollstaendig.
+                'follows_deleted' => DB::table('follows')
+                    ->where('follower_id', $user->id)
+                    ->orWhere('followed_id', $user->id)
+                    ->count(),
             ];
 
             $user->votes()->delete();
@@ -68,8 +78,9 @@ class DeleteUserAccount
             Post::query()->where('user_id', $user->id)->update(['user_id' => null]);
             Comment::query()->where('user_id', $user->id)->update(['user_id' => null]);
 
-            // Einwilligungen und Sitzungen haengen am Konto und gehen mit
-            // ihm (consents ueber cascadeOnDelete).
+            // Einwilligungen, Folge-Beziehungen und Sitzungen haengen am
+            // Konto und gehen mit ihm (consents und follows ueber
+            // cascadeOnDelete).
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
             $user->delete();

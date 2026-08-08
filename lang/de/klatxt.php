@@ -367,6 +367,21 @@ return [
      * Archiv ist keine Resterampe, sondern die Sammlung der fertigen
      * Ergebnisse. Genau die sind das, was zitiert wird.
      */
+    /*
+     * Folgen.
+     *
+     * Nüchtern und ohne Zahl. "du folgst :pseudonym" und nicht ":pseudonym
+     * hat jetzt einen follower mehr" - die zweite Formulierung wäre der
+     * Punktestand, den A3 ausschließt, nur in Worten.
+     */
+    'follow' => [
+        'follow' => 'folgen',
+        'unfollow' => 'nicht mehr folgen',
+        'following' => 'du folgst diesem konto',
+        'now_following' => 'du folgst :pseudonym.',
+        'no_longer' => 'du folgst :pseudonym nicht mehr.',
+    ],
+
     'archive' => [
         'title' => 'archiv',
         'lead' => 'beiträge, deren stand feststeht.',

@@ -27,7 +27,37 @@
          kommt mit demselben Klick zu der Liste, aus der sie besteht. Eine
          zweite Zeile mit denselben Wörtern stand bis zum 5. August 2026
          darunter. --}}
+    <x-status/>
+
     <x-profile-head :user="$user" :statistik="$statistik" :aktiv="$reiter"/>
+
+    {{-- Folgen und Entfolgen (A3, seit dem 8. August 2026).
+
+         Nur für angemeldete Konten und nur an fremden Profilen - das eigene
+         leitet ohnehin auf "mein konto" um.
+
+         Was hier bewusst nicht steht: eine Zahl. Weder wie vielen dieses
+         Konto folgt noch wie viele ihm folgen. Eine sichtbare Followerzahl
+         ist ein Punktestand, und Punktestände schließt A3 aus. Der Knopf
+         sagt nur, was für dich gilt. --}}
+    @auth
+        <form method="POST"
+              action="{{ route($folgeIch ? 'follows.destroy' : 'follows.store', $user) }}"
+              class="actions">
+            @csrf
+            @if ($folgeIch)
+                @method('DELETE')
+            @endif
+
+            <x-act-button type="submit">
+                {{ $folgeIch ? __('klatxt.follow.unfollow') : __('klatxt.follow.follow') }}
+            </x-act-button>
+
+            @if ($folgeIch)
+                <span class="meta">{{ __('klatxt.follow.following') }}</span>
+            @endif
+        </form>
+    @endauth
 
     @if ($reiter === 'beitraege')
         @forelse ($posts as $post)

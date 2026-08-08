@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\FollowUser;
 use App\Models\Post;
 use App\Models\Topic;
 use App\Models\User;
@@ -35,9 +36,51 @@ it('zeigt ein fremdes profil mit mengen statt kennzahlen', function (): void {
         ->assertSee('Stadt');
 
     // Was klatxt bewusst nicht kennt, darf auch nicht durchrutschen.
-    foreach (['karma', 'punkte', 'rangliste', 'folgen'] as $verboten) {
+    //
+    // "folgen" stand bis zum 8. August 2026 in dieser Liste. A3 laesst es
+    // seitdem zu - aber nur die Handlung, nicht ihre Zahl. Deshalb ruecken
+    // an seine Stelle die Woerter, an denen ein Punktestand zu erkennen
+    // waere.
+    foreach (['karma', 'punkte', 'rangliste', 'follower', 'abonnent'] as $verboten) {
         $antwort->assertDontSee($verboten, false);
     }
+
+    // Der Knopf ist da, eine Zahl daneben nicht.
+    $antwort->assertSee(__('klatxt.follow.follow'));
+
+    expect($antwort->getContent())->not->toMatch('/folgen[^<]*\d/iu');
+});
+
+it('zeigt keine folgezahl, auch nicht bei vielen folgenden', function (): void {
+    /*
+     * Der Kern der Grenze aus A3: eine sichtbare Followerzahl ist ein
+     * Punktestand, und Punktestaende stellen Reichweite ueber
+     * Strittigkeit. Der Test steht hier, weil genau diese Zahl die
+     * naheliegendste Ergaenzung ist, die jemand spaeter einbaut.
+     */
+    $folgende = User::factory()->count(3)->create();
+
+    foreach ($folgende as $person) {
+        app(FollowUser::class)->follow($person, $this->user);
+    }
+
+    $html = $this->actingAs($folgende->first())
+        ->get(route('profiles.show', $this->user))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->not->toContain('3 folgen')
+        ->not->toContain('follower');
+
+    /*
+     * Und die Zahl laesst sich gar nicht erst abfragen: FollowUser kann
+     * folgen, entfolgen und die eigene Beziehung nennen - zaehlen kann es
+     * nicht. Was es nicht gibt, kann auch niemand versehentlich anzeigen.
+     */
+    $methoden = get_class_methods(FollowUser::class);
+    sort($methoden);
+
+    expect($methoden)->toBe(['follow', 'follows', 'unfollow']);
 });
 
 it('fuehrt profile ueber das pseudonym, nicht ueber die id', function (): void {

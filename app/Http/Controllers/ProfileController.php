@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\FollowUser;
 use App\Models\User;
 use App\Services\ProfileService;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,10 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function __construct(private readonly ProfileService $profiles) {}
+    public function __construct(
+        private readonly ProfileService $profiles,
+        private readonly FollowUser $folgen,
+    ) {}
 
     /**
      * Das oeffentliche Profil eines Kontos. Erreichbar ueber das Pseudonym,
@@ -44,6 +48,11 @@ class ProfileController extends Controller
             'user' => $user,
             'statistik' => $this->profiles->statistics($user),
             'reiter' => $reiter,
+
+            // Nur die eigene Beziehung zu diesem Konto - nie eine Zahl.
+            // "Wie viele folgen dieser Person" wird nicht abgefragt, weil
+            // es nicht angezeigt werden darf (A3).
+            'folgeIch' => $this->folgen->follows($request->user(), $user),
 
             // Geladen wird nur, was der gewaehlte Reiter auch zeigt.
             'posts' => $reiter === 'beitraege' ? $this->profiles->posts($user) : null,
