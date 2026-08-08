@@ -1,4 +1,4 @@
-@props(['agree' => 0, 'dissent' => 0, 'compact' => false, 'kleinerSatz' => false])
+@props(['agree' => 0, 'dissent' => 0, 'compact' => false, 'kleinerSatz' => false, 'closed' => false])
 
 @php
     use App\Support\Contest;
@@ -108,7 +108,12 @@
                        'contest-statement',
                        'contest-statement--small' => $kleinerSatz,
                        'contest-statement--'.Contest::namedSide($agree, $dissent),
-                   ])>{{ $satz }}{{--
+                   ])>@if ($closed){{--
+                    Das Präfix des Endstands. Es steht vor dem Satz und
+                    nicht dahinter, weil es die Lesart des ganzen Satzes
+                    ändert: dieselbe Zahl bedeutet einmal Zwischenstand und
+                    einmal Ergebnis.
+                --}}<span class="contest-statement__final">{{ __('klatxt.vote.final') }}</span> &middot; @endif{{ $satz }}{{--
                     Die Einordnung. Sichtbar stand sie bis zum 3. August 2026
                     im selben Satz; zwischen zwei Bewertungsknöpfen brach die
                     Zeile damit auf schmalen Geräten um und schob den rechten

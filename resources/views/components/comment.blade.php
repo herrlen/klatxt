@@ -110,13 +110,20 @@
                  die Antwort selbst hier die Hauptsache ist - der Balken ist
                  die Reaktion darauf. --}}
             <div style="margin-top: var(--space-sm)">
+                {{-- Kein eigener Countdown je Antwort: dreißig laufende
+                     Uhren in einem Strang wären das zweite Signal, das E7
+                     ausschließt. Der Zeitpunkt steht einmal oben am
+                     Beitrag; hier zählt nur, ob noch bewertet werden
+                     kann. --}}
                 <x-contest-bar :agree="$comment->agree_count"
                                :dissent="$comment->dissent_count"
+                               :closed="$comment->votingClosed()"
                                kleiner-satz>
                     <x-vote-buttons
                         :votable="$comment"
                         :route="route('votes.comment', $comment)"
                         :eigene="$eigeneStimme"
+                        :closed="$comment->votingClosed()"
                     />
                 </x-contest-bar>
             </div>

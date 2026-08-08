@@ -12,7 +12,6 @@ use App\Models\Vote;
 use App\Services\CommentService;
 use App\Services\PostService;
 use App\Services\VoteService;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -149,7 +148,7 @@ class DemoSeeder extends Seeder
      *
      * @param  array{0: int, 1: int}  $stimmen
      */
-    private function stimmenVerteilen(VoteService $votes, Model $votable, array $stimmen): void
+    private function stimmenVerteilen(VoteService $votes, Post|Comment $votable, array $stimmen): void
     {
         [$zustimmung, $widerspruch] = $stimmen;
         $benoetigt = $zustimmung + $widerspruch;

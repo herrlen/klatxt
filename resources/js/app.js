@@ -315,3 +315,137 @@ document.querySelectorAll('[data-menu]').forEach(menue);
 document.querySelectorAll('[data-form="beitrag"]').forEach(schreibformular);
 document.querySelectorAll('[data-form="antwort"]').forEach(antwortformular);
 document.querySelectorAll('[data-sortbar]').forEach(sortierung);
+
+/**
+ * Die Restzeit des Bewertungsfensters.
+ *
+ * Im Dokument steht serverseitig ein Zeitpunkt ("bewertbar bis 10. august,
+ * 09:00"). Dieses Modul ersetzt ihn durch die laufende Restdauer und
+ * aktualisiert sie minuetlich. Faellt es aus, bleibt der Zeitpunkt stehen -
+ * die Angabe ist dann aelter im Ton, aber nie falsch und nie leer.
+ *
+ * Verbindlich aus E7 in der Fassung vom 8. August 2026:
+ *   - Granularitaet Minuten, keine Sekunden
+ *   - keine Farbwechsel, kein Blinken, keine Bewegung, keine Vergroesserung
+ *   - der Endzeitpunkt kommt aus dem data-Attribut und damit aus der
+ *     Datenbank, nie aus einer Client-Uhr oder einer Sitzung
+ *
+ * Die Woerter kommen aus data-Attributen und damit aus lang/de/klatxt.php
+ * (E3). Im Skript steht kein einziger nutzersichtbarer String.
+ */
+const MINUTE = 60 * 1000;
+
+/** Waehlt aus "tag|tage" die passende Form. */
+function form(paar, anzahl) {
+    const [einzahl, mehrzahl] = paar.split('|');
+
+    return anzahl === 1 ? einzahl : mehrzahl;
+}
+
+/**
+ * Restdauer in Worten, hoechstens zwei Einheiten. "1 tag 6 stunden" ist
+ * genau genug; "1 tag 6 stunden 12 minuten" liest niemand.
+ */
+function restdauer(millisekunden, woerter) {
+    const minutenGesamt = Math.floor(millisekunden / MINUTE);
+    const tage = Math.floor(minutenGesamt / (60 * 24));
+    const stunden = Math.floor((minutenGesamt % (60 * 24)) / 60);
+    const minuten = minutenGesamt % 60;
+
+    const teile = [];
+
+    if (tage > 0) {
+        teile.push(`${tage} ${form(woerter.day, tage)}`);
+        if (stunden > 0) {
+            teile.push(`${stunden} ${form(woerter.hour, stunden)}`);
+        }
+
+        return teile.join(' ');
+    }
+
+    if (stunden > 0) {
+        teile.push(`${stunden} ${form(woerter.hour, stunden)}`);
+    }
+
+    // Die Minuten stehen auch bei null da, solange keine Stunde mehr uebrig
+    // ist: "0 minuten" ist die ehrliche Angabe fuer die letzte Minute, und
+    // eine leere Zeile waere schlechter als eine kleine Zahl.
+    if (tage === 0) {
+        teile.push(`${minuten} ${form(woerter.minute, minuten)}`);
+    }
+
+    return teile.join(' ');
+}
+
+/**
+ * Schaltet die Bewertung an diesem Balken ab, ohne dass die Zeile springt.
+ *
+ * Die Knoepfe verschwinden nicht aus dem Layout - sie werden zu genau dem
+ * stillen Zustand, den der Server nach Ablauf ohnehin rendert: dieselbe
+ * Zeile, dieselbe Hoehe, dieselben Symbole. Beim naechsten Laden kommt das
+ * fertig so vom Server.
+ */
+function knoepfeStilllegen(bereich) {
+    bereich.querySelectorAll('.tally').forEach((knopf) => {
+        if (knopf.getAttribute('aria-pressed') === 'true') {
+            knopf.classList.add('tally--chosen');
+        }
+
+        knopf.classList.add('tally--still');
+        knopf.removeAttribute('aria-pressed');
+        knopf.removeAttribute('title');
+
+        if (knopf.tagName === 'BUTTON') {
+            knopf.disabled = true;
+        }
+    });
+
+    bereich.querySelectorAll('.vote-hint').forEach((hinweis) => hinweis.remove());
+}
+
+function bewertungsfenster(anzeige) {
+    const ende = Date.parse(anzeige.dataset.votesClose);
+
+    if (Number.isNaN(ende)) {
+        return;
+    }
+
+    const woerter = {
+        day: anzeige.dataset.unitDay,
+        hour: anzeige.dataset.unitHour,
+        minute: anzeige.dataset.unitMinute,
+    };
+
+    // Der Balken, zu dem diese Anzeige gehoert. Ohne ihn wird nur der Text
+    // ersetzt - das ist der Fall im Feed, wo keine Knoepfe stehen.
+    const karte = anzeige.closest('article, .card') ?? document;
+
+    const aktualisieren = () => {
+        const rest = ende - Date.now();
+
+        if (rest > 0) {
+            anzeige.textContent = anzeige.dataset.remainingText
+                .replace('%s', restdauer(rest, woerter));
+
+            return true;
+        }
+
+        anzeige.textContent = anzeige.dataset.closedText;
+        anzeige.classList.add('voting-window--closed');
+        knoepfeStilllegen(karte);
+
+        return false;
+    };
+
+    if (!aktualisieren()) {
+        return;
+    }
+
+    const takt = window.setInterval(() => {
+        if (!aktualisieren()) {
+            window.clearInterval(takt);
+        }
+    }, MINUTE);
+}
+
+document.querySelectorAll('[data-votes-close]').forEach(bewertungsfenster);

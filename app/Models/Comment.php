@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasAuthor;
+use App\Models\Concerns\HasVotingWindow;
 use App\Support\ThreadPath;
 use Carbon\CarbonInterface;
 use Database\Factories\CommentFactory;
@@ -19,12 +20,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 /**
  * @property string $body
  * @property ?CarbonInterface $removed_at
+ * @property ?CarbonInterface $votes_close_at
  * @property ?int $removed_by
  */
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
-    use HasAuthor, HasFactory;
+    use HasAuthor, HasFactory, HasVotingWindow;
 
     /** Haltung zur Entscheidung - nur aktiv, wenn der Umschalter an ist. */
     public const STANCE_AGREE = 'agree';
@@ -33,13 +35,14 @@ class Comment extends Model
 
     public const STANCE_QUESTION = 'question';
 
-    protected $fillable = ['post_id', 'parent_id', 'user_id', 'body', 'path', 'depth', 'stance'];
+    protected $fillable = ['post_id', 'parent_id', 'user_id', 'body', 'path', 'depth', 'stance', 'votes_close_at'];
 
     protected function casts(): array
     {
         return [
             'controversy' => 'float',
             'removed_at' => 'datetime',
+            'votes_close_at' => 'datetime',
         ];
     }
 

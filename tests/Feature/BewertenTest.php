@@ -340,3 +340,162 @@ it('setzt den satz in der groesse der zahlen daneben', function (): void {
         expect($css)->toContain('.contest-statement'.$variante.' {');
     }
 });
+
+/*
+ * Das Bewertungsfenster.
+ *
+ * 48 Stunden ab Veroeffentlichung, danach steht der Stand fest. Antworten
+ * bleiben moeglich - geschlossen wird die Bewertung, nicht die Diskussion.
+ */
+
+it('zaehlt die stimme innerhalb des fensters wie bisher', function (): void {
+    // Kurz vor Schluss, nicht danach: das Fenster ist offen, bis die
+    // Schlusssekunde vorbei ist.
+    $this->travelTo($this->post->votes_close_at->copy()->subMinute());
+
+    $this->actingAs($this->user)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
+        ->assertRedirect();
+
+    expect($this->post->fresh()->agree_count)->toBe(1);
+});
+
+it('definiert die grenze auf die sekunde genau', function (): void {
+    $ende = $this->post->votes_close_at;
+
+    // In der Schlusssekunde selbst ist noch offen.
+    $this->travelTo($ende->copy());
+    expect($this->post->fresh()->votingClosed())->toBeFalse();
+
+    // Eine Sekunde spaeter zu. Dieselbe Grenze zieht der Scope, sonst waere
+    // ein Beitrag in genau dieser Sekunde in der Liste offen und beim Klick
+    // geschlossen.
+    $this->travelTo($ende->copy()->addSecond());
+    expect($this->post->fresh()->votingClosed())->toBeTrue();
+    expect(Post::query()->votingOpen()->whereKey($this->post->id)->exists())->toBeFalse();
+});
+
+it('weist eine neue stimme nach ablauf ab und laesst die zaehler stehen', function (): void {
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    $andere = User::factory()->create();
+
+    // Kein stiller Abbruch: der Weg zurueck traegt die Meldung.
+    $this->actingAs($andere)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE])
+        ->assertRedirect()
+        ->assertSessionHas('status', __('klatxt.vote.too_late'));
+
+    $frisch = $this->post->fresh();
+
+    expect($frisch->agree_count)->toBe(1);
+    expect($frisch->dissent_count)->toBe(0);
+});
+
+it('meldet dem client einen stabilen fehlercode statt eines deutschen satzes', function (): void {
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    $this->actingAs($this->user)
+        ->postJson(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'voting_closed');
+});
+
+it('weist auch die ruecknahme nach ablauf ab', function (): void {
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    // Dieselbe Richtung erneut waere sonst eine Ruecknahme. Fest heisst
+    // auch: eine abgegebene Stimme verschwindet nicht mehr.
+    $this->actingAs($this->user)
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE])
+        ->assertSessionHas('status', __('klatxt.vote.too_late'));
+
+    expect($this->post->fresh()->agree_count)->toBe(1);
+    expect(Vote::count())->toBe(1);
+});
+
+it('schliesst eine antwort aus stunde 47 mit dem beitrag, nicht spaeter', function (): void {
+    $this->travelTo($this->post->published_at->copy()->addHours(47));
+
+    $antwort = app(CommentService::class)->create(
+        $this->post,
+        $this->user,
+        'Der Vergleich mit dem Kellerabteil hinkt: das eine ist Eigentum, das andere Gemeingut.',
+    );
+
+    // Eine Stunde, nicht 48 - sonst liesse sich der Stand eines
+    // abgeschlossenen Beitrags ueber seine Kommentare weiter bewegen.
+    expect($antwort->votes_close_at->equalTo($this->post->votes_close_at))->toBeTrue();
+
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    expect($antwort->fresh()->votingClosed())->toBeTrue();
+});
+
+it('laesst nach ablauf weiter antworten', function (): void {
+    $this->travelTo($this->post->votes_close_at->copy()->addDay());
+
+    $this->actingAs($this->user)
+        ->post(route('comments.store', $this->post), [
+            'body' => 'Auch nach dem Abschluss bleibt die Diskussion offen - geschlossen ist die Bewertung.',
+            'stance' => 'dissent',
+        ])
+        ->assertRedirect();
+
+    expect(Comment::count())->toBe(1);
+});
+
+it('gibt einem entwurf kein fenster', function (): void {
+    $entwurf = Post::factory()->draft()->create();
+
+    expect($entwurf->votesCloseAt())->toBeNull();
+
+    // Nicht bewertbar heisst hier auch: geschlossen. "Offen" bedeutet
+    // ausschliesslich "jetzt bewertbar".
+    expect($entwurf->votingClosed())->toBeTrue();
+    expect(Post::query()->votingOpen()->whereKey($entwurf->id)->exists())->toBeFalse();
+});
+
+it('zeigt nach ablauf dieselben zahlen, aber keine knoepfe', function (): void {
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+
+    $offen = $this->actingAs($this->user)
+        ->get(route('posts.show', $this->post))->getContent();
+
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    $zu = $this->actingAs($this->user)
+        ->get(route('posts.show', $this->post))->getContent();
+
+    // Dieselbe Zahl, dieselbe Zeile - nur ohne Formular.
+    expect($offen)->toContain(route('votes.post', $this->post));
+    expect($zu)->not->toContain(route('votes.post', $this->post));
+    expect($zu)->toContain('tally__count');
+    expect($zu)->toContain(__('klatxt.vote.closed'));
+    expect($zu)->toContain(__('klatxt.vote.final'));
+
+    // Die eigene Stimme bleibt markiert, jetzt ohne aria-pressed.
+    expect($zu)->toContain('tally--chosen');
+});
+
+it('friert den umstritten-wert mit dem fenster ein', function (): void {
+    $this->actingAs($this->user)->post(route('votes.post', $this->post), ['richtung' => Vote::LIKE]);
+    $this->actingAs(User::factory()->create())
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
+
+    $wert = $this->post->fresh()->controversy;
+
+    expect($wert)->toBeGreaterThan(0.0);
+
+    $this->travelTo($this->post->votes_close_at->copy()->addSecond());
+
+    // Jeder weitere Versuch prallt ab, bevor neu gerechnet wird.
+    $this->actingAs(User::factory()->create())
+        ->post(route('votes.post', $this->post), ['richtung' => Vote::DISLIKE]);
+
+    expect($this->post->fresh()->controversy)->toBe($wert);
+});

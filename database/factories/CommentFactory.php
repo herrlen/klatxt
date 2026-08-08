@@ -29,6 +29,16 @@ class CommentFactory extends Factory
             'body' => $this->faker->realTextBetween(50, 600),
             'path' => '0001',
             'depth' => 1,
+
+            // Wie in CommentService::create: nie nach dem Fenster des
+            // Beitrags. Steht der Beitrag als Instanz bereit, wird sein
+            // Ende uebernommen; sonst rechnet die Fabrik dasselbe wie die
+            // Anwendung.
+            'votes_close_at' => fn (array $attribute) => Post::find(
+                $attribute['post_id'] instanceof Post
+                    ? $attribute['post_id']->id
+                    : $attribute['post_id']
+            )?->votes_close_at,
         ];
     }
 }

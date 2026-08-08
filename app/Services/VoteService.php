@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\VotingClosed;
+use App\Models\Comment;
+use App\Models\Post;
 use App\Models\User;
 use App\Models\Vote;
 use App\Support\Controversy;
@@ -26,10 +29,23 @@ class VoteService
      * Dieselbe Richtung erneut zu waehlen nimmt die Stimme zurueck.
      * Rueckgabe ist die gueltige Richtung oder null, wenn keine bleibt.
      */
-    public function cast(User $user, Model $votable, string $value): ?string
+    public function cast(User $user, Post|Comment $votable, string $value): ?string
     {
         if (! in_array($value, Vote::castable(), true)) {
             throw new InvalidArgumentException("Unbekannte Richtung: {$value}");
+        }
+
+        /*
+         * Das Bewertungsfenster, serverseitig durchgesetzt.
+         *
+         * Vor der Transaktion und ohne Ausnahme fuer die Ruecknahme: nach
+         * Ablauf steht der Stand fest, und "fest" heisst auch, dass eine
+         * bereits abgegebene Stimme nicht mehr verschwindet. Waere die
+         * Ruecknahme offen, liesse sich ein abgeschlossenes Ergebnis
+         * nachtraeglich verschieben - nur langsamer.
+         */
+        if ($votable->votingClosed()) {
+            throw new VotingClosed;
         }
 
         return DB::transaction(function () use ($user, $votable, $value): ?string {

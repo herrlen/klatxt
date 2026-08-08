@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\VotingClosed;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Vote;
 use App\Services\VoteService;
 use App\Support\Contest;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ class VoteController extends Controller
 {
     public function __construct(private readonly VoteService $votes) {}
 
-    public function post(Request $request, Post $post): RedirectResponse
+    public function post(Request $request, Post $post): RedirectResponse|JsonResponse
     {
         // Ein entfernter Beitrag nimmt keine Stimmen mehr an: der Balken
         // stuende sonst unter einem Text, den niemand mehr lesen kann.
@@ -42,7 +43,7 @@ class VoteController extends Controller
         return $this->cast($request, $post, route('posts.show', $post));
     }
 
-    public function comment(Request $request, Comment $comment): RedirectResponse
+    public function comment(Request $request, Comment $comment): RedirectResponse|JsonResponse
     {
         if ($comment->post->isDraft() || $comment->post->isRemoved() || $comment->isRemoved()) {
             throw new NotFoundHttpException;
@@ -55,13 +56,33 @@ class VoteController extends Controller
         );
     }
 
-    private function cast(Request $request, Model $votable, string $zurueck): RedirectResponse
+    private function cast(Request $request, Post|Comment $votable, string $zurueck): RedirectResponse|JsonResponse
     {
         $daten = $request->validate([
             'richtung' => ['required', Rule::in(Vote::castable())],
         ]);
 
-        $ergebnis = $this->votes->cast($request->user(), $votable, $daten['richtung']);
+        /*
+         * Das geschlossene Fenster ist kein Serverfehler, sondern eine
+         * abgelehnte Handlung: 422 mit stabilem Code fuer die Clients (A9),
+         * sichtbare Meldung fuer den Browser (E2). Wer die Seite seit
+         * gestern offen hat und tippt, bekommt einen Satz - keinen stillen
+         * Abbruch und keinen rohen Fehlercode.
+         */
+        try {
+            $ergebnis = $this->votes->cast($request->user(), $votable, $daten['richtung']);
+        } catch (VotingClosed $geschlossen) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'error' => [
+                        'code' => VotingClosed::CODE,
+                        'message' => __('klatxt.vote.too_late'),
+                    ],
+                ], 422);
+            }
+
+            return redirect($zurueck)->with('status', __('klatxt.vote.too_late'));
+        }
 
         $meldung = match ($ergebnis) {
             Vote::LIKE => __('klatxt.vote.liked'),
