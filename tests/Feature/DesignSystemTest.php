@@ -156,3 +156,29 @@ it('setzt den fokusring sichtbar und in agree', function (): void {
         ->and($css)->not->toContain('outline: none')
         ->and($css)->not->toContain('outline: 0;');
 });
+
+it('schliesst jeden kommentar im stylesheet', function (): void {
+    /*
+     * Ein Kommentar, der nicht geschlossen wird, ist im CSS kein
+     * Syntaxfehler mit Fehlermeldung, sondern ein stiller Verlust: der
+     * Parser ueberspringt bis zum naechsten Block und reisst die
+     * darauffolgende Regel mit.
+     *
+     * Genau das ist am 7. August 2026 passiert. Ein eingefuegter
+     * Kommentarblock schloss den vorherigen nicht ab, die Regel
+     * ".tally[aria-pressed=true] { color: var(--paper) }" fiel aus dem
+     * Build - und die eigene Stimme stand danach in ihrer eigenen Farbe auf
+     * ihrer eigenen Farbe. Sichtbar war ein farbiges Kaestchen ohne Zahl.
+     *
+     * Weder Pint noch Larastan noch Pest haben das gesehen: es ist kein
+     * PHP. Vite baut es klaglos mit. Deshalb steht die Pruefung hier.
+     */
+    foreach (['app.css', 'tokens.css', 'fonts.css'] as $datei) {
+        $inhalt = (string) file_get_contents(resource_path('css/'.$datei));
+
+        $auf = substr_count($inhalt, '/*');
+        $zu = substr_count($inhalt, '*/');
+
+        expect($zu)->toBe($auf, "{$datei}: {$auf} mal /* und {$zu} mal */");
+    }
+});
