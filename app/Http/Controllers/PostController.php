@@ -59,26 +59,15 @@ class PostController extends Controller
             }
         }
 
-        $beitraege = $this->posts->feed($sort)->withQueryString();
-
         /*
-         * Rueckfall auf die abgeschlossenen Staende.
-         *
-         * "umstritten" zeigt nur, was offen ist - und wenn gerade nichts
-         * offen ist, waere die Startseite leer. Eine leere Startseite sagt
-         * "hier ist nichts", obwohl das Gegenteil stimmt: die Ergebnisse
-         * stehen alle da, sie stehen nur fest.
-         *
-         * Nur beim Ausgangszustand. Wer ausdruecklich "neu" waehlt und
-         * nichts findet, bekommt keine andere Liste untergeschoben.
+         * Kein Rueckfall aufs Archiv mehr: seit dem 8. August 2026 fallen
+         * abgeschlossene Beitraege nicht mehr aus der Liste, also kann sie
+         * nicht mehr leer sein, solange es Beitraege gibt.
          */
-        $archiv = $sort === config('klatxt.sorts.default') && $beitraege->isEmpty();
-
         return view('posts.index', [
-            'posts' => $archiv ? $this->posts->archive() : $beitraege,
+            'posts' => $this->posts->feed($sort)->withQueryString(),
             'sort' => $sort,
             'themen' => Topic::orderBy('name')->get(['id', 'name', 'slug']),
-            'archiv' => $archiv,
         ]);
     }
 

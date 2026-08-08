@@ -109,7 +109,19 @@ return [
      * Kernversprechen, dann die Zeit, dann die Beliebtheit.
      */
     'sorts' => [
-        'default' => 'umstritten',
+        /*
+         * Seit dem 8. August 2026 'neu' (fuenfte Lockerung in A1).
+         *
+         * Der Einwand gegen die Zeitsortierung gilt unveraendert und steht
+         * dort ausgeschrieben: eine Liste nach Eingangsdatum sagt nichts
+         * darueber, worueber gestritten wird. Ausschlaggebend war der
+         * Kaltstart - mit dem Bewertungsfenster ist die meiste Zeit nichts
+         * Strittiges offen, und eine Startseite, die ihre Staerke erst ab
+         * einer Menge zeigt, die es noch nicht gibt, zeigt sie nie.
+         *
+         * Zurueckgedreht wird das hier: ein Wort, und A1 wieder anpassen.
+         */
+        'default' => 'neu',
         'available' => ['umstritten', 'neu', 'alt', 'like', 'dislike'],
     ],
 

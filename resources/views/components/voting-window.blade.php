@@ -11,9 +11,9 @@
     Nach E7 in der Fassung vom 8. August 2026: die Frist ist echt,
     serverseitig gesetzt, für alle Betrachter identisch und startet pro
     Besucher nicht neu. Deshalb nennt der Server einen Zeitpunkt und keine
-    Restdauer - eine Restdauer im HTML wäre schon nach einer Minute im
-    Cache falsch. Erst das Modul in app.js macht daraus eine laufende
-    Angabe, minütlich, ohne Sekunden.
+    Restdauer - eine Restdauer im HTML wäre schon nach einer Sekunde falsch,
+    und im Cache erst recht. Erst das Modul in app.js macht daraus eine
+    laufende Angabe, sekündlich.
 
     Keine aria-live-Region: eine Sprachausgabe, die jede Minute die
     Restzeit ansagt, ist unbenutzbar (E6). Vorlesbar ist die Angabe
@@ -30,6 +30,7 @@
           data-unit-day="{{ __('klatxt.vote.units.day') }}"
           data-unit-hour="{{ __('klatxt.vote.units.hour') }}"
           data-unit-minute="{{ __('klatxt.vote.units.minute') }}"
+          data-unit-second="{{ __('klatxt.vote.units.second') }}"
     >{{ __('klatxt.vote.closes_at', [
         // Kleingeschrieben wie alles in der Oberfläche (A2) - der
         // Monatsname kommt von Carbon groß zurück.

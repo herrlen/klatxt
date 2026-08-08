@@ -29,18 +29,24 @@ class ProduktregelnTest extends TestCase
        Sortierung
        --------------------------------------------------------------- */
 
-    public function test_standardsortierung_ist_umstritten(): void
+    public function test_standardsortierung_ist_neu(): void
     {
-        // Das Kernversprechen aus A1, nicht eine Voreinstellung unter
-        // mehreren gleichwertigen.
-        $this->assertSame('umstritten', config('klatxt.sorts.default'));
+        // Seit dem 8. August 2026 (fuenfte Lockerung in A1). Der Test steht
+        // weiter hier und wurde nicht geloescht: er haelt fest, welche
+        // Entscheidung gilt - und dass sie eine Entscheidung war.
+        $this->assertSame('neu', config('klatxt.sorts.default'));
+
+        // Umstritten steht weiterhin an erster Stelle im Waehler. Der
+        // Ausgangszustand hat sich geaendert, die Reihenfolge im Menue
+        // nicht: was das Produkt beschreibt, steht oben.
         $this->assertSame(
             ['umstritten', 'neu', 'alt', 'like', 'dislike'],
             config('klatxt.sorts.available'),
         );
+        $this->assertSame('umstritten', config('klatxt.sorts.available')[0]);
     }
 
-    public function test_neu_und_alt_sind_waehlbar_aber_nie_der_ausgangszustand(): void
+    public function test_neu_ist_der_ausgangszustand_und_alt_bleibt_waehlbar(): void
     {
         // Seit dem 4. August 2026 wieder waehlbar. Der Einwand gilt
         // unveraendert: eine Liste nach Eingangsdatum sagt nichts darueber,
@@ -72,11 +78,17 @@ class ProduktregelnTest extends TestCase
             Post::query()->published()->sorted('alt')->value('id'),
         );
 
-        // Ungewaehlt nicht: ohne Parameter und bei einem Tippfehler bleibt es
-        // beim Kernversprechen.
+        // Ohne Parameter und bei einem Tippfehler faellt es auf den
+        // Ausgangszustand zurueck - seit dem 8. August 2026 ist das "neu".
+        // Wichtig bleibt, dass ein unbekannter Wert nicht irgendwo landet,
+        // sondern genau dort.
         foreach (['', 'neuu', 'aktuell'] as $eingabe) {
             $this->assertSame(
-                $frueher->id,
+                'neu',
+                app(PostService::class)->resolveSort($eingabe),
+            );
+            $this->assertSame(
+                $spaeter->id,
                 Post::query()->published()->sorted(
                     app(PostService::class)->resolveSort($eingabe)
                 )->value('id'),
@@ -211,64 +223,3 @@ class ProduktregelnTest extends TestCase
         }
     }
 }
-
-/*
- * Das Bewertungsfenster gegen A1.
- *
- * "umstritten" bleibt der Ausgangszustand und rechnet weiter mit dem
- * Umstritten-Wert. Es zeigt nur noch, worueber gerade entschieden wird.
- */
-
-it('umstritten liefert keinen abgeschlossenen beitrag', function (): void {
-    $offen = Post::factory()->create(['title' => 'Hier laeuft die Bewertung noch']);
-
-    $zu = Post::factory()->create(['title' => 'Hier steht der Stand bereits fest']);
-    $zu->forceFill(['votes_close_at' => now()->subDay()])->save();
-
-    $html = test()->get('/')->assertOk()->getContent();
-
-    expect($html)->toContain($offen->title)
-        ->not->toContain($zu->title);
-
-    // Der Ausgangszustand bleibt "umstritten" - gefiltert wird, nicht
-    // umsortiert.
-    expect(config('klatxt.sorts.default'))->toBe('umstritten');
-});
-
-it('archiv liefert ausschliesslich abgeschlossene beitraege', function (): void {
-    $offen = Post::factory()->create(['title' => 'Hier laeuft die Bewertung noch']);
-
-    $zu = Post::factory()->create(['title' => 'Hier steht der Stand bereits fest']);
-    $zu->forceFill(['votes_close_at' => now()->subDay()])->save();
-
-    test()->get(route('archive'))
-        ->assertOk()
-        ->assertSee($zu->title)
-        ->assertDontSee($offen->title);
-});
-
-it('haelt einen beitragstitel vom archiv fern', function (): void {
-    // Beitraege liegen auf der Wurzelebene. Ohne die Sperrliste verdeckte
-    // ein Beitrag mit dem Titel "Archiv" die Route.
-    expect(config('seo.slug.reserved'))->toContain('archiv');
-});
-
-it('zeigt die restzeit ohne sekunden an', function (): void {
-    $post = Post::factory()->create();
-
-    $html = test()->get(route('posts.show', ['post' => $post->slug]))->assertOk()->getContent();
-
-    // Serverseitig steht ein Zeitpunkt, keine laufende Dauer - und in
-    // keiner Fassung eine Sekundenangabe. E7 in der Fassung vom
-    // 8. August 2026 verbietet sie ausdruecklich.
-    expect($html)->toContain('data-votes-close');
-
-    preg_match('/bewertbar bis [^<]+/u', $html, $treffer);
-
-    expect($treffer[0] ?? '')->not->toMatch('/\d{1,2}:\d{2}:\d{2}/');
-
-    // Auch das Modul kann keine Sekunden anzeigen: die Einheiten kommen
-    // aus lang/de/klatxt.php, und dort gibt es nur Tag, Stunde, Minute.
-    expect(array_keys((array) __('klatxt.vote.units')))
-        ->toBe(['day', 'hour', 'minute']);
-});

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Die Zeitspalten ausdruecklich als Carbon deklariert.
@@ -230,7 +231,17 @@ class Post extends Model
             'like' => $query->orderByDesc('agree_count')->orderByDesc('created_at'),
             'dislike' => $query->orderByDesc('dissent_count')->orderByDesc('created_at'),
             'aktiv' => $query->orderByDesc('last_activity_at')->orderByDesc('created_at'),
-            default => $query->orderByDesc('controversy')->orderByDesc('created_at'),
+            /*
+             * Umstritten: offene zuerst, abgeschlossene dahinter.
+             *
+             * Nur hier. Bei "neu" oder "alt" waere dieselbe Vorsortierung
+             * ein Bruch der Chronologie - wer nach Datum sortiert, will das
+             * Datum sehen und nicht den Bewertungsstand.
+             */
+            default => $query
+                ->orderByRaw('CASE WHEN votes_close_at IS NULL OR votes_close_at < ? THEN 1 ELSE 0 END', [Carbon::now()])
+                ->orderByDesc('controversy')
+                ->orderByDesc('created_at'),
         };
     }
 }

@@ -303,6 +303,12 @@ return [
             'day' => 'tag|tage',
             'hour' => 'stunde|stunden',
             'minute' => 'minute|minuten',
+
+            // Seit dem 8. August 2026. E7 hat den Verzicht auf die
+            // Sekundenanzeige zwei Tage lang getragen und gibt ihn dort
+            // ausdrücklich auf - mitsamt der Feststellung, was das aus der
+            // Anzeige macht.
+            'second' => 'sekunde|sekunden',
         ],
 
         // Der ausgeglichene Stand. Wird berechnet, nicht abgegeben - deshalb

@@ -271,7 +271,9 @@ it('bietet die sortierung als bedienbares pulldown an', function (): void {
     // Ein natives select: Tastatur, Fokusring und Systemrad ohne eine Zeile
     // JavaScript.
     expect($html)->toContain('<select name="sort" id="sort"')
-        ->and($html)->toContain('value="umstritten" selected')
+        // Aus der Konfiguration, nicht hartkodiert: die Voreinstellung
+        // hat sich am 8. August 2026 geaendert, die Aussage des Tests nicht.
+        ->and($html)->toContain('value="'.config('klatxt.sorts.default').'" selected')
 
         // Die Beschriftung ist nur optisch weg. Ein Auswahlfeld ohne Namen
         // kuendigt eine Sprachausgabe als "Auswahl" an, und mehr erfaehrt
@@ -303,11 +305,22 @@ it('waehlt das thema als zweites pulldown, ohne eine zweite adresse dafuer zu sc
     $this->get('/?thema='.$topic->slug)
         ->assertRedirect(route('topics.show', $topic));
 
-    // Die gewaehlte Sortierung faehrt mit, der Ausgangszustand nicht.
-    $this->get('/?thema='.$topic->slug.'&sort=neu')
-        ->assertRedirect(route('topics.show', ['topic' => $topic, 'sort' => 'neu']));
+    /*
+     * Die gewaehlte Sortierung faehrt mit, der Ausgangszustand nicht.
+     *
+     * Welcher das ist, steht in der Konfiguration und hat sich am
+     * 8. August 2026 geaendert - die Aussage des Tests nicht. Frueher
+     * standen hier "neu" und "umstritten" fest verdrahtet, und genau
+     * dieses Paar hat beim Wechsel getauscht.
+     */
+    $standard = (string) config('klatxt.sorts.default');
+    $gewaehlt = (string) collect((array) config('klatxt.sorts.available'))
+        ->first(fn (mixed $wahl): bool => $wahl !== $standard);
 
-    $this->get('/?thema='.$topic->slug.'&sort=umstritten')
+    $this->get('/?thema='.$topic->slug.'&sort='.$gewaehlt)
+        ->assertRedirect(route('topics.show', ['topic' => $topic, 'sort' => $gewaehlt]));
+
+    $this->get('/?thema='.$topic->slug.'&sort='.$standard)
         ->assertRedirect(route('topics.show', $topic));
 
     // Ein Tippfehler im Parameter fuehrt nicht auf eine Fehlerseite, sondern

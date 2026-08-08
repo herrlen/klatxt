@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 
@@ -199,22 +198,20 @@ class PostService
             ->published()
             ->notRemoved()
             /*
-             * Umstritten zeigt nur, was offen ist.
+             * Kein Filter auf das Bewertungsfenster.
              *
-             * A1 bleibt unberuehrt: der Ausgangszustand heisst weiterhin
-             * "umstritten" und sortiert weiterhin nach Reibung. Er zeigt nur
-             * noch das, worueber gerade entschieden wird - ein Beitrag mit
-             * feststehendem Stand gehoert ins Archiv, nicht nach oben.
+             * Bis zum 8. August 2026 nahm "umstritten" abgeschlossene
+             * Beitraege aus der Liste. Das war die richtige Regel fuer eine
+             * volle Datenbank und die falsche fuer diese: die Liste war
+             * meistens leer, und ein Beitrag, der nach 48 Stunden
+             * verschwindet, sieht fuer die schreibende Person aus wie ein
+             * geloeschter.
              *
-             * Die uebrigen Sortierungen filtern nicht: "neu" ist eine Frage
-             * nach dem Eingangsdatum, nicht nach dem Fenster, und eine
-             * Zeitliste mit Luecken waere schwerer zu verstehen als eine mit
-             * abgeschlossenen Staenden darin.
+             * Beitraege bleiben jetzt stehen. Bei "umstritten" ruecken die
+             * abgeschlossenen hinter die offenen - die Sortierung heisst
+             * weiterhin nach Reibung, und Reibung, ueber die noch
+             * entschieden wird, geht vor.
              */
-            ->when(
-                $sortierung === config('klatxt.sorts.default'),
-                fn (Builder $query): Builder => $query->votingOpen()
-            )
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
             ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
             ->sorted($sortierung)

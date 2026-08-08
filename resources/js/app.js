@@ -325,7 +325,7 @@ document.querySelectorAll('[data-sortbar]').forEach(sortierung);
  * die Angabe ist dann aelter im Ton, aber nie falsch und nie leer.
  *
  * Verbindlich aus E7 in der Fassung vom 8. August 2026:
- *   - Granularitaet Minuten, keine Sekunden
+ *   - Sekundengenauigkeit und fettes Gewicht sind zugelassen
  *   - keine Farbwechsel, kein Blinken, keine Bewegung, keine Vergroesserung
  *   - der Endzeitpunkt kommt aus dem data-Attribut und damit aus der
  *     Datenbank, nie aus einer Client-Uhr oder einer Sitzung
@@ -333,7 +333,8 @@ document.querySelectorAll('[data-sortbar]').forEach(sortierung);
  * Die Woerter kommen aus data-Attributen und damit aus lang/de/klatxt.php
  * (E3). Im Skript steht kein einziger nutzersichtbarer String.
  */
-const MINUTE = 60 * 1000;
+const SEKUNDE = 1000;
+const MINUTE = 60 * SEKUNDE;
 
 /** Waehlt aus "tag|tage" die passende Form. */
 function form(paar, anzahl) {
@@ -347,34 +348,28 @@ function form(paar, anzahl) {
  * genau genug; "1 tag 6 stunden 12 minuten" liest niemand.
  */
 function restdauer(millisekunden, woerter) {
-    const minutenGesamt = Math.floor(millisekunden / MINUTE);
-    const tage = Math.floor(minutenGesamt / (60 * 24));
-    const stunden = Math.floor((minutenGesamt % (60 * 24)) / 60);
-    const minuten = minutenGesamt % 60;
+    const sekundenGesamt = Math.floor(millisekunden / SEKUNDE);
+    const tage = Math.floor(sekundenGesamt / 86400);
+    const stunden = Math.floor((sekundenGesamt % 86400) / 3600);
+    const minuten = Math.floor((sekundenGesamt % 3600) / 60);
+    const sekunden = sekundenGesamt % 60;
 
-    const teile = [];
-
+    // Immer die beiden groessten Einheiten, die noch etwas beitragen. Drei
+    // waeren nicht genauer, nur laenger - und die kleinste Einheit
+    // aktualisiert sich ohnehin jede Sekunde.
     if (tage > 0) {
-        teile.push(`${tage} ${form(woerter.day, tage)}`);
-        if (stunden > 0) {
-            teile.push(`${stunden} ${form(woerter.hour, stunden)}`);
-        }
-
-        return teile.join(' ');
+        return `${tage} ${form(woerter.day, tage)} ${stunden} ${form(woerter.hour, stunden)}`;
     }
 
     if (stunden > 0) {
-        teile.push(`${stunden} ${form(woerter.hour, stunden)}`);
+        return `${stunden} ${form(woerter.hour, stunden)} ${minuten} ${form(woerter.minute, minuten)}`;
     }
 
-    // Die Minuten stehen auch bei null da, solange keine Stunde mehr uebrig
-    // ist: "0 minuten" ist die ehrliche Angabe fuer die letzte Minute, und
-    // eine leere Zeile waere schlechter als eine kleine Zahl.
-    if (tage === 0) {
-        teile.push(`${minuten} ${form(woerter.minute, minuten)}`);
+    if (minuten > 0) {
+        return `${minuten} ${form(woerter.minute, minuten)} ${sekunden} ${form(woerter.second, sekunden)}`;
     }
 
-    return teile.join(' ');
+    return `${sekunden} ${form(woerter.second, sekunden)}`;
 }
 
 /**
@@ -414,6 +409,7 @@ function bewertungsfenster(anzeige) {
         day: anzeige.dataset.unitDay,
         hour: anzeige.dataset.unitHour,
         minute: anzeige.dataset.unitMinute,
+        second: anzeige.dataset.unitSecond,
     };
 
     // Der Balken, zu dem diese Anzeige gehoert. Ohne ihn wird nur der Text
@@ -441,11 +437,17 @@ function bewertungsfenster(anzeige) {
         return;
     }
 
+    /*
+     * Sekuendlich seit dem 8. August 2026. Ein Intervall pro Beitragsseite,
+     * das einen Textknoten schreibt - kein Layout, keine Farbe, keine
+     * Bewegung. Es endet mit dem Fenster: nach Ablauf raeumt sich der Takt
+     * selbst ab, statt eine geschlossene Bewertung weiter zu ticken.
+     */
     const takt = window.setInterval(() => {
         if (!aktualisieren()) {
             window.clearInterval(takt);
         }
-    }, MINUTE);
+    }, SEKUNDE);
 }
 
 document.querySelectorAll('[data-votes-close]').forEach(bewertungsfenster);
