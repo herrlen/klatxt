@@ -11,6 +11,13 @@
 >
     <x-sortbar :aktiv="$sort" :themen="$themen"/>
 
+    {{-- Zurzeit steht nichts zur Bewertung offen. Statt einer leeren Seite
+         stehen hier die fertigen Stände - mit einem Satz, der sagt, was man
+         gerade sieht. Ohne den Satz sähe das Archiv aus wie der Feed. --}}
+    @if ($archiv ?? false)
+        <p class="empty-note">{{ __('klatxt.archive.home_fallback') }}</p>
+    @endif
+
     @forelse ($posts as $post)
         <article class="card" style="margin-bottom: var(--space-md)">
             <p class="meta" style="margin-bottom: var(--space-xs)">

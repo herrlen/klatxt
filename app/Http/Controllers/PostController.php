@@ -59,10 +59,40 @@ class PostController extends Controller
             }
         }
 
+        $beitraege = $this->posts->feed($sort)->withQueryString();
+
+        /*
+         * Rueckfall auf die abgeschlossenen Staende.
+         *
+         * "umstritten" zeigt nur, was offen ist - und wenn gerade nichts
+         * offen ist, waere die Startseite leer. Eine leere Startseite sagt
+         * "hier ist nichts", obwohl das Gegenteil stimmt: die Ergebnisse
+         * stehen alle da, sie stehen nur fest.
+         *
+         * Nur beim Ausgangszustand. Wer ausdruecklich "neu" waehlt und
+         * nichts findet, bekommt keine andere Liste untergeschoben.
+         */
+        $archiv = $sort === config('klatxt.sorts.default') && $beitraege->isEmpty();
+
         return view('posts.index', [
-            'posts' => $this->posts->feed($sort)->withQueryString(),
+            'posts' => $archiv ? $this->posts->archive() : $beitraege,
             'sort' => $sort,
             'themen' => Topic::orderBy('name')->get(['id', 'name', 'slug']),
+            'archiv' => $archiv,
+        ]);
+    }
+
+    /**
+     * Das Archiv: Beitraege, deren Stand feststeht.
+     *
+     * Indexierbar und mit eigener Adresse - das sind die fertigen
+     * Ergebnisse, und genau die werden zitiert (F7). Cursor statt Offset
+     * (A9).
+     */
+    public function archive(): View
+    {
+        return view('posts.archive', [
+            'posts' => $this->posts->archive(),
         ]);
     }
 

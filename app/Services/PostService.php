@@ -9,7 +9,9 @@ use App\Models\PostSlug;
 use App\Models\Topic;
 use App\Models\User;
 use App\Support\Slug;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 
@@ -88,12 +90,23 @@ class PostService
             throw new RuntimeException('Ein Beitrag braucht genau ein Thema.');
         }
 
+        $jetzt = now();
+
         $post->forceFill([
             // Der Slug entsteht hier und nur hier. Ein Entwurf hat keinen -
             // er hat auch keine oeffentliche Adresse, die man teilen koennte.
             'slug' => $post->slug ?? $this->uniqueSlug($post->title),
-            'published_at' => now(),
-            'last_activity_at' => now(),
+            'published_at' => $jetzt,
+            'last_activity_at' => $jetzt,
+
+            /*
+             * Das Bewertungsfenster. Beim Veroeffentlichen gerechnet und
+             * nicht beim Anzeigen: eine spaetere Aenderung der Fensterdauer
+             * darf abgeschlossene Staende nicht wieder oeffnen.
+             */
+            'votes_close_at' => $jetzt->copy()->addHours(
+                (int) config('klatxt.voting.window_hours')
+            ),
         ])->save();
 
         return $post;
@@ -180,13 +193,59 @@ class PostService
      */
     public function feed(?string $sort = null, ?Topic $topic = null, int $perPage = 20): LengthAwarePaginator
     {
+        $sortierung = $this->resolveSort($sort);
+
         return Post::query()
             ->published()
             ->notRemoved()
+            /*
+             * Umstritten zeigt nur, was offen ist.
+             *
+             * A1 bleibt unberuehrt: der Ausgangszustand heisst weiterhin
+             * "umstritten" und sortiert weiterhin nach Reibung. Er zeigt nur
+             * noch das, worueber gerade entschieden wird - ein Beitrag mit
+             * feststehendem Stand gehoert ins Archiv, nicht nach oben.
+             *
+             * Die uebrigen Sortierungen filtern nicht: "neu" ist eine Frage
+             * nach dem Eingangsdatum, nicht nach dem Fenster, und eine
+             * Zeitliste mit Luecken waere schwerer zu verstehen als eine mit
+             * abgeschlossenen Staenden darin.
+             */
+            ->when(
+                $sortierung === config('klatxt.sorts.default'),
+                fn (Builder $query): Builder => $query->votingOpen()
+            )
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
             ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
-            ->sorted($this->resolveSort($sort))
+            ->sorted($sortierung)
             ->paginate($perPage);
+    }
+
+    /**
+     * Das Archiv: Beitraege, deren Stand feststeht.
+     *
+     * Sortiert nach dem eingefrorenen Umstritten-Wert - nach Abschluss
+     * rechnet ihn niemand mehr neu, weil keine Stimme mehr dazukommt. Damit
+     * steht hier oben, worueber am meisten gestritten wurde, und das
+     * bleibt so.
+     *
+     * Cursor statt Offset (A9): bei OFFSET verschieben sich Eintraege
+     * zwischen zwei Seiten, sobald sich die Menge aendert. Hier aendert sie
+     * sich zwar selten, aber die Regel gilt fuer jede Liste - und eine
+     * Ausnahme "nur hier" waere die, die man spaeter vergisst.
+     *
+     * @return CursorPaginator<int, Post>
+     */
+    public function archive(int $perPage = 20): CursorPaginator
+    {
+        return Post::query()
+            ->published()
+            ->notRemoved()
+            ->votingClosed()
+            ->with(['user:id,pseudonym', 'topic:id,name,slug'])
+            ->orderByDesc('controversy')
+            ->orderByDesc('id')
+            ->cursorPaginate($perPage);
     }
 
     public function resolveSort(?string $sort): string

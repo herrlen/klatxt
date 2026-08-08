@@ -211,3 +211,64 @@ class ProduktregelnTest extends TestCase
         }
     }
 }
+
+/*
+ * Das Bewertungsfenster gegen A1.
+ *
+ * "umstritten" bleibt der Ausgangszustand und rechnet weiter mit dem
+ * Umstritten-Wert. Es zeigt nur noch, worueber gerade entschieden wird.
+ */
+
+it('umstritten liefert keinen abgeschlossenen beitrag', function (): void {
+    $offen = Post::factory()->create(['title' => 'Hier laeuft die Bewertung noch']);
+
+    $zu = Post::factory()->create(['title' => 'Hier steht der Stand bereits fest']);
+    $zu->forceFill(['votes_close_at' => now()->subDay()])->save();
+
+    $html = test()->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain($offen->title)
+        ->not->toContain($zu->title);
+
+    // Der Ausgangszustand bleibt "umstritten" - gefiltert wird, nicht
+    // umsortiert.
+    expect(config('klatxt.sorts.default'))->toBe('umstritten');
+});
+
+it('archiv liefert ausschliesslich abgeschlossene beitraege', function (): void {
+    $offen = Post::factory()->create(['title' => 'Hier laeuft die Bewertung noch']);
+
+    $zu = Post::factory()->create(['title' => 'Hier steht der Stand bereits fest']);
+    $zu->forceFill(['votes_close_at' => now()->subDay()])->save();
+
+    test()->get(route('archive'))
+        ->assertOk()
+        ->assertSee($zu->title)
+        ->assertDontSee($offen->title);
+});
+
+it('haelt einen beitragstitel vom archiv fern', function (): void {
+    // Beitraege liegen auf der Wurzelebene. Ohne die Sperrliste verdeckte
+    // ein Beitrag mit dem Titel "Archiv" die Route.
+    expect(config('seo.slug.reserved'))->toContain('archiv');
+});
+
+it('zeigt die restzeit ohne sekunden an', function (): void {
+    $post = Post::factory()->create();
+
+    $html = test()->get(route('posts.show', ['post' => $post->slug]))->assertOk()->getContent();
+
+    // Serverseitig steht ein Zeitpunkt, keine laufende Dauer - und in
+    // keiner Fassung eine Sekundenangabe. E7 in der Fassung vom
+    // 8. August 2026 verbietet sie ausdruecklich.
+    expect($html)->toContain('data-votes-close');
+
+    preg_match('/bewertbar bis [^<]+/u', $html, $treffer);
+
+    expect($treffer[0] ?? '')->not->toMatch('/\d{1,2}:\d{2}:\d{2}/');
+
+    // Auch das Modul kann keine Sekunden anzeigen: die Einheiten kommen
+    // aus lang/de/klatxt.php, und dort gibt es nur Tag, Stunde, Minute.
+    expect(array_keys((array) __('klatxt.vote.units')))
+        ->toBe(['day', 'hour', 'minute']);
+});

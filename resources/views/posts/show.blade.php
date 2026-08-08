@@ -123,6 +123,14 @@
             @if ($post->isDraft())
                 &middot; <span style="color: var(--dissent)">entwurf</span>
             @endif
+
+            {{-- Das Bewertungsfenster. Am Entwurf steht nichts: er hat
+                 keins, und "bewertung abgeschlossen" wäre dort eine falsche
+                 Angabe. --}}
+            @unless ($post->isDraft())
+                &middot;
+                <x-voting-window :closes-at="$post->votesCloseAt()" :closed="$post->votingClosed()"/>
+            @endunless
         </p>
 
         <h1 class="title-thread" style="margin-bottom: var(--space-md)">{{ $post->title }}</h1>
@@ -138,13 +146,18 @@
             er weit oben im Dokument stehen, nicht am Ende der Karte.
         --}}
         <div style="margin-bottom: var(--space-lg)">
-            <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count">
-                {{-- Bewerten, ohne etwas schreiben zu müssen. --}}
+            <x-contest-bar :agree="$post->agree_count"
+                           :dissent="$post->dissent_count"
+                           :closed="$post->votingClosed() && ! $post->isDraft()">
+                {{-- Bewerten, ohne etwas schreiben zu müssen. Nach Ablauf
+                     stehen dieselben Zahlen still da - dieselbe Zeile,
+                     dieselbe Höhe, kein Sprung. --}}
                 @unless ($post->isDraft() || $post->isRemoved())
                     <x-vote-buttons
                         :votable="$post"
                         :route="route('votes.post', $post)"
                         :eigene="$eigeneBeitragsstimme"
+                        :closed="$post->votingClosed()"
                     />
                 @endunless
             </x-contest-bar>

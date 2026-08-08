@@ -36,6 +36,27 @@ return [
     'counter_reveal_at' => 0.8,
 
     /*
+     * Das Bewertungsfenster.
+     *
+     * Ein Beitrag ist 48 Stunden ab Veroeffentlichung bewertbar, danach
+     * steht der Stand fest. Antworten bleiben moeglich - geschlossen wird
+     * die Bewertung, nicht die Diskussion.
+     *
+     * Die Zahl steht ausschliesslich hier (E4). Migration, Services,
+     * Anzeige und Tests lesen sie von hier; sobald es /api/v1 gibt, gehoert
+     * sie in die Antwort, damit iOS und Android das Ende nicht selbst
+     * ausrechnen (A9). Ein Client, der 48 kennt, rechnet beim naechsten
+     * Wert falsch.
+     *
+     * Angezeigt werden darf das Fenster nach der Fassung von E7 vom
+     * 8. August 2026: die Frist ist echt, serverseitig gesetzt, fuer alle
+     * Betrachter identisch und startet pro Besucher nicht neu.
+     */
+    'voting' => [
+        'window_hours' => 48,
+    ],
+
+    /*
      * Meldungen nach Art. 16 DSA.
      *
      * Die Untergrenze ist keine Huerde, sondern die Umsetzung von Art. 16

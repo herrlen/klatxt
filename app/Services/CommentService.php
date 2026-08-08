@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\ThreadPath;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -59,6 +60,7 @@ class CommentService
                 'path' => $path,
                 'depth' => ThreadPath::depth($path),
                 'stance' => $stance,
+                'votes_close_at' => $this->fensterEnde($locked),
             ]);
 
             $locked->increment('comment_count');
@@ -66,6 +68,28 @@ class CommentService
 
             return $comment;
         });
+    }
+
+    /**
+     * Wann die Bewertung dieser Antwort schliesst.
+     *
+     * Nie nach dem Beitrag: eine Antwort aus Stunde 47 hat eine Stunde,
+     * nicht 48. Sonst liesse sich der Stand eines abgeschlossenen Beitrags
+     * ueber seine Kommentare weiter bewegen.
+     *
+     * Null, wenn der Beitrag kein Fenster hat - das ist der Entwurf, und auf
+     * den wird ohnehin nicht geantwortet (pruefeZugehoerigkeit im
+     * CommentController).
+     */
+    private function fensterEnde(Post $post): ?CarbonInterface
+    {
+        if ($post->votes_close_at === null) {
+            return null;
+        }
+
+        $eigenes = now()->addHours((int) config('klatxt.voting.window_hours'));
+
+        return $eigenes->lessThan($post->votes_close_at) ? $eigenes : $post->votes_close_at;
     }
 
     /**

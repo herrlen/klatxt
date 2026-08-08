@@ -8,7 +8,9 @@ use App\Models\Post;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\PostService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
 
 /**
  * @extends Factory<Post>
@@ -28,6 +30,16 @@ class PostFactory extends Factory
             'body' => $this->faker->realTextBetween(300, 1200),
             'published_at' => now(),
             'last_activity_at' => now(),
+
+            // Ein veroeffentlichter Beitrag hat ein Bewertungsfenster -
+            // PostService::publish setzt es, und die Fabrik muss dasselbe
+            // erzeugen. Ohne diese Zeile waere jeder Testbeitrag von
+            // vornherein abgeschlossen, und die Tests pruefen einen
+            // Zustand, den die Anwendung so nicht herstellt.
+            'votes_close_at' => fn (array $attribute): ?CarbonInterface => $attribute['published_at'] === null
+                ? null
+                : Carbon::parse($attribute['published_at'])
+                    ->addHours((int) config('klatxt.voting.window_hours')),
 
             // Ein Entwurf hat keinen Slug - er hat auch keine oeffentliche
             // Adresse. Fuer veroeffentlichte Beitraege laeuft die Vergabe durch

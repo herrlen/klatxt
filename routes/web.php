@@ -37,6 +37,15 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PostController::class, 'index'])->name('posts.index');
 
 Route::get('/themen', [TopicController::class, 'index'])->name('topics.index');
+
+/*
+ * Das Archiv: Beitraege mit feststehendem Stand.
+ *
+ * "archiv" stand schon in der Sperrliste in config/seo.php, bevor es die
+ * Route gab. Indexierbar und nicht in der robots.txt-Sperrliste: das sind
+ * fertige Ergebnisse, keine Zustandsseite.
+ */
+Route::get('/archiv', [PostController::class, 'archive'])->name('archive');
 Route::get('/thema/{topic}', [TopicController::class, 'show'])->name('topics.show');
 
 Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles.show');

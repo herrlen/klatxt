@@ -398,7 +398,14 @@ Zwei Implementierungen des Balkens sind zwei Wahrheiten über das wichtigste Ele
 Das Gegenstück zur „Deceptive Code Policy" — hier keine Store-Auflage, sondern die Geschäftsgrundlage.
 
 - **Keine erfundenen Zahlen.** Kein „142 Leute diskutieren gerade", wenn es nicht stimmt. Keine aufgefüllten Votes, keine Bot-Konten, keine simulierte Aktivität.
-- Keine künstliche Verknappung, keine Countdowns, keine Dringlichkeitsmechanik.
+- Keine künstliche Verknappung. Eine Frist darf angezeigt werden,
+  auch als laufende Restzeit, wenn sie echt ist, serverseitig
+  gesetzt, für alle Betrachter identisch und pro Besucher nicht
+  neu startet. Unzulässig bleibt jede Frist, die nur der
+  Dringlichkeit dient: erfundene oder pro Sitzung zurückgesetzte
+  Zeiten, Sekundenanzeige, Farbwechsel oder Bewegung gegen Ende,
+  Formulierungen wie „nur noch kurz". Die Anzeige nennt einen
+  Zeitpunkt, sie drängt nicht.
 - Beiträge aus der Kaltstart-Phase stammen von echten Personen mit echter Position.
 - Ein manipulierter Widerspruchsbalken entwertet das einzige Element, das klatxt von allem anderen unterscheidet. Das ist kein Wachstums-Trick, sondern Produktzerstörung.
 

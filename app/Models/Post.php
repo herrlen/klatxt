@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasAuthor;
+use App\Models\Concerns\HasVotingWindow;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,12 +27,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property ?CarbonInterface $edited_at
  * @property ?CarbonInterface $last_activity_at
  * @property ?CarbonInterface $removed_at
+ * @property ?CarbonInterface $votes_close_at
  * @property ?int $removed_by
  */
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
-    use HasAuthor, HasFactory;
+    use HasAuthor, HasFactory, HasVotingWindow;
 
     protected $fillable = ['user_id', 'topic_id', 'title', 'slug', 'body', 'published_at'];
 
@@ -42,6 +44,7 @@ class Post extends Model
             'edited_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'removed_at' => 'datetime',
+            'votes_close_at' => 'datetime',
             'controversy' => 'float',
         ];
     }

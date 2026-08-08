@@ -833,17 +833,24 @@ a.tally:hover {
 
    paper auf agree und auf dissent steht im Kontrastbefehl (7,73:1 und
    8,99:1 hell, 9,21:1 und 9,92:1 dunkel). */
-.tally[aria-pressed="true"] {
+   Nach Abschluss des Bewertungsfensters gibt es kein aria-pressed mehr -
+   es gibt nichts mehr zu druecken. Die Markierung der eigenen Stimme
+   bleibt trotzdem, jetzt ueber eine Klasse, und das Textaequivalent
+   uebernimmt die Ansage. */
+.tally[aria-pressed="true"],
+.tally--chosen {
     color: var(--paper);
     font-weight: var(--weight-strong);
 }
 
-.tally--agree[aria-pressed="true"] {
+.tally--agree[aria-pressed="true"],
+.tally--agree.tally--chosen {
     background: var(--agree);
     border-color: var(--agree);
 }
 
-.tally--dissent[aria-pressed="true"] {
+.tally--dissent[aria-pressed="true"],
+.tally--dissent.tally--chosen {
     background: var(--dissent);
     border-color: var(--dissent);
 }
@@ -1897,4 +1904,21 @@ a.tally:hover {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Das Bewertungsfenster in der Metazeile.
+
+   Keine eigene Farbe, kein Rahmen, keine Bewegung - die Angabe ist eine
+   Zeitangabe wie das Datum daneben und soll auch so aussehen. E7 in der
+   Fassung vom 8. August 2026 verbietet ausdruecklich Farbwechsel und
+   Bewegung gegen Ende; deshalb steht hier bewusst keine Regel, die den
+   Zustand naeher am Ablauf anders zeichnet. */
+.voting-window {
+    white-space: nowrap;
+}
+
+/* Der Endstand vor dem Satz unter dem Balken. Traegt das Gewicht des
+   Titels, nicht seine Farbe: was danach kommt, ist die Aussage. */
+.contest-statement__final {
+    font-weight: var(--weight-strong);
 }

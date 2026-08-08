@@ -105,19 +105,6 @@ return [
     ],
 
     /*
-     * Meldeverfahren nach Art. 16 DSA.
-     *
-     * Der Ton ist hier nüchterner als sonst auf der Seite und das mit
-     * Absicht: wer etwas meldet, soll nicht raten müssen, was als Nächstes
-     * passiert. Kein Versprechen auf ein bestimmtes Ergebnis, keine
-     * Beschwichtigung.
-     *
-     * "widerspruch" heißt auf klatxt eine Bewertung. Deshalb steht hier
-     * nirgends "melden, wenn du widersprichst" - gemeldet wird, was
-     * rechtswidrig ist, nicht, was einem nicht passt. Der Hinweistext sagt
-     * genau das.
-     */
-    /*
      * Erneute Zustimmung nach einer Textänderung.
      *
      * Der Ton ist knapp und nennt den Ausweg mit: eine Seite, die den Weg
@@ -228,6 +215,19 @@ return [
         'comment' => 'diese antwort wurde nach einer meldung entfernt.',
     ],
 
+    /*
+     * Meldeverfahren nach Art. 16 DSA.
+     *
+     * Der Ton ist hier nüchterner als sonst auf der Seite und das mit
+     * Absicht: wer etwas meldet, soll nicht raten müssen, was als Nächstes
+     * passiert. Kein Versprechen auf ein bestimmtes Ergebnis, keine
+     * Beschwichtigung.
+     *
+     * "widerspruch" heißt auf klatxt eine Bewertung. Deshalb steht hier
+     * nirgends "melden, wenn du widersprichst" - gemeldet wird, was
+     * rechtswidrig ist, nicht, was einem nicht passt. Der Hinweistext sagt
+     * genau das.
+     */
     'report' => [
         'link' => 'melden',
         'title' => 'inhalt melden',
@@ -272,6 +272,38 @@ return [
     'vote' => [
         'like' => 'zustimmung',
         'dislike' => 'widerspruch',
+
+        /*
+         * Das Bewertungsfenster.
+         *
+         * Der Ton nennt einen Zeitpunkt und drängt nicht - so verlangt es
+         * E7 in der Fassung vom 8. August 2026. Kein "nur noch", kein
+         * "letzte chance", keine Sekunden. "antworten weiterhin möglich"
+         * steht bewusst im selben Satz wie der Abschluss: geschlossen wird
+         * die Bewertung, nicht die Diskussion, und wer nur das erste Wort
+         * liest, soll trotzdem das Richtige verstehen.
+         */
+        'closed' => 'bewertung abgeschlossen, antworten weiterhin möglich.',
+        'final' => 'endstand',
+        'remaining' => 'bewertbar noch :dauer',
+        'closes_at' => 'bewertbar bis :zeitpunkt',
+        'too_late' => 'das bewertungsfenster ist geschlossen.',
+
+        // Textäquivalent der eigenen Stimme nach Abschluss. Vorher sagt
+        // aria-pressed dasselbe; danach gibt es nichts mehr zu drücken.
+        'own_final' => 'deine stimme',
+
+        /*
+         * Die Einheiten der Restzeit. Sie stehen hier und nicht im
+         * JavaScript: auch ein Wort, das ein Skript einsetzt, ist ein
+         * nutzersichtbarer String (E3). Singular und Plural durch einen
+         * senkrechten Strich getrennt - das Modul wählt danach.
+         */
+        'units' => [
+            'day' => 'tag|tage',
+            'hour' => 'stunde|stunden',
+            'minute' => 'minute|minuten',
+        ],
 
         // Der ausgeglichene Stand. Wird berechnet, nicht abgegeben - deshalb
         // steht hier kein Knopftext, sondern eine Zustandsbeschreibung.
@@ -322,6 +354,24 @@ return [
      * Trefferliste mit Beitragszahl daneben wäre eine Bestenliste unter
      * anderem Namen (A3).
      */
+    /*
+     * Das Archiv.
+     *
+     * "beiträge, deren stand feststeht" und nicht "alte beiträge": das
+     * Archiv ist keine Resterampe, sondern die Sammlung der fertigen
+     * Ergebnisse. Genau die sind das, was zitiert wird.
+     */
+    'archive' => [
+        'title' => 'archiv',
+        'lead' => 'beiträge, deren stand feststeht.',
+        'empty' => 'noch nichts abgeschlossen.',
+
+        // Steht auf der Startseite, wenn gerade nichts zur Bewertung offen
+        // ist. Nennt den Zustand und nicht das Fehlen: die Ergebnisse sind
+        // da, sie stehen nur fest.
+        'home_fallback' => 'zurzeit steht nichts zur bewertung offen. hier stehen die beiträge, deren stand feststeht.',
+    ],
+
     'search' => [
         'label' => 'suchen',
         'placeholder' => 'suchen',
