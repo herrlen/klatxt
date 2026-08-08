@@ -85,17 +85,17 @@
          läuft - keine Absichtserklärung. --}}
     <h2 class="eyebrow">moderation</h2>
     <p class="body-text">
-        unter jedem beitrag und jeder antwort steht „melden". das verfahren
-        richtet sich nach art. 16 der verordnung (eu) 2022/2065 (digital
-        services act) und steht auch ohne konto offen. pflichtangaben sind
-        eine kategorie und eine begründung; eine e-mail-adresse ist
-        freiwillig.
+        rechtswidrige inhalte meldest du an die adresse, die im
+        <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
+        steht. das verfahren richtet sich nach art. 16 der verordnung (eu)
+        2022/2065 (digital services act) und steht auch ohne konto offen.
+        damit eine meldung geprüft werden kann, braucht sie die adresse des
+        beitrags oder der antwort und eine begründung, was daran
+        rechtswidrig ist.
     </p>
     <p class="body-text">
-        wer eine adresse angibt, bekommt eine eingangsbestätigung mit einer
-        vorgangsnummer und später die entscheidung mit begründung - so
-        verlangt es art. 17 dsa. ohne adresse wird die meldung ebenfalls
-        geprüft, es kann dann aber keine rückmeldung geben.
+        du bekommst eine eingangsbestätigung mit einer vorgangsnummer und
+        später die entscheidung mit begründung - so verlangt es art. 17 dsa.
     </p>
     <p class="body-text">
         geprüft wird von hand. es gibt keine automatisierte inhaltsprüfung

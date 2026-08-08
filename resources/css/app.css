@@ -1655,9 +1655,23 @@ a.tally:hover {
    Profile
    -------------------------------------------------------------------------- */
 
+/* Keine eigene Linie: .pnum schliesst den Block ohnehin mit einer ab, und
+   zwei uebereinander sahen aus wie ein Fehler im Raster - was sie auch
+   waren. Der Innenabstand bleibt, damit die Zahlenzeile nicht am Text
+   klebt. */
 .phead {
     padding-bottom: var(--space-md);
-    border-bottom: 1px solid var(--rule);
+}
+
+/* Name links, Handlung rechts, auf einer Hoehe. Der Folgen-Knopf gehoert
+   in die Zeile des Namens, nicht darunter: er handelt von diesem Konto,
+   und alles darunter handelt von seinen Inhalten. baseline und nicht
+   center, damit der Knopf auf der Schriftlinie des Namens sitzt. */
+.phead__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
 }
 
 .phead__name {
@@ -1930,8 +1944,21 @@ a.tally:hover {
     min-width: 18ch;
 }
 
-/* Der Endstand vor dem Satz unter dem Balken. Traegt das Gewicht des
-   Titels, nicht seine Farbe: was danach kommt, ist die Aussage. */
-.contest-statement__final {
+/* Der Endstand ueber der Skala.
+
+   Mittig und unterstrichen, so ausdruecklich gewuenscht. Keine eigene
+   Farbe: die Farben in diesem Block gehoeren Zustimmung und Widerspruch,
+   und eine dritte daneben wuerde eine Seite behaupten, die es hier nicht
+   gibt. Der Unterstrich sitzt tiefer als der Standard, damit er die
+   Unterlaengen nicht schneidet. */
+.contest-final {
+    margin: 0 0 var(--space-xs);
+    text-align: center;
+    font-size: var(--size-meta);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
     font-weight: var(--weight-strong);
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }

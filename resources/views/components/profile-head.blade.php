@@ -1,4 +1,4 @@
-@props(['user', 'statistik', 'aktiv', 'eigenes' => false])
+@props(['user', 'statistik', 'aktiv', 'eigenes' => false, 'folgeIch' => null])
 
 @php
     /*
@@ -45,7 +45,32 @@
 @endphp
 
 <div class="phead">
-    <h1 class="phead__name">{{ $user->pseudonym }}</h1>
+    <div class="phead__top">
+        <h1 class="phead__name">{{ $user->pseudonym }}</h1>
+
+        {{-- Folgen und Entfolgen (A3, seit dem 8. August 2026).
+
+             Ein Knopf, der die Beschriftung wechselt - kein zweiter Text
+             daneben. Was gilt, steht auf dem Knopf: "folgen" heisst, du
+             folgst nicht, "nicht mehr folgen" heisst, du folgst. Eine
+             zusätzliche Zeile daneben sagte dasselbe ein zweites Mal.
+
+             Und weiterhin keine Zahl - weder hier noch sonstwo. Eine
+             sichtbare Followerzahl ist ein Punktestand (A3). --}}
+        @if ($folgeIch !== null)
+            <form method="POST"
+                  action="{{ route($folgeIch ? 'follows.destroy' : 'follows.store', $user) }}">
+                @csrf
+                @if ($folgeIch)
+                    @method('DELETE')
+                @endif
+
+                <x-act-button type="submit">
+                    {{ $folgeIch ? __('klatxt.follow.unfollow') : __('klatxt.follow.follow') }}
+                </x-act-button>
+            </form>
+        @endif
+    </div>
 
     {{-- Der Monat des Beitritts, nicht der Tag. Genauer muss es nicht sein,
          und je genauer, desto besser lässt sich ein Konto wiedererkennen. --}}

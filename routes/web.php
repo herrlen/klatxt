@@ -15,7 +15,6 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -133,24 +132,6 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/zustimmung', [ConsentController::class, 'show'])->name('consent.show');
     Route::post('/zustimmung', [ConsentController::class, 'store'])->name('consent.store');
 });
-
-/*
- * Meldeverfahren nach Art. 16 DSA.
- *
- * Bewusst ausserhalb jeder auth-Gruppe: die Pflicht, rechtswidrige Inhalte
- * melden zu koennen, haengt nicht daran, ob die meldende Person hier ein
- * Konto hat. Ein Meldeverfahren hinter einer Anmeldung ist keins.
- *
- * "melden" und "meldung" stehen in der Sperrliste in config/seo.php.
- */
-Route::get('/melden/{art}/{id}', [ReportController::class, 'create'])
-    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
-    ->name('reports.create');
-
-Route::post('/melden/{art}/{id}', [ReportController::class, 'store'])
-    ->where(['art' => 'beitrag|antwort', 'id' => '[0-9]+'])
-    ->middleware('throttle:meldung')
-    ->name('reports.store');
 
 /*
  * Helle oder dunkle Darstellung. Ein Formular, kein Skript: der Schalter
