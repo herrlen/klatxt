@@ -69,7 +69,7 @@
         ein späterer KI-Faktencheck - muss der Wert gesetzt werden. Ihn jetzt
         pauschal zu behaupten wäre dasselbe wie eine erfundene Zahl.
     --}}
-    <article class="card"
+    <article class="thread-post"
              itemscope
              itemtype="https://schema.org/DiscussionForumPosting"
              itemid="{{ $post->canonicalUrl() }}">
