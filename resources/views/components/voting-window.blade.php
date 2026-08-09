@@ -1,4 +1,4 @@
-@props(['closesAt' => null, 'closed' => false])
+@props(['closesAt' => null, 'closed' => false, 'seite' => null])
 
 {{--
     Wann die Bewertung schließt - oder dass sie geschlossen ist.
@@ -20,9 +20,24 @@
     trotzdem, sie steht als echter Text da.
 --}}
 @if ($closed)
-    <span class="meta voting-window voting-window--closed">{{ __('klatxt.vote.closed') }}</span>
+    {{-- Der abgeschlossene Stand trägt die Farbe der Seite, die gewonnen
+         hat - dieselbe, die der Satz unter dem Balken trägt. Ohne Stimmen
+         gibt es keine Seite; dann bleibt es bei der Farbe der Metazeile. --}}
+    <span @class([
+        'meta',
+        'voting-window',
+        'voting-window--closed',
+        'voting-window--'.$seite => $seite !== null,
+    ])>{{ __('klatxt.vote.closed') }}</span>
 @elseif ($closesAt !== null)
-    <time class="meta voting-window"
+    <time @class([
+              'meta',
+              'voting-window',
+              // Steht schon jetzt da, obwohl sie erst nach Ablauf greift:
+              // das Modul ersetzt nur den Text, die Farbe wechselt dann
+              // über die Klasse "voting-window--closed" von selbst.
+              'voting-window--'.$seite => $seite !== null,
+          ])
           datetime="{{ $closesAt->toAtomString() }}"
           data-votes-close="{{ $closesAt->toAtomString() }}"
           data-closed-text="{{ __('klatxt.vote.closed') }}"

@@ -1815,11 +1815,28 @@ a.tally:hover {
    nicht das Raster zeichnen. */
 .feed-item {
     padding: var(--space-md) 0;
+    position: relative;
+}
+
+/* Die Trennlinie laeuft von Rand zu Rand, nicht nur ueber die Textspalte.
+
+   Als Pseudoelement und nicht als border: der Beitrag steht in einer
+   Spalte von hoechstens 720px, die Linie soll aber die ganze Breite
+   nehmen. 100vw, aus der Mitte heraus zentriert - body traegt bereits
+   overflow-x: hidden, es entsteht also keine Querleiste. */
+.feed-item::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
     border-bottom: 1px solid var(--rule-soft);
 }
 
-.feed-item:last-child {
-    border-bottom: 0;
+/* Unter dem letzten Eintrag haengt sonst eine Linie ins Leere. */
+.feed-item:last-child::after {
+    content: none;
 }
 
 /* Listeneintrag: Beitrag oder Kommentar in einer Liste.
@@ -1957,6 +1974,31 @@ a.tally:hover {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Die Farbe der Zeitangabe.
+
+   Laufend: gruen, dieselbe Farbe wie "ENDSTAND" - beide sagen etwas ueber
+   den Zustand des Fensters und nicht ueber eine Seite.
+
+   Abgeschlossen: die Farbe der Seite, die vorn liegt, also dieselbe, die
+   der Satz unter dem Balken traegt. Ohne Stimmen gibt es keine Seite; dann
+   bleibt es bei --muted aus .meta.
+
+   Die Seitenklasse steht von Anfang an im Markup, auch waehrend das
+   Fenster laeuft - das gruene :not() darunter gewinnt so lange ueber sie.
+   Laeuft das Fenster im geoeffneten Browser ab, setzt das Modul nur
+   "voting-window--closed", und die Farbe wechselt von selbst. */
+.voting-window--like {
+    color: var(--agree);
+}
+
+.voting-window--dislike {
+    color: var(--dissent);
+}
+
+.voting-window[data-votes-close]:not(.voting-window--closed) {
+    color: var(--final);
 }
 
 /* Das Bewertungsfenster in der Metazeile.

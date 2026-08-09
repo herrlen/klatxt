@@ -1,4 +1,5 @@
 @php
+    use App\Support\Contest;
     use App\Support\Schema;
     use App\Support\Seo;
 
@@ -129,7 +130,9 @@
                  Angabe. --}}
             @unless ($post->isDraft())
                 &middot;
-                <x-voting-window :closes-at="$post->votesCloseAt()" :closed="$post->votingClosed()"/>
+                <x-voting-window :closes-at="$post->votesCloseAt()"
+                                 :closed="$post->votingClosed()"
+                                 :seite="Contest::namedSide($post->agree_count, $post->dissent_count)"/>
             @endunless
         </p>
 
