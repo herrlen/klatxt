@@ -1,0 +1,90 @@
+# Die Gates aus E8, damit sie nicht an der Disziplin eines einzelnen Laufs
+# haengen. Bis zum 9. August 2026 liefen Pint, Pest, Larastan und der
+# Kontrast-Check ausschliesslich von Hand.
+#
+# PHP 8.3, nicht die neueste Fassung: die Produktion laeuft auf 8.3.31, und
+# composer.json pinnt dieselbe Plattform. Eine CI, die auf 8.4 gruen ist,
+# sagt nichts ueber den Server aus.
+#
+# Node kommt hier nicht vor. Die Assets werden lokal gebaut und mitversioniert
+# (auf dem Server ist kein Node installiert), die Tests brauchen sie nicht.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Mehr braucht kein Schritt in diesem Lauf.
+permissions:
+  contents: read
+
+# Ein neuer Push auf denselben Branch macht den vorigen Lauf gegenstandslos.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Pint, Larastan, Pest, Kontrast
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.3 einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          # sqlite3/pdo_sqlite fuer die Testdatenbank im Speicher, der Rest
+          # ist das, was Laravel 12 voraussetzt.
+          extensions: mbstring, dom, xml, xmlwriter, curl, bcmath, intl, fileinfo, sqlite3, pdo_sqlite
+          coverage: none
+
+      - name: Composer-Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-php83-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php83-
+
+      - name: Abhaengigkeiten installieren
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # Die .env liegt nur auf dem Server. Fuer die Pruefungen genuegt die
+      # Vorlage plus ein Schluessel; die Testdatenbank steht in phpunit.xml
+      # und ist SQLite im Speicher.
+      - name: Umgebung vorbereiten
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Ab hier laeuft jeder Schritt, auch wenn ein vorheriger rot ist:
+      # ein Formatfehler soll keinen fehlgeschlagenen Test verdecken.
+      - name: Pint
+        if: ${{ !cancelled() }}
+        run: ./vendor/bin/pint --test
+
+      # Das Speicherlimit ist kein Detail. Mit den vorgegebenen 128 MB
+      # stuerzt der parallele Worker ab und meldet "Child process error",
+      # was nach einem Fehler im Code aussieht und keiner ist.
+      - name: Larastan
+        if: ${{ !cancelled() }}
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Pest
+        if: ${{ !cancelled() }}
+        run: php artisan test
+
+      - name: Kontrast in beiden Darstellungen
+        if: ${{ !cancelled() }}
+        run: php artisan klatxt:contrast
+
+      # Meldet bekannte Schwachstellen in den Abhaengigkeiten. Bricht den Lauf
+      # bewusst ab: eine Advisory, die niemanden aufhaelt, hat niemand gelesen.
+      - name: composer audit
+        if: ${{ !cancelled() }}
+        run: composer audit --no-interaction
