@@ -1441,7 +1441,25 @@ a.tally:hover {
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: var(--space-sm);
-    padding: var(--space-sm) 0;
+    /* Oben kein eigener Abstand: das Auswahlfeld traegt bereits --touch und
+       zentriert seinen Text darin - ein Innenabstand obendrauf schiebt die
+       Zeile nur von der Kopflinie weg. Unten derselbe --space-md, den ein
+       Beitrag zu seiner Trennlinie haelt, damit die Leiste im Takt der
+       Liste steht und nicht in einem eigenen. */
+    padding: 0 0 var(--space-md);
+    /* Die Linie haengt an der Leiste, nicht am ersten Beitrag: eine leere
+       Liste hat keinen ersten Beitrag, und "noch keine beitraege" stuende
+       sonst ohne Trennung an der Zeile. */
+    border-bottom: 1px solid var(--rule);
+}
+
+/* Steht die Leiste als erstes im Inhalt, ruecken sie und die Kopflinie
+   zusammen: der negative Aussenabstand hebt genau den padding-top auf, den
+   .shell traegt. Nur als erstes Kind - auf der Themenseite stehen Brotkrume
+   und Ueberschrift darueber, und auf der Startseite gelegentlich ein
+   Hinweis. Beide wuerde ein Zug nach oben verschlucken. */
+.shell > .sortbar:first-child {
+    margin-top: calc(var(--space-lg) * -1);
 }
 
 /* Ein natives <select>: Systemrad auf dem Telefon, Tastaturbedienung und
