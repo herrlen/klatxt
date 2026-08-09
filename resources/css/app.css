@@ -1793,10 +1793,33 @@ a.tally:hover {
 /* Die eigene Reiterzeile ist am 5. August 2026 entfallen - die Zahlen im
    Profilkopf (.pnum) tragen die Navigation jetzt selbst. */
 
-/* Listeneintrag: Beitrag oder Kommentar in einer Liste. */
+/* Beitrag in einer Liste - Startseite und Archiv.
+
+   Kein Rahmen, keine Flaeche: --surface und --paper sind derselbe Wert,
+   der Kasten entstand allein durch die Linie ringsum. Was einen Eintrag
+   vom naechsten trennt, ist eine Linie darunter - mehr braucht es nicht,
+   um zu erkennen, wo der naechste Beitrag anfaengt.
+
+   In --rule-soft und nicht in --rule: die Linie soll den Blick fuehren,
+   nicht das Raster zeichnen. */
+.feed-item {
+    padding: var(--space-md) 0;
+    border-bottom: 1px solid var(--rule-soft);
+}
+
+.feed-item:last-child {
+    border-bottom: 0;
+}
+
+/* Listeneintrag: Beitrag oder Kommentar in einer Liste.
+
+   Dieselbe zarte Linie wie im Feed. Bis zum 9. August 2026 stand hier
+   --rule und damit dieselbe Staerke wie unter der Zahlenzeile des
+   Profilkopfs - zwei Ebenen, die verschieden viel bedeuten, sahen gleich
+   aus. */
 .item {
     padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule-soft);
 }
 
 .item:last-child {
