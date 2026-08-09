@@ -612,3 +612,5 @@ Punkt für Punkt, Diffs zeigen.
 Bild- und Dateiuploads · Direktnachrichten · personalisierter Feed · Volltextsuche · Benachrichtigungen per E-Mail · Mobile App · Login über Drittanbieter · öffentliche API · KI-Faktencheck der Kommentare
 
 Der KI-Faktencheck, über den du am Anfang gesprochen hast, gehört bewusst nach dem MVP. Automatisiert generierte Gegendarstellungen auf einer Meinungsplattform werfen eigene Fragen auf — Kennzeichnungspflicht, Haftung für die generierte Aussage, und die Frage, ob du damit die Neutralität als Hostingdienst aufgibst. Das ist ein eigenes Projekt mit eigenem Rechtsrahmen, kein Feature in Sprint 4.
+
+> **Entscheidung (9. August 2026):** Der KI-Faktencheck ist nicht mehr „nach dem MVP", sondern **aus dem Projekt genommen**. Er wird nicht gebaut — auch nicht als stiller Hintergrund-Score. Der Absatz darüber bleibt als Begründung stehen, damit die Überlegung nicht verlorengeht: kommt der Gedanke je wieder, ist er ein eigenes Projekt mit eigenem Rechtsrahmen und beginnt mit einer Änderung von A3 der Entwicklerregeln. Verbindlich steht die Entscheidung dort, nicht hier — dieses Dokument ist ein Planungsstand, keine Regel.

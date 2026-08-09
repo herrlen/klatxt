@@ -68,9 +68,13 @@
 
         Kein digitalSourceType: ohne Angabe wird menschliche Urheberschaft
         angenommen, und das ist hier der Normalfall. Sobald irgendwo maschinell
-        erzeugte Inhalte entstehen - Moderationsantworten, automatische Hinweise,
-        ein späterer KI-Faktencheck - muss der Wert gesetzt werden. Ihn jetzt
-        pauschal zu behaupten wäre dasselbe wie eine erfundene Zahl.
+        erzeugte Inhalte entstehen - Moderationsantworten, automatische Hinweise
+        - muss der Wert gesetzt werden. Ihn jetzt pauschal zu behaupten wäre
+        dasselbe wie eine erfundene Zahl.
+
+        Der KI-Faktencheck stand hier bis zum 9. August 2026 als drittes
+        Beispiel. Er ist aus dem Projekt genommen (A3) und taugt deshalb nicht
+        mehr als Begründung - die Regel darüber gilt unverändert weiter.
     --}}
     <article class="thread-post"
              itemscope
