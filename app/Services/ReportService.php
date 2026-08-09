@@ -42,6 +42,16 @@ class ReportService
      *
      * Alles in einer Transaktion: eine Meldung ohne Protokolleintrag waere
      * ein Vorgang, den es offiziell nie gab.
+     *
+     * $channel haelt fest, auf welchem Weg die Meldung ankam. Seit dem
+     * 8. August 2026 gibt es nur noch einen - die Kontaktadresse -, und
+     * genau deshalb steht er im Protokoll: eine Meldung, die jemand von
+     * Hand aus einer Mail uebertraegt, ist etwas anderes als eine, die ein
+     * Formular selbst erzeugt hat, und im Streitfall muss sich das
+     * unterscheiden lassen.
+     *
+     * $erfasser ist die Person, die sie uebertragen hat. Bei einem
+     * Formular waere das niemand gewesen.
      */
     public function submit(
         Model $inhalt,
@@ -49,8 +59,10 @@ class ReportService
         string $reason,
         ?User $reporter,
         ?string $email,
+        string $channel = 'form',
+        ?User $erfasser = null,
     ): Report {
-        $report = DB::transaction(function () use ($inhalt, $category, $reason, $reporter, $email): Report {
+        $report = DB::transaction(function () use ($inhalt, $category, $reason, $reporter, $email, $channel, $erfasser): Report {
             $report = Report::create([
                 'reference' => $this->newReference(),
                 'reportable_type' => $inhalt->getMorphClass(),
@@ -68,13 +80,18 @@ class ReportService
             ModerationLogEntry::record(
                 ModerationLogEntry::ACTION_REPORT_RECEIVED,
                 $report,
-                $reporter?->id,
-                [
+                // Wer eingetragen hat, sonst wer gemeldet hat. Ausgeschrieben
+                // statt "?->id ?? ?->id": die Frage ist nicht, ob ein Feld
+                // null ist, sondern welche der beiden Personen gehandelt hat.
+                $erfasser !== null ? $erfasser->id : $reporter?->id,
+                array_filter([
                     'category' => $category,
                     'reportable_type' => $inhalt->getMorphClass(),
                     'reportable_id' => $inhalt->getKey(),
                     'anonymous' => $reporter === null,
-                ],
+                    'channel' => $channel,
+                    'erfasst_von' => $erfasser?->pseudonym,
+                ], fn (mixed $wert): bool => $wert !== null),
             );
 
             return $report;
