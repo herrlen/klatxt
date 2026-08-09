@@ -93,6 +93,10 @@ Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Ab
 - ❌ **Kein Karma**, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
 - ❌ **Keine Hashtags.**
 - ❌ **Keine klickbaren Links.** URLs werden als roher Text gerendert: sichtbar, markierbar, kopierbar — nicht anklickbar, kein `target`, keine Vorschau, keine Auto-Verlinkung.
+- ⚠️ **KI-Faktencheck — am 9. August 2026 aus dem Projekt genommen.** Beiträge und Kommentare werden nicht maschinell auf Wahrheitsgehalt geprüft: kein sichtbarer Hinweis, keine Kennzeichnung, keine automatisch erzeugte Gegendarstellung, kein Score im Hintergrund.
+  Die Begründung stand von Anfang an im Sprintplan und bleibt gültig: Kennzeichnungspflicht für maschinell erzeugte Inhalte, Haftung für die generierte Aussage, und die Frage, ob klatxt damit die Neutralität als Hostingdienst aufgibt.
+  **Geparkt, nicht gestrichen.** Der Gedanke bleibt im Sprintplan dokumentiert; eine Wiederaufnahme ist ein eigenes Projekt mit eigenem Rechtsrahmen und ändert zuerst diesen Absatz.
+  Zum Stand: implementiert war er nie — weder Route noch Spalte noch Schalter. Sein Fehlen ist kein Rückstand.
 
 Statt Avataren steht die **Thread-Position als Monospace-Nummer** (`1.1.2.1`).
 
@@ -595,7 +599,7 @@ Zustimmung → `https://schema.org/LikeAction`, Widerspruch → `https://schema.
 - **Vollständiger Text.** Jeder auf der Seite sichtbare Beitrag und Kommentar muss vollständig ausgezeichnet sein. Abgeschnittene Texte mit „mehr anzeigen" verletzen das und schaden zusätzlich in F7.
 - **Zahlen müssen übereinstimmen.** Steht sichtbar „148 Bewertungen, 42 Antworten", dürfen im Markup keine anderen Werte stehen. Abweichende Zähler sind ein Widerspruchssignal — und gleichzeitig ein E7-Verstoß.
 - **Gelöschte Beiträge, die für die Thread-Struktur erhalten bleiben**, bekommen `creativeWorkStatus: "Deleted"` statt eines erfundenen Platzhaltertexts.
-- **`digitalSourceType` ist ab sofort mitzuführen.** Seit März 2026 unterscheidet Google im Forum-Markup zwischen menschlich und maschinell erzeugten Beiträgen. Ohne Angabe wird menschliche Urheberschaft angenommen — was für klatxt der Normalfall und die korrekte Voreinstellung ist. Sobald irgendwo maschinell erzeugte Inhalte entstehen (Moderationsantworten, automatische Hinweise, ein späterer KI-Faktencheck), **muss** der entsprechende Wert gesetzt werden. Das ist die technische Entsprechung von E7 und keine Kür.
+- **`digitalSourceType` ist ab sofort mitzuführen.** Seit März 2026 unterscheidet Google im Forum-Markup zwischen menschlich und maschinell erzeugten Beiträgen. Ohne Angabe wird menschliche Urheberschaft angenommen — was für klatxt der Normalfall und die korrekte Voreinstellung ist. Sobald irgendwo maschinell erzeugte Inhalte entstehen (Moderationsantworten, automatische Hinweise), **muss** der entsprechende Wert gesetzt werden. Der KI-Faktencheck stand hier bis zum 9. August 2026 als drittes Beispiel und ist seitdem aus dem Projekt genommen (A3) — die Regel selbst bleibt davon unberührt. Das ist die technische Entsprechung von E7 und keine Kür.
 - **Roh-URLs im Beitragstext:** Zitiert ein Beitrag eine fremde Quelle, gehört sie als `sharedContent` vom Typ `WebPage` ins Markup. Das macht die Quelle maschinenlesbar, **ohne** sie im Interface anklickbar zu machen — A3 bleibt unberührt.
 - **Kein `agentInteractionStatistic` beim Autor.** Google empfiehlt dort einen Beitragszähler; klatxt zeigt aber bewusst keine Leistungszahlen pro Person (A3). Da strukturierte Daten dem sichtbaren Inhalt entsprechen müssen, wird das Feld **weggelassen** statt erfunden. Bewusster Verzicht auf eine empfohlene Eigenschaft.
 - Validierung mit dem Rich Results Test als CI-Schritt; nach dem ersten Deploy die Berichte in der Search Console beobachten.

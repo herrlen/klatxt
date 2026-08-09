@@ -46,6 +46,13 @@ Absicht. Nicht „ergänzen".
   nur das: folgen und entfolgen. Keine Benachrichtigung, kein
   personalisierter Feed, keine sichtbare Followerzahl, keine Sortierung
   darauf. Die Grenzen stehen in A3 der Entwicklerregeln.
+- ⚠️ Der **KI-Faktencheck** ist seit dem 9. August 2026 aus dem Projekt
+  genommen. Beiträge und Kommentare werden nicht maschinell auf
+  Wahrheitsgehalt geprüft — kein Hinweis, keine Kennzeichnung, keine
+  automatische Gegendarstellung, auch kein stiller Score im Hintergrund.
+  Geparkt, nicht gestrichen: die Begründung steht im Sprintplan, die
+  Grenzen in A3 der Entwicklerregeln. Er war nie implementiert; wer ihn
+  vermisst, hat keine Lücke gefunden.
 - ❌ Kein Profilbild, kein Avatar — auch kein Platzhalter, kein Initialen-Kreis.
   An dieser Stelle steht die **Thread-Position** als Monospace-Nummer (`1.1.2.1`).
 - ❌ Kein Karma, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
