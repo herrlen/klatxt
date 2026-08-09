@@ -12,6 +12,10 @@
     Der Balken steht kompakt darunter wie im Feed, ohne Knöpfe: hier ist
     nichts mehr zu bewerten.
 --}}
+@php
+    use App\Support\Contest;
+@endphp
+
 <x-layouts.app
     :title="__('klatxt.archive.title')"
     :description="__('klatxt.archive.lead')"
@@ -35,7 +39,8 @@
                 &middot;
                 <span>{{ $post->comment_count }} kommentare</span>
                 &middot;
-                <x-voting-window :closed="true"/>
+                <x-voting-window :closed="true"
+                                 :seite="Contest::namedSide($post->agree_count, $post->dissent_count)"/>
             </p>
 
             <h2 class="title-feed" style="margin-bottom: var(--space-sm)">
