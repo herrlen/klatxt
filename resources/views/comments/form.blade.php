@@ -1,5 +1,4 @@
 @php
-    use App\Support\Emoticons;
     use App\Validation\ContentRules;
 
     $grenzen = ContentRules::bounds('comment');
@@ -108,13 +107,6 @@
         <p class="empty-note">
             kurze zustimmung ist erlaubt &mdash; ab {{ $grenzen['min'] }} zeichen.
             die {{ config('klatxt.lengths.post.min') }}-zeichen-regel gilt nur für beiträge.
-        </p>
-
-        <p class="empty-note" style="margin-top: var(--space-sm)">
-            emoji-kürzel werden umgewandelt:
-            @foreach (Emoticons::examples() as $kuerzel => $emoji)
-                <span class="mono">{{ $kuerzel }}</span> wird {{ $emoji }}@if (! $loop->last), @endif
-            @endforeach
         </p>
 
         <div class="dock">
