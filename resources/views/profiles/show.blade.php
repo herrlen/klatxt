@@ -27,8 +27,6 @@
          kommt mit demselben Klick zu der Liste, aus der sie besteht. Eine
          zweite Zeile mit denselben Wörtern stand bis zum 5. August 2026
          darunter. --}}
-    <x-status/>
-
     <x-profile-head :user="$user"
                     :statistik="$statistik"
                     :aktiv="$reiter"

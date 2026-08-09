@@ -24,7 +24,9 @@ it('folgt und entfolgt ueber zwei formulare', function (): void {
     $this->actingAs($ich)
         ->post(route('follows.store', $andere))
         ->assertRedirect(route('profiles.show', $andere))
-        ->assertSessionHas('status', __('klatxt.follow.now_following', ['pseudonym' => 'nordwand']));
+        // Keine Meldung: die Rueckmeldung ist der Knopf, der danach anders
+        // heisst. Ein Kasten daneben sagte dasselbe ein zweites Mal.
+        ->assertSessionMissing('status');
 
     expect(app(FollowUser::class)->follows($ich, $andere))->toBeTrue();
 

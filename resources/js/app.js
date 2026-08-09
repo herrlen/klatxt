@@ -344,8 +344,16 @@ function form(paar, anzahl) {
 }
 
 /**
- * Restdauer in Worten, hoechstens zwei Einheiten. "1 tag 6 stunden" ist
- * genau genug; "1 tag 6 stunden 12 minuten" liest niemand.
+ * Restdauer in Worten - bis hinunter zu den Sekunden, immer.
+ *
+ * Bis zum 9. August 2026 standen hier hoechstens die beiden groessten
+ * Einheiten. Bei mehr als einem Tag Restzeit hiess das: "1 tag 6 stunden",
+ * eine Stunde lang unveraendert. Das Modul lief zwar im Sekundentakt, zu
+ * sehen war davon nichts - eine laufende Anzeige, die stillsteht, ist
+ * keine.
+ *
+ * Fuehrende Nullen fallen weg: "0 tage" sagt nichts. Die Sekunden stehen
+ * immer da, auch bei null, weil genau sie die Bewegung tragen.
  */
 function restdauer(millisekunden, woerter) {
     const sekundenGesamt = Math.floor(millisekunden / SEKUNDE);
@@ -354,22 +362,23 @@ function restdauer(millisekunden, woerter) {
     const minuten = Math.floor((sekundenGesamt % 3600) / 60);
     const sekunden = sekundenGesamt % 60;
 
-    // Immer die beiden groessten Einheiten, die noch etwas beitragen. Drei
-    // waeren nicht genauer, nur laenger - und die kleinste Einheit
-    // aktualisiert sich ohnehin jede Sekunde.
+    const teile = [];
+
     if (tage > 0) {
-        return `${tage} ${form(woerter.day, tage)} ${stunden} ${form(woerter.hour, stunden)}`;
+        teile.push(`${tage} ${form(woerter.day, tage)}`);
     }
 
-    if (stunden > 0) {
-        return `${stunden} ${form(woerter.hour, stunden)} ${minuten} ${form(woerter.minute, minuten)}`;
+    if (teile.length > 0 || stunden > 0) {
+        teile.push(`${stunden} ${form(woerter.hour, stunden)}`);
     }
 
-    if (minuten > 0) {
-        return `${minuten} ${form(woerter.minute, minuten)} ${sekunden} ${form(woerter.second, sekunden)}`;
+    if (teile.length > 0 || minuten > 0) {
+        teile.push(`${minuten} ${form(woerter.minute, minuten)}`);
     }
 
-    return `${sekunden} ${form(woerter.second, sekunden)}`;
+    teile.push(`${sekunden} ${form(woerter.second, sekunden)}`);
+
+    return teile.join(' ');
 }
 
 /**

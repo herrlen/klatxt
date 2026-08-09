@@ -370,16 +370,14 @@ return [
     /*
      * Folgen.
      *
-     * Nüchtern und ohne Zahl. "du folgst :pseudonym" und nicht ":pseudonym
-     * hat jetzt einen follower mehr" - die zweite Formulierung wäre der
-     * Punktestand, den A3 ausschließt, nur in Worten.
+     * Nüchtern und ohne Zahl - und ohne Meldung nach dem Klick: was gilt,
+     * steht auf dem Knopf. "folgen" heißt, du folgst nicht; "nicht mehr
+     * folgen" heißt, du folgst.
      */
     'follow' => [
         'follow' => 'folgen',
         'unfollow' => 'nicht mehr folgen',
         'following' => 'du folgst diesem konto',
-        'now_following' => 'du folgst :pseudonym.',
-        'no_longer' => 'du folgst :pseudonym nicht mehr.',
     ],
 
     'archive' => [

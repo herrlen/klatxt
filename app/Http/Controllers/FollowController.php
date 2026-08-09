@@ -19,6 +19,11 @@ use InvalidArgumentException;
  * Was hier bewusst fehlt: eine Ansicht "meine Abos" und eine Liste
  * "folgen dir". Die erste waere ein personalisierter Feed, die zweite eine
  * sichtbare Followerzahl - beides schliesst A3 aus.
+ *
+ * Und keine Meldung nach dem Klick. E2 verlangt eine sichtbare Rueckmeldung
+ * fuer jede Handlung - die gibt der Knopf selbst: er heisst danach anders.
+ * Ein Kasten ueber dem Namen sagte dasselbe ein zweites Mal und schob den
+ * Kopf der Seite nach unten.
  */
 class FollowController extends Controller
 {
@@ -34,15 +39,13 @@ class FollowController extends Controller
             return redirect()->route('profiles.show', $user);
         }
 
-        return redirect()->route('profiles.show', $user)
-            ->with('status', __('klatxt.follow.now_following', ['pseudonym' => $user->pseudonym]));
+        return redirect()->route('profiles.show', $user);
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $this->folgen->unfollow($request->user(), $user);
 
-        return redirect()->route('profiles.show', $user)
-            ->with('status', __('klatxt.follow.no_longer', ['pseudonym' => $user->pseudonym]));
+        return redirect()->route('profiles.show', $user);
     }
 }

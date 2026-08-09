@@ -419,9 +419,13 @@ select {
     font-weight: var(--weight-strong);
 }
 
+/* 1px ist die schmalste Linie, die jedes Geraet zuverlaessig zeichnet -
+   duenner geht nur ueber Subpixel, und die verschwinden je nach
+   Bildschirm ganz. Statt der Breite gibt deshalb die Farbe nach:
+   --rule-soft statt --rule, sichtbar, aber nur eben. */
 .card {
     background: var(--surface);
-    border: 1px solid var(--rule);
+    border: 1px solid var(--rule-soft);
     padding: var(--space-md);
 }
 
@@ -1932,7 +1936,9 @@ a.tally:hover {
 
    Die Breite steht fest, obwohl der Text jede Sekunde wechselt: ohne
    tabular-nums und eine Mindestbreite zappelt die ganze Metazeile im
-   Sekundentakt, und Bewegung ist genau das, was hier nicht sein darf. */
+   Sekundentakt, und Bewegung ist genau das, was hier nicht sein darf.
+   Seit dem 9. August 2026 laufen die Sekunden immer mit, die Angabe ist
+   damit laenger - die Mindestbreite folgt. */
 .voting-window {
     white-space: nowrap;
     font-weight: var(--weight-strong);
@@ -1941,16 +1947,15 @@ a.tally:hover {
 
 .voting-window[data-votes-close] {
     display: inline-block;
-    min-width: 18ch;
+    min-width: 34ch;
 }
 
 /* Der Endstand ueber der Skala.
 
-   Mittig und unterstrichen, so ausdruecklich gewuenscht. Keine eigene
-   Farbe: die Farben in diesem Block gehoeren Zustimmung und Widerspruch,
-   und eine dritte daneben wuerde eine Seite behaupten, die es hier nicht
-   gibt. Der Unterstrich sitzt tiefer als der Standard, damit er die
-   Unterlaengen nicht schneidet. */
+   Mittig, unterstrichen und gruen, so ausdruecklich gewuenscht. Gruen ist
+   die dritte Farbfamilie neben Zustimmung und Widerspruch - sie bezeichnet
+   keine Seite, sondern den Zustand: fertig. Der Unterstrich sitzt tiefer
+   als der Standard, damit er die Unterlaengen nicht schneidet. */
 .contest-final {
     margin: 0 0 var(--space-xs);
     text-align: center;
@@ -1958,7 +1963,7 @@ a.tally:hover {
     letter-spacing: var(--track-label);
     text-transform: uppercase;
     font-weight: var(--weight-strong);
-    color: var(--muted);
+    color: var(--final);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
