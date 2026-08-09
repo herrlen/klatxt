@@ -46,12 +46,22 @@ foreach ($pflicht as $schluessel) {
 $optionen = tempnam(sys_get_temp_dir(), 'klatxt-dump-');
 chmod($optionen, 0600);
 
+/*
+ * Das Passwort steht in Anfuehrungszeichen, und zwar nicht als Zierde: in
+ * einer MySQL-Optionsdatei beginnt ein '#' einen Kommentar. Unquoted kaeme
+ * von "abc#def" nur "abc" an, und mysqldump antwortete mit "Access denied"
+ * bei voellig korrektem Passwort - ein Fehler, der in die falsche Richtung
+ * zeigt. Innerhalb der Anfuehrungszeichen ist der Backslash das
+ * Fluchtzeichen, deshalb muss er zuerst verdoppelt werden.
+ */
+$passwort = str_replace(['\\', '"'], ['\\\\', '\\"'], $env['DB_PASSWORD']);
+
 file_put_contents($optionen, sprintf(
-    "[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n",
+    "[client]\nhost=%s\nport=%s\nuser=%s\npassword=\"%s\"\n",
     $env['DB_HOST'],
     $env['DB_PORT'],
     $env['DB_USERNAME'],
-    $env['DB_PASSWORD'],
+    $passwort,
 ));
 
 $befehl = sprintf(

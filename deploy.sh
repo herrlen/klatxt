@@ -75,6 +75,16 @@ ssh_cmd "cd $REMOTE_DIR && \
 echo "==> Datenbank sichern"
 ssh_cmd "cd $REMOTE_DIR && php bin/backup-db.php ../backup/klatxt-$STAMP.sql"
 
+# Eine Sicherung ist eine Kopie saemtlicher Konten und erbt die Loeschfrist
+# des Originals nicht - sie braucht eine eigene. 30 Tage, passend zu dem,
+# was die Plattformsicherung aufbewahrt. Ohne das lagen nach neun Tagen
+# vierzig vollstaendige Dumps im Dateisystem.
+#
+# Direkt nach dem Sichern, damit das Verzeichnis sicher existiert, und mit
+# -print, damit im Protokoll steht, was verschwunden ist.
+echo "==> Sicherungen aelter als 30 Tage entfernen"
+ssh_cmd "find $REMOTE_DIR/../backup -maxdepth 1 -name 'klatxt-*.sql' -mtime +30 -print -delete"
+
 echo "==> Migrieren und Caches bauen"
 ssh_cmd "cd $REMOTE_DIR && \
   php artisan migrate --force && \
