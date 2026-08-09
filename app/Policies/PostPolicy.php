@@ -46,15 +46,27 @@ class PostPolicy
     }
 
     /**
-     * Geloescht wird nur, was nie oeffentlich war.
+     * Das eigene Konto darf seinen Beitrag loeschen - auch nach der
+     * Veroeffentlichung.
      *
-     * Anders als beim Bearbeiten gibt es hier keine Spur, die das auffangen
-     * koennte: mit dem Beitrag verschwaende der ganze Thread, und die
-     * Antworten darunter gehoeren anderen.
+     * Bis zum 9. August 2026 ging das nur bei Entwuerfen. Der Grund dafuer
+     * war richtig und gilt weiter: mit dem Beitrag verschwaende der ganze
+     * Strang, und die Antworten darunter gehoeren anderen.
+     *
+     * Was sich geaendert hat, ist die Reichweite des Arguments, nicht das
+     * Argument. Es traegt genau so weit, wie fremde Antworten daran haengen.
+     * Ein Beitrag ohne eine einzige Antwort haengt an niemandem. Wie beides
+     * auseinandergehalten wird, entscheidet PostController::destroy - die
+     * Berechtigung ist hier dieselbe.
+     *
+     * Ein bereits entfernter oder zurueckgezogener Beitrag laesst sich nicht
+     * noch einmal loeschen: da ist nichts mehr, was verschwinden koennte.
      */
     public function delete(User $user, Post $post): bool
     {
-        return $this->owns($user, $post) && $post->isDraft();
+        return $this->owns($user, $post)
+            && ! $post->isRemoved()
+            && ! $post->isWithdrawn();
     }
 
     private function owns(?User $user, Post $post): bool

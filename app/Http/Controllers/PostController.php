@@ -232,14 +232,35 @@ class PostController extends Controller
             ->with('status', 'veröffentlicht.');
     }
 
+    /**
+     * Loescht einen eigenen Beitrag - so weit, wie er einem allein gehoert.
+     *
+     * Ohne Antworten verschwindet die Zeile. Mit Antworten bleibt der
+     * Strang stehen und nur der eigene Text geht: die Antworten darunter
+     * gehoeren anderen, und ein Beitrag, der sie mitnaehme, loeschte
+     * fremde Texte.
+     *
+     * Der Slug bleibt in beiden Faellen vergeben (post_slugs) - eine
+     * geteilte Adresse darf nach einer Loeschung nicht auf einem fremden
+     * Beitrag landen.
+     */
     public function destroy(Post $post): RedirectResponse
     {
         $this->authorize('delete', $post);
 
-        $post->delete();
+        if ($post->isDraft() || $post->comment_count === 0) {
+            $entwurf = $post->isDraft();
+            $post->delete();
+
+            return redirect()
+                ->route('account.show', ['reiter' => $entwurf ? 'entwuerfe' : 'beitraege'])
+                ->with('status', __($entwurf ? 'klatxt.post.draft_deleted' : 'klatxt.post.deleted'));
+        }
+
+        $post->forceFill(['withdrawn_at' => now()])->save();
 
         return redirect()
-            ->route('account.show', ['reiter' => 'entwuerfe'])
-            ->with('status', 'entwurf gelöscht.');
+            ->route('posts.show', $post)
+            ->with('status', __('klatxt.post.withdrawn'));
     }
 }

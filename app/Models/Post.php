@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property ?CarbonInterface $edited_at
  * @property ?CarbonInterface $last_activity_at
  * @property ?CarbonInterface $removed_at
+ * @property ?CarbonInterface $withdrawn_at
  * @property ?CarbonInterface $votes_close_at
  * @property ?int $removed_by
  */
@@ -45,6 +46,7 @@ class Post extends Model
             'edited_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'removed_at' => 'datetime',
+            'withdrawn_at' => 'datetime',
             'votes_close_at' => 'datetime',
             'controversy' => 'float',
         ];
@@ -127,6 +129,27 @@ class Post extends Model
     }
 
     /**
+     * Vom schreibenden Konto zurueckgezogen.
+     *
+     * Getrennt von isRemoved(): das eine ist eine Moderationsmassnahme mit
+     * Begruendungspflicht, das andere die eigene Entscheidung. Sichtbar ist
+     * das Ergebnis dasselbe, der Hinweis an der Stelle nicht.
+     */
+    public function isWithdrawn(): bool
+    {
+        return $this->withdrawn_at !== null;
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeNotWithdrawn(Builder $query): Builder
+    {
+        return $query->whereNull('withdrawn_at');
+    }
+
+    /**
      * Die kanonische Adresse des Beitrags - absolut, ohne Parameter.
      *
      * Es gibt genau eine gueltige Form: kleingeschrieben, ohne abschliessenden
@@ -154,7 +177,7 @@ class Post extends Model
         // Ein entfernter Beitrag bleibt erreichbar, damit der Strang
         // nachvollziehbar bleibt - in den Index gehoert die Seite dann
         // aber nicht mehr.
-        if ($this->isDraft() || $this->isRemoved() || $this->slug === null) {
+        if ($this->isDraft() || $this->isRemoved() || $this->isWithdrawn() || $this->slug === null) {
             return false;
         }
 

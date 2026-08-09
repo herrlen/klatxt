@@ -740,6 +740,14 @@ select {
     margin-left: auto;
 }
 
+/* Loeschen traegt die Widerspruchsfarbe - dieselbe, die auch am Entwurf
+   dafuer steht. Kein eigener Rahmen und keine eigene Flaeche: es ist eine
+   Handlung wie die anderen in der Zeile, nur eine, die nicht
+   zurueckgenommen werden kann. */
+.action--delete {
+    color: var(--dissent);
+}
+
 /* Ausnahme: "melden" nimmt den rechten Platz nie ein.
 
    Bei einem Gast oder an einem Kommentar ohne Antwortrecht ist es der

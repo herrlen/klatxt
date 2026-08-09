@@ -75,6 +75,22 @@ return [
         'edited' => 'bearbeitet',
         'saved' => 'änderungen gespeichert.',
         'edit_hint' => 'der beitrag ist veröffentlicht. eine änderung ist sichtbar als bearbeitung vermerkt, die adresse bleibt dieselbe.',
+
+        /*
+         * Löschen des eigenen Beitrags.
+         *
+         * Zwei Ausgänge, weil es zwei Sachverhalte sind: ohne Antworten
+         * verschwindet der Beitrag wirklich, mit Antworten bleibt der
+         * Strang stehen. Die Rückfrage sagt vorher, welcher der beiden
+         * Fälle gerade zutrifft - hinterher wäre es zu spät.
+         */
+        'delete' => 'löschen',
+        'confirm_delete' => 'diesen beitrag löschen? das lässt sich nicht rückgängig machen.',
+        'confirm_withdraw' => 'diesen beitrag löschen? die antworten darunter bleiben stehen - sie gehören anderen. dein text verschwindet.',
+        'deleted' => 'beitrag gelöscht.',
+        'draft_deleted' => 'entwurf gelöscht.',
+        'withdrawn' => 'dein text ist entfernt. der strang bleibt stehen.',
+        'withdrawn_note' => 'dieser beitrag wurde vom schreibenden konto gelöscht. die antworten darunter bleiben stehen.',
     ],
 
     'auth' => [

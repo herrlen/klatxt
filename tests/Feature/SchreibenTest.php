@@ -207,7 +207,7 @@ it('zeigt die bearbeitung am beitrag und im markup', function (): void {
         ->not->toContain(route('posts.edit', $post));
 });
 
-it('laesst einen fremden veroeffentlichten beitrag nicht bearbeiten und keinen loeschen', function (): void {
+it('laesst einen fremden veroeffentlichten beitrag weder bearbeiten noch loeschen', function (): void {
     $fremd = User::factory()->create();
     $post = app(PostService::class)->createPublished(
         $fremd, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
@@ -216,11 +216,81 @@ it('laesst einen fremden veroeffentlichten beitrag nicht bearbeiten und keinen l
     $this->actingAs($this->user)->get(route('posts.edit', $post))->assertForbidden();
     $this->actingAs($this->user)->put(route('posts.update', $post), beitragsdaten())->assertForbidden();
 
-    // Geloescht wird auch der eigene veroeffentlichte Beitrag nicht: mit ihm
-    // verschwaende der ganze Thread, und die Antworten gehoeren anderen.
-    $this->actingAs($fremd)->delete(route('posts.destroy', $post))->assertForbidden();
+    // Fremd bleibt fremd. Seit dem 9. August 2026 darf das schreibende
+    // Konto seinen Beitrag loeschen - jedes andere weiterhin nicht.
+    $this->actingAs($this->user)->delete(route('posts.destroy', $post))->assertForbidden();
 
     expect($post->refresh()->title)->toBe(beitragsdaten()['title']);
+});
+
+it('loescht den eigenen beitrag ganz, solange keine antwort daran haengt', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    $this->actingAs($this->user)
+        ->delete(route('posts.destroy', $post))
+        ->assertRedirect(route('account.show', ['reiter' => 'beitraege']));
+
+    // Nichts haengt daran, also verschwindet die Zeile.
+    expect(Post::find($post->id))->toBeNull();
+});
+
+it('nimmt beim eigenen beitrag mit antworten nur den eigenen text', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    $andere = User::factory()->create();
+    app(CommentService::class)->create($post, $andere, 'Diese antwort gehoert jemand anderem und bleibt stehen.');
+
+    $this->actingAs($this->user)
+        ->delete(route('posts.destroy', $post->fresh()))
+        ->assertRedirect(route('posts.show', $post));
+
+    $post->refresh();
+
+    // Der Strang bleibt: die Antworten darunter gehoeren anderen.
+    expect($post)->not->toBeNull();
+    expect($post->isWithdrawn())->toBeTrue();
+    expect(Comment::where('post_id', $post->id)->count())->toBe(1);
+
+    $html = $this->get(route('posts.show', ['post' => $post->slug]))->assertOk()->getContent();
+
+    expect($html)->toContain(__('klatxt.post.withdrawn_note'))
+        ->toContain('Diese antwort gehoert jemand anderem und bleibt stehen.')
+        ->not->toContain(beitragsdaten()['body']);
+});
+
+it('nimmt einen zurueckgezogenen beitrag aus liste, suche und sitemap', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    app(CommentService::class)->create($post, User::factory()->create(), 'Eine antwort, damit der strang stehen bleibt.');
+
+    $this->actingAs($this->user)->delete(route('posts.destroy', $post->fresh()));
+
+    $this->get('/')->assertDontSee(beitragsdaten()['title']);
+
+    $this->get(route('posts.show', ['post' => $post->slug]))
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow', false);
+});
+
+it('loescht keinen beitrag zweimal', function (): void {
+    $post = app(PostService::class)->createPublished(
+        $this->user, beitragsdaten()['title'], beitragsdaten()['body'], $this->topic
+    );
+
+    app(CommentService::class)->create($post, User::factory()->create(), 'Eine antwort, damit der strang stehen bleibt.');
+
+    $this->actingAs($this->user)->delete(route('posts.destroy', $post->fresh()));
+
+    // Da ist nichts mehr, was verschwinden koennte.
+    $this->actingAs($this->user)
+        ->delete(route('posts.destroy', $post->fresh()))
+        ->assertForbidden();
 });
 
 it('laesst ohne bestaetigte adresse nicht schreiben', function (): void {

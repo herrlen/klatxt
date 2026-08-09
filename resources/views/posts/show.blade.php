@@ -41,7 +41,9 @@
          Meta-Description stehen. Sonst wäre er über die Vorschau in jeder
          Trefferliste weiter lesbar - entfernt wäre er dann nur dort, wo
          ohnehin niemand hinsieht. --}}
-    :description="$post->isRemoved() ? __('klatxt.removed.post') : Seo::description($post->body)"
+    :description="$post->isRemoved() || $post->isWithdrawn()
+        ? __('klatxt.removed.post')
+        : Seo::description($post->body)"
     :canonical="$post->canonicalUrl()"
     :indexable="$post->isIndexable()"
     og-type="article"
@@ -155,7 +157,7 @@
                 {{-- Bewerten, ohne etwas schreiben zu müssen. Nach Ablauf
                      stehen dieselben Zahlen still da - dieselbe Zeile,
                      dieselbe Höhe, kein Sprung. --}}
-                @unless ($post->isDraft() || $post->isRemoved())
+                @unless ($post->isDraft() || $post->isRemoved() || $post->isWithdrawn())
                     <x-vote-buttons
                         :votable="$post"
                         :route="route('votes.post', $post)"
@@ -180,6 +182,12 @@
         @if ($post->isRemoved())
             <meta itemprop="creativeWorkStatus" content="Deleted">
             <p class="deleted-note">{{ __('klatxt.removed.post') }}</p>
+        @elseif ($post->isWithdrawn())
+            {{-- Selbst gelöscht, nicht moderiert. Derselbe Effekt, ein
+                 anderer Satz: wer das liest, soll nicht raten müssen, ob
+                 hier jemand eingegriffen hat. --}}
+            <meta itemprop="creativeWorkStatus" content="Deleted">
+            <p class="deleted-note">{{ __('klatxt.post.withdrawn_note') }}</p>
         @else
             <x-body-text :text="$post->body" itemprop="text"/>
         @endif
@@ -190,12 +198,33 @@
              steht. --}}
         {{-- An einem entfernten Beitrag gibt es nichts mehr zu tun: nicht
              antworten, nicht bearbeiten, und melden schon gar nicht. --}}
-        @if (! $post->isRemoved() && ($darfAntworten || $darfBearbeiten))
+        @if (! $post->isRemoved() && ! $post->isWithdrawn() && ($darfAntworten || $darfBearbeiten))
             <div class="actions">
                 @if ($darfBearbeiten)
                     <x-act-button :href="route('posts.edit', $post)">
                         {{ __('klatxt.post.edit') }}
                     </x-act-button>
+
+                    {{-- Löschen steht zwischen Bearbeiten und Antworten:
+                         beides links sind Handlungen am eigenen Beitrag,
+                         rechts steht die Handlung für alle anderen.
+
+                         Die Rückfrage nennt vorher, welcher der beiden
+                         Fälle eintritt - ohne Antworten verschwindet der
+                         Beitrag, mit Antworten bleibt der Strang stehen
+                         und nur der eigene Text geht. Hinterher wäre die
+                         Auskunft wertlos. --}}
+                    <form method="POST"
+                          action="{{ route('posts.destroy', $post) }}"
+                          data-confirm="{{ $post->comment_count === 0
+                              ? __('klatxt.post.confirm_delete')
+                              : __('klatxt.post.confirm_withdraw') }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-act-button type="submit" variant="delete">
+                            {{ __('klatxt.post.delete') }}
+                        </x-act-button>
+                    </form>
                 @endif
 
                 @if ($darfAntworten)

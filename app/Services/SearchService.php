@@ -63,7 +63,7 @@ class SearchService
     {
         return Post::query()
             ->published()
-            ->notRemoved()
+            ->notRemoved()->notWithdrawn()
             ->whereNotNull('slug')
             ->with('topic:id,name,slug')
             ->tap(fn (Builder $q) => $this->matchen($q, $begriff, ['title', 'body']))
@@ -83,7 +83,7 @@ class SearchService
         return Comment::query()
             ->notRemoved()
             ->with(['post:id,title,slug,published_at', 'user:id,pseudonym'])
-            ->whereHas('post', fn (Builder $q) => $q->published()->notRemoved()->whereNotNull('slug'))
+            ->whereHas('post', fn (Builder $q) => $q->published()->notRemoved()->notWithdrawn()->whereNotNull('slug'))
             ->tap(fn (Builder $q) => $this->matchen($q, $begriff, ['body']))
             ->orderByDesc('created_at')
             ->limit($limit)
