@@ -5,6 +5,10 @@
     dieselbe Liste in anderer Reihenfolge, keine eigene Seite. Ohne das
     entstünden aus einer Liste so viele Dokumente, wie es Sortierungen gibt.
 --}}
+@php
+    use App\Support\Contest;
+@endphp
+
 <x-layouts.app
     description="klatxt ist eine Meinungsplattform. Nutzerinnen und Nutzer veröffentlichen eine These, andere antworten in Threads und bewerten mit Zustimmung oder Widerspruch. Was strittig ist, steht oben."
     :canonical="url('/')"
@@ -26,6 +30,15 @@
                 &middot;
                 <span>{{ $post->created_at->diffForHumans() }}</span> &middot;
                 <span>{{ $post->comment_count }} kommentare</span>
+                &middot;
+                {{-- Das Bewertungsfenster steht auch in der Liste: läuft es
+                     noch, ist die Restzeit grün und zählt mit; ist es
+                     durch, trägt der Satz die Farbe der Seite, die vorn
+                     liegt. Ohne die Angabe sieht ein abgeschlossener
+                     Beitrag in der Liste aus wie ein offener. --}}
+                <x-voting-window :closes-at="$post->votesCloseAt()"
+                                 :closed="$post->votingClosed()"
+                                 :seite="Contest::namedSide($post->agree_count, $post->dissent_count)"/>
             </p>
 
             <h2 class="title-feed" style="margin-bottom: var(--space-sm)">
@@ -33,8 +46,12 @@
             </h2>
 
             {{-- Bewertet wird im Beitrag, nicht in der Liste: ein Urteil
-                 über einen Titel ist kein Urteil über eine Position. --}}
-            <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count"/>
+                 über einen Titel ist kein Urteil über eine Position. Der
+                 Endstand steht trotzdem hier - er sagt, ob die Zahlen
+                 darunter noch wandern oder feststehen. --}}
+            <x-contest-bar :agree="$post->agree_count"
+                           :dissent="$post->dissent_count"
+                           :closed="$post->votingClosed()"/>
         </article>
     @empty
         <p class="empty-note">noch keine beiträge.</p>

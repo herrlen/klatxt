@@ -47,7 +47,9 @@
                 <a href="{{ route('posts.show', $post) }}" class="plain">{{ $post->title }}</a>
             </h2>
 
-            <x-contest-bar :agree="$post->agree_count" :dissent="$post->dissent_count"/>
+            <x-contest-bar :agree="$post->agree_count"
+                           :dissent="$post->dissent_count"
+                           :closed="true"/>
         </article>
     @empty
         <p class="empty-note">{{ __('klatxt.archive.empty') }}</p>
