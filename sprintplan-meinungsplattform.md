@@ -81,6 +81,52 @@ Sprint 6.
 
 ---
 
+## Stand 9. August 2026
+
+Der Plan darüber ist vom Juli. Was seither passiert ist, steht hier, damit die
+nächste Sitzung nicht mit einer veralteten Karte beginnt.
+
+**klatxt ist live.** `klatxt.de` liefert aus, mit echten Konten, Beiträgen und
+Stimmen. Sprint 0 bis 5 sind durch: Accounts mit Export und Löschung, Beiträge
+und verschachtelte Kommentare, Bewertung und Sortierung, Moderation mit
+DSA-Meldeverfahren, Rechtstexte mit versionierter Zustimmung und Re-Consent,
+Cookie-Audit.
+
+**Sprint 6 wurde dabei teilweise übersprungen.** Sein Ziel heißt „abgesichert,
+überwacht, wiederherstellbar — und geht live". Live war zuerst.
+
+| P0 aus Sprint 6 | Stand |
+|---|---|
+| Security-Header | teilweise. CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS fehlt** — weder in der Anwendung noch in einer `.htaccess` |
+| Backup-Wiederherstellung **testen** | ✅ am 9. August durchgeführt, Protokoll in [`docs/backup-restore.md`](docs/backup-restore.md). Getestet ist der Dump-Weg; die Plattformsicherung von mittwald hat einen eigenen Mechanismus und bleibt offen |
+| `composer audit` clean | ✅ keine Advisories |
+| Log-Retention, IP-Hashing prüfen | offen |
+| Incident-Response-Plan (72 h, Art. 33) | offen — und Voraussetzung dafür, dass die getestete Sicherung im Ernstfall auch jemand einspielt |
+| DSFA-Schwellwertanalyse dokumentieren | offen |
+
+**Es gibt weiterhin keine CI.** `.github/` existiert nicht. Pint, Pest, Larastan
+und `klatxt:contrast` laufen ausschließlich von Hand. Die Gates aus E8 hängen
+damit an der Disziplin des einzelnen Laufs statt an einem Prüfschritt — der
+Punkt mit der größten Hebelwirkung im offenen Rest.
+
+**Sprint 7** steht bei 10 von 17. Die beiden offenen P0 haben je einen Haken,
+der vor der Umsetzung geklärt gehört:
+
+- **OG-Bilder** bleiben daran hängen, dass die Hausschrift nur als WOFF2 in
+  `public/fonts` liegt; GD und Imagick brauchen TTF. Die Datei nachzulegen ist
+  eine Entscheidung über den Auslieferungsumfang, keine Fleißarbeit.
+- **410 für gelöschte Beiträge** kollidiert mit einer Produktentscheidung: ein
+  entfernter Beitrag bleibt als Notiz stehen, damit die Antworten darunter
+  nachvollziehbar bleiben. Ein 410 auf den Thread nimmt der These die ganze
+  Diskussion mit. Auflösbar wäre es differenziert — 410 nur ohne Antworten,
+  sonst 200 mit `noindex` —, aber das ist eine Produktentscheidung und keine
+  SEO-Umsetzung.
+
+**Vorgeschlagene Reihenfolge:** Incident-Response-Plan und DSFA-Notiz (beides
+kurze Dokumente, beide P0), dann CI, dann HSTS, dann zurück in Sprint 7.
+
+---
+
 ## Sprint 0 — Fundament: Hosting, Repo, Rechtsrahmen
 
 **Sprintziel:** Eine leere Laravel-App läuft per Git-Deploy auf Staging und Produktion, und der datenschutzrechtliche Papierkram existiert, bevor der erste Datensatz entsteht.
