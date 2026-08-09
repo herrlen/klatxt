@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * @property string $body
+ * @property string $position
  * @property ?CarbonInterface $removed_at
  * @property ?CarbonInterface $votes_close_at
  * @property ?int $removed_by
