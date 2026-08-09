@@ -27,7 +27,7 @@ class TopicController extends Controller
     {
         return view('topics.index', [
             'topics' => Topic::query()
-                ->withCount(['posts' => fn ($query) => $query->published()->notRemoved()])
+                ->withCount(['posts' => fn ($query) => $query->published()->notRemoved()->notWithdrawn()])
                 ->orderBy('name')
                 ->get(),
         ]);

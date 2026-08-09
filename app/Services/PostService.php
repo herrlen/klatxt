@@ -171,7 +171,7 @@ class PostService
 
         return Post::query()
             ->published()
-            ->notRemoved()
+            ->notRemoved()->notWithdrawn()
             ->where('topic_id', $post->topic_id)
             ->whereKeyNot($post->id)
             ->orderByDesc('controversy')
@@ -196,7 +196,7 @@ class PostService
 
         return Post::query()
             ->published()
-            ->notRemoved()
+            ->notRemoved()->notWithdrawn()
             /*
              * Kein Filter auf das Bewertungsfenster.
              *
@@ -237,7 +237,7 @@ class PostService
     {
         return Post::query()
             ->published()
-            ->notRemoved()
+            ->notRemoved()->notWithdrawn()
             ->votingClosed()
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
             ->orderByDesc('controversy')
