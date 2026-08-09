@@ -1793,6 +1793,17 @@ a.tally:hover {
 /* Die eigene Reiterzeile ist am 5. August 2026 entfallen - die Zahlen im
    Profilkopf (.pnum) tragen die Navigation jetzt selbst. */
 
+/* Der Beitrag auf seiner eigenen Seite.
+
+   Auch hier kein Rahmen. Er umschloss einen einzelnen Beitrag und
+   trennte damit nichts von nichts - die Seite besteht ohnehin nur aus
+   ihm und dem Strang darunter. Der Innenabstand faellt seitlich weg,
+   damit der Text auf derselben Kante steht wie alles andere auf der
+   Seite; die Linie zum Strang zieht der Abstand, nicht ein Strich. */
+.thread-post {
+    padding: var(--space-md) 0;
+}
+
 /* Beitrag in einer Liste - Startseite und Archiv.
 
    Kein Rahmen, keine Flaeche: --surface und --paper sind derselbe Wert,
