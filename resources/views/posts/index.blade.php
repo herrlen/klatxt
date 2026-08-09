@@ -12,7 +12,7 @@
     <x-sortbar :aktiv="$sort" :themen="$themen"/>
 
     @forelse ($posts as $post)
-        <article class="card" style="margin-bottom: var(--space-md)">
+        <article class="feed-item">
             <p class="meta" style="margin-bottom: var(--space-xs)">
                 @if ($post->topic)
                     <span>{{ $post->topic->name }}</span> &middot;
