@@ -226,3 +226,44 @@ it('faerbt den endstand ueber einen token, nicht ueber einen hexcode', function 
 
     expect($css)->toMatch('/\.contest-final\s*\{[^}]*color:\s*var\(--final\)/');
 });
+
+it('haelt die sortierleiste im takt der liste', function (): void {
+    /*
+     * Drei Werte, die beim naechsten Umbau still zurueckwandern wuerden:
+     * die Leiste traegt oben keinen eigenen Abstand mehr, die Linie
+     * darunter sitzt auf demselben Token wie der Abstand zwischen zwei
+     * Beitraegen, und der Zug nach oben rechnet mit genau dem Innenabstand,
+     * den .shell wirklich hat. Faellt eines davon aus, franst die Liste
+     * oben wieder aus - sichtbar nur im Screenshot, sonst nirgends.
+     */
+    $css = ohneKommentare((string) file_get_contents(resource_path('css/app.css')));
+
+    preg_match('/\.sortbar\s*\{([^}]*)\}/', $css, $leiste);
+    preg_match('/\.feed-item\s*\{([^}]*)\}/', $css, $beitrag);
+
+    expect($leiste[1] ?? '')->not->toBeEmpty()
+        ->and($beitrag[1] ?? '')->not->toBeEmpty();
+
+    // Der Zielwert wird abgeleitet, nicht danebengeschrieben: er ist der
+    // Abstand, den ein Beitrag zu seiner Trennlinie haelt.
+    preg_match('/padding:\s*var\((--space-[a-z]+)\)\s+0/', $beitrag[1], $takt);
+
+    expect($takt[1] ?? null)->not->toBeNull();
+
+    // Oben nichts, unten derselbe Takt.
+    expect($leiste[1])->toMatch('/padding:\s*0\s+0\s+var\('.$takt[1].'\)\s*;/');
+
+    // Die Linie haengt an der Leiste - eine leere Liste hat keinen ersten
+    // Beitrag, an dem sie sonst haengen koennte.
+    expect($leiste[1])->toMatch('/border-bottom:\s*1px solid var\(--rule\)\s*;/');
+
+    // Der Anschluss an die Kopflinie laeuft ueber denselben Token, den
+    // .shell oben als Innenabstand traegt.
+    expect($css)->toMatch(
+        '/\.shell\s*>\s*\.sortbar:first-child\s*\{[^}]*margin-top:\s*calc\(var\(--space-lg\)\s*\*\s*-1\)/'
+    );
+
+    $layout = (string) file_get_contents(resource_path('views/components/layouts/app.blade.php'));
+
+    expect($layout)->toContain('padding-top: var(--space-lg)');
+});
