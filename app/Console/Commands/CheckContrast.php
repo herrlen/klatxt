@@ -35,7 +35,7 @@ class CheckContrast extends Command
      * `rule` steht hier ausschliesslich als Linienfarbe. Sie ist niemals
      * Textfarbe - dafuer reicht sie in keinem Theme.
      *
-     * @var list<array{vorne: string, hinten: string, text: bool}>
+     * @var list<array{vorne: string, hinten: string, text: bool, dekorativ?: bool}>
      */
     private const PAARE = [
         ['vorne' => 'ink', 'hinten' => 'paper', 'text' => true],
@@ -48,6 +48,28 @@ class CheckContrast extends Command
         ['vorne' => 'dissent', 'hinten' => 'surface', 'text' => true],
         ['vorne' => 'rule', 'hinten' => 'paper', 'text' => false],
         ['vorne' => 'rule', 'hinten' => 'surface', 'text' => false],
+
+        /*
+         * Der Endstand ueber der Skala. Text, also 4,5:1 - dass er nur ein
+         * Wort ist, aendert daran nichts.
+         */
+        ['vorne' => 'final', 'hinten' => 'paper', 'text' => true],
+        ['vorne' => 'final', 'hinten' => 'surface', 'text' => true],
+
+        /*
+         * Die weiche Linie um die Karten: dekorativ, ohne Mindestwert.
+         *
+         * WCAG 1.4.11 verlangt 3:1 fuer Bedienelemente und Zustaende. Eine
+         * Rahmenlinie, die einen Textblock gruppiert, ist keines von
+         * beiden - sie traegt keine Information, die verloren ginge, wenn
+         * man sie nicht saehe. Der Block steht auf --surface und hebt sich
+         * schon dadurch ab.
+         *
+         * Sie steht trotzdem in dieser Liste und nicht ausserhalb: der Wert
+         * soll im Bericht auftauchen. Was nicht gemessen wird, driftet.
+         */
+        ['vorne' => 'rule-soft', 'hinten' => 'paper', 'text' => false, 'dekorativ' => true],
+        ['vorne' => 'rule-soft', 'hinten' => 'surface', 'text' => false, 'dekorativ' => true],
 
         /*
          * Die Themenfarben. Auf jedem Chip steht `ink`, und jede einzelne
@@ -107,7 +129,7 @@ class CheckContrast extends Command
 
     /**
      * @param  array<string, string>  $tokens
-     * @param  array{vorne: string, hinten: string, text: bool}  $paar
+     * @param  array{vorne: string, hinten: string, text: bool, dekorativ?: bool}  $paar
      * @return array<string, mixed>|null
      */
     private function pruefen(string $theme, array $tokens, array $paar): ?array
@@ -120,7 +142,11 @@ class CheckContrast extends Command
         }
 
         $verhaeltnis = Contrast::ratio($tokens[$paar['vorne']], $tokens[$paar['hinten']]);
-        $grenze = $paar['text'] ? Contrast::TEXT_MIN : Contrast::NON_TEXT_MIN;
+
+        // Dekorativ heisst: gemessen wird, gefordert wird nichts.
+        $grenze = ($paar['dekorativ'] ?? false)
+            ? 0.0
+            : ($paar['text'] ? Contrast::TEXT_MIN : Contrast::NON_TEXT_MIN);
 
         return [
             'theme' => $theme,

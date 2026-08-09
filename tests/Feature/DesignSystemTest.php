@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
 /*
@@ -181,4 +182,47 @@ it('schliesst jeden kommentar im stylesheet', function (): void {
 
         expect($zu)->toBe($auf, "{$datei}: {$auf} mal /* und {$zu} mal */");
     }
+});
+
+it('haelt die dekorative linie aus der kontrastpflicht heraus, aber in der messung', function (): void {
+    /*
+     * --rule-soft ist die Umrandung der Karten und liegt hell bei 1,37:1 -
+     * weit unter den 3:1, die das Projekt fuer Linien fordert. Das ist
+     * Absicht: WCAG 1.4.11 gilt fuer Bedienelemente und Zustaende, nicht
+     * fuer eine Rahmenlinie um einen Textblock, und die Karte hebt sich
+     * ohnehin ueber --surface ab.
+     *
+     * Der Test haelt beides fest: die Ausnahme gilt genau fuer diesen einen
+     * Token, und sie faellt nicht aus der Messung. Was nicht gemessen wird,
+     * driftet.
+     */
+    Artisan::call('klatxt:contrast', ['--json' => true]);
+
+    /** @var list<array{paar: string, grenze: float|int}> $bericht */
+    $bericht = (array) json_decode(Artisan::output(), true);
+
+    $fuer = fn (string $paar): array => array_values(
+        array_filter($bericht, fn (array $befund): bool => $befund['paar'] === $paar)
+    );
+
+    $dekorativ = $fuer('rule-soft auf paper');
+
+    expect($dekorativ)->not->toBeEmpty();
+
+    foreach ($dekorativ as $befund) {
+        expect((float) $befund['grenze'])->toBe(0.0);
+    }
+
+    // Und die tragende Linie behaelt ihre Grenze.
+    $tragend = $fuer('rule auf paper');
+
+    foreach ($tragend as $befund) {
+        expect((float) $befund['grenze'])->toBeGreaterThan(0.0);
+    }
+});
+
+it('faerbt den endstand ueber einen token, nicht ueber einen hexcode', function (): void {
+    $css = (string) file_get_contents(resource_path('css/app.css'));
+
+    expect($css)->toMatch('/\.contest-final\s*\{[^}]*color:\s*var\(--final\)/');
 });

@@ -38,6 +38,22 @@
     /* 3,36:1 auf Weiss. Reine Linienfarbe, nie Textfarbe. */
     --rule: #8C8C8C;
 
+    /* Die weiche Linie: nur die Umrandung der Karten.
+       Sie gruppiert und bedient nichts - WCAG 1.4.11 gilt fuer
+       Bedienelemente und Zustaende, nicht fuer eine Rahmenlinie um einen
+       Textblock. Deshalb darf sie unter 3:1 liegen, und deshalb steht sie
+       im Kontrastbefehl als "dekorativ" und nicht als "Linie".
+       Ueberall sonst gilt weiter --rule. */
+    --rule-soft: #DCDCDC;
+
+    /* Der Endstand.
+       Die dritte Farbfamilie neben --agree und --dissent, seit dem
+       9. August 2026. Die Designspezifikation hatte genau das
+       ausgeschlossen; sie kommt auf ausdruecklichen Wunsch dazu und
+       ausschliesslich fuer das Wort ueber der Skala. Sie bezeichnet
+       keine Seite - gruen heisst hier "fertig", nicht "Zustimmung". */
+    --final: #1E6B3A;
+
     /* 5,10:1 auf Weiss. Damit ist --muted erstmals auf jedem Grund
        zulaessig - vorher scheiterte es an --paper mit 4,41:1. */
     --muted: #6E6E6E;
@@ -206,6 +222,11 @@
        und der liegt bei halber Deckkraft - sonst waere er ein weisser Block. */
     --rule: #FFFFFF;
 
+    /* Auf Schwarz traegt eine sehr helle Linie zu viel. Die weiche Linie
+       ist hier ein dunkles Grau - sie soll den Block andeuten, nicht ihn
+       einrahmen. */
+    --rule-soft: #3A3A3A;
+
     /* 6,08:1 auf Schwarz. */
     --muted: #8A8A8A;
 
@@ -215,6 +236,10 @@
 
     /* 9,92:1 auf Schwarz. Aufgehellte Pflaume. */
     --dissent: #E79BC8;
+
+    /* Wie --agree und --dissent aufgehellt: #1E6B3A erreicht auf Schwarz
+       nur 2,4:1 und faellt damit unter jede Textgrenze. */
+    --final: #6FD694;
 
     /* Derselbe Farbkreis, nur dunkel abgemischt: gleicher Farbton je Thema,
        niedrige Helligkeit gegen Schwarz. Die hellen Werte von oben zu
@@ -260,9 +285,14 @@
         --paper: #000000;
         --surface: #000000;
         --rule: #FFFFFF;
+        --rule-soft: #3A3A3A;
         --muted: #8A8A8A;
         --agree: #93A7FF;
         --dissent: #E79BC8;
+
+    /* Wie --agree und --dissent aufgehellt: #1E6B3A erreicht auf Schwarz
+       nur 2,4:1 und faellt damit unter jede Textgrenze. */
+    --final: #6FD694;
 
         --topic-arbeit: #381717;
         --topic-bildung: #20412A;
