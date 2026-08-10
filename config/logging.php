@@ -52,9 +52,21 @@ return [
 
     'channels' => [
 
+        /*
+         * Voreinstellung 'daily' statt 'single'.
+         *
+         * Die Produktion setzt LOG_STACK nicht und schrieb deshalb bis zum
+         * 10. August 2026 in eine einzige laravel.log, die seit dem ersten
+         * Tag wuchs und nie rotierte. Ein Log ohne Frist ist ein Speicher
+         * ohne Loeschkonzept - selbst wenn heute nichts Personenbezogenes
+         * darin steht, gilt die Frist fuer den Fall, dass doch einmal etwas
+         * hineinlaeuft.
+         *
+         * 'daily' rotiert taeglich und raeumt nach LOG_DAILY_DAYS (14) auf.
+         */
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 
