@@ -97,7 +97,7 @@ Cookie-Audit.
 
 | P0 aus Sprint 6 | Stand |
 |---|---|
-| Security-Header | teilweise. CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS fehlt** — weder in der Anwendung noch in einer `.htaccess` |
+| Security-Header | ✅ CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS ist am 10. August 2026 bewusst weggelassen worden** — das ist keine Lücke. Begründung und die Bedingungen, unter denen es wieder anzusehen ist, stehen als Kommentar über `headers` in derselben Datei |
 | Backup-Wiederherstellung **testen** | ✅ am 9. August durchgeführt, Protokoll in [`docs/backup-restore.md`](docs/backup-restore.md). Getestet ist der Dump-Weg; die Plattformsicherung von mittwald hat einen eigenen Mechanismus und bleibt offen |
 | `composer audit` clean | ✅ keine Advisories |
 | Log-Retention, IP-Hashing prüfen | offen |
