@@ -58,6 +58,27 @@ return [
 
     /*
      * Weitere Kopfzeilen, die nichts kosten und einiges abfangen.
+     *
+     * Strict-Transport-Security fehlt hier nicht, sondern ist am
+     * 10. August 2026 bewusst weggelassen worden. Das ist keine Luecke, die
+     * jemand nachtraegt.
+     *
+     * Was damit offen bleibt: der allererste Aufruf einer Adresse geht
+     * unverschluesselt hinaus, bevor die Umleitung auf HTTPS greift. Wer
+     * das Netz kontrolliert, in dem der Aufruf startet, kann ihn abfangen
+     * und eine Kopie ausliefern - und ein Passwort mitnehmen, das dort
+     * eingegeben wird. Der Angriff ist echt, aber unwahrscheinlich, und
+     * klatxt verarbeitet keine Zahlungsdaten.
+     *
+     * Was gegen ein schnelles Setzen sprach: HSTS ist die eine Kopfzeile,
+     * die sich nicht zuruecknehmen laesst. Browser merken sie sich fuer die
+     * volle angegebene Dauer, und mit "preload" auch ueber die eigene
+     * Domain hinaus.
+     *
+     * Wieder ansehen, sobald einer dieser Faelle eintritt: es gibt eine
+     * zweite Subdomain, es gibt einen Login-Bereich mit mehr als
+     * Pseudonymen, oder klatxt nimmt Zahlungen entgegen. Dann mit kurzer
+     * Laufzeit anfangen, nicht mit einem Jahr.
      */
     'headers' => [
         'X-Content-Type-Options' => 'nosniff',
