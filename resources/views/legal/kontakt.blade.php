@@ -48,6 +48,34 @@
         wofür es in der oberfläche keinen weg gibt.
     </p>
 
+    {{--
+        Die foermliche Benennung nach Art. 11 und 12 DSA.
+
+        Sie fehlte bis zum 11. August 2026, obwohl die Oberflaeche das Wort
+        "kontaktstelle" bereits benutzt - auf der Sperrseite und in den
+        Bedingungen. Der Weg war nie verstellt, beide Stellen verlinken auf
+        diese Seite; es fehlte der Begriff, auf den sie sich beziehen.
+
+        Art. 11 Abs. 3 verlangt ausdruecklich die Angabe der Sprache. Ohne
+        sie ist die Stelle benannt, aber nicht benutzbar.
+    --}}
+    <h2 class="eyebrow">kontaktstelle nach art. 11 und 12 dsa</h2>
+    <p class="body-text">
+        dieselbe adresse ist die zentrale kontaktstelle im sinne der
+        verordnung (eu) 2022/2065 - für behörden nach art. 11 und für
+        nutzerinnen und nutzer nach art. 12. es gibt keine zweite stelle
+        und keinen anderen weg dorthin.
+    </p>
+    <p class="body-text">
+        die verständigung läuft elektronisch und auf deutsch.
+    </p>
+    <p class="body-text">
+        der anbieter ist in der union niedergelassen; ein vertreter nach
+        art. 13 dsa ist deshalb nicht zu benennen. wer das prüfen will,
+        findet die anschrift im
+        <a href="{{ route('legal.impressum') }}" class="plain">impressum</a>.
+    </p>
+
     <h2 class="eyebrow">rechtswidrige inhalte melden</h2>
     <p class="body-text">
         das ist der weg nach art. 16 der verordnung (eu) 2022/2065 (digital

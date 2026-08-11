@@ -115,6 +115,25 @@ it('macht aus der kontaktadresse keinen klickbaren link', function (): void {
         ->and($html)->not->toContain('mailto:');
 });
 
+it('benennt die kontaktstelle nach art. 11 und 12 dsa mitsamt sprache', function (): void {
+    /*
+     * Die Oberflaeche benutzt das Wort "kontaktstelle" an zwei Stellen - auf
+     * der Sperrseite und in den Bedingungen. Bis zum 11. August 2026 gab es
+     * den Begriff nirgends foermlich. Der Weg war nie verstellt, beide
+     * Stellen verlinken hierher; es fehlte das, worauf sie sich beziehen.
+     *
+     * Die Sprachangabe steht mit im Test, weil Art. 11 Abs. 3 sie
+     * ausdruecklich verlangt: eine benannte Stelle ohne Sprache ist fuer
+     * eine Behoerde nicht benutzbar.
+     */
+    $html = (string) $this->get(route('legal.kontakt'))->getContent();
+
+    expect($html)->toContain('art. 11')
+        ->and($html)->toContain('art. 12')
+        ->and($html)->toContain('deutsch')
+        ->and($html)->toContain(config('klatxt.legal.operator.email'));
+});
+
 it('zeichnet sie als webpage aus und nicht als forenbeitrag', function (): void {
     // F5.1: Betreibertexte sind keine nutzergenerierten Beitraege. Google
     // nennt einen vom Websitebetreiber verfassten Text ausdruecklich als
