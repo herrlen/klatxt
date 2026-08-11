@@ -116,7 +116,7 @@ Stelle. Stand 11. August 2026:
 
 | Quelle | Inhalt | Reicht zurück |
 |---|---|---|
-| `/var/log/http/access.log` (+ `.gz`) | Zugriffe mit **IP im Klartext**, Zeit, Anfrage | tägliche Rotation, Archive ab 2. August 2026 |
+| `/var/log/http/access.log` (+ `.gz`) | Zugriffe mit **gekürzter IP** (letztes Oktett auf 0), Zeit, Anfrage | tägliche Rotation, Archive ab 2. August 2026 |
 | `/var/log/http/error.log` | Fehler des Webservers | dito |
 | `storage/logs/laravel-*.log` | Anwendungsfehler ab `warning` | tägliche Rotation, 14 Tage |
 | `/var/log/sshd.log` | Anmeldungen am Server | tägliche Rotation |
@@ -127,10 +127,20 @@ Wie lange mittwald die Webserver-Logs vorhält, lässt sich aus dem Bestand noch
 nicht ablesen: das Projekt ist jünger als jede plausible Aufbewahrungsfrist,
 es ist also noch nichts herausgefallen. Vor dem nächsten Durchgang klären.
 
-**Die Anwendung selbst speichert keine IP im Klartext** — sie hasht mit einem
-geheimen Pepper, bevor etwas in die Datenbank gelangt. Der Webserver-Zugriffslog
-tut es sehr wohl. Beides gilt gleichzeitig, und für eine Untersuchung ist der
-zweite Punkt der nützlichere.
+**Nirgends steht eine vollständige IP-Adresse.** Die Anwendung hasht mit einem
+geheimen Pepper, bevor etwas in die Datenbank gelangt, und mittwald kürzt im
+Zugriffslog das letzte Oktett bereits beim Schreiben — geprüft am
+11. August 2026 über den vollen Bestand: 698 Zeilen im laufenden Log und
+5.889 im ältesten Archiv, ausnahmslos auf `.0` endend, kein einziger
+IPv6-Eintrag.
+
+Für den Datenschutz ist das die gute Nachricht. **Für eine Untersuchung ist es
+eine harte Grenze**, und sie gehört hierher, damit im Ernstfall niemand Zeit
+darauf verwendet: Aus dem Zugriffslog lässt sich ein einzelner Besucher nicht
+bestimmen. Ein `/24`-Netz umfasst bis zu 256 Adressen. Wer wirklich wissen
+muss, ob zwei Anfragen von derselben Herkunft kamen, kann das nur über die
+IP-Hashes der Anwendung — und die stehen ausschließlich in der
+Sitzungstabelle und am Einwilligungsnachweis, letztere nur sieben Tage lang.
 
 ## Bekannte Lücken
 
