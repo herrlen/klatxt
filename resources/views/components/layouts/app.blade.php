@@ -4,6 +4,7 @@
     'canonical' => null,
     'indexable' => true,
     'ogType' => 'website',
+    'ogImage' => null,
     'schema' => null,
 ])
 
@@ -76,10 +77,15 @@
         Open Graph. Bei einer Plattform ohne klickbare Links ist die geteilte
         Vorschau das einzige Verbreitungsmittel, das es gibt.
 
-        TODO(offen): og:image fehlt noch. Vorgesehen ist eine serverseitig
-        erzeugte Balkengrafik je Diskussion; sie braucht IBM Plex Mono als
-        TTF, im Repo liegt bisher nur WOFF2. Bis dahin bleibt die Karte
-        "summary" - eine große Karte ohne Bild sieht kaputt aus.
+        Seit dem 16. August 2026 trägt ein Beitrag eine serverseitig
+        gezeichnete Balkengrafik. Sie kommt aus derselben Schrift und
+        denselben Farbtoken wie die Seite und enthält bewusst kein
+        Pseudonym: ein OG-Bild wird von Messengern dauerhaft
+        zwischengespeichert, außerhalb jeder Löschfrist, die klatxt zusagen
+        kann.
+
+        Ohne Bild bleibt die Karte "summary" - eine große Karte ohne Bild
+        sieht kaputt aus.
     --}}
     <meta property="og:type" content="{{ $ogType }}">
     <meta property="og:site_name" content="klatxt">
@@ -89,7 +95,14 @@
     @if ($description)
         <meta property="og:description" content="{{ $description }}">
     @endif
-    <meta name="twitter:card" content="summary">
+    @if ($ogImage)
+        <meta property="og:image" content="{{ $ogImage }}">
+        <meta property="og:image:width" content="{{ \App\Support\OgImage::WIDTH }}">
+        <meta property="og:image:height" content="{{ \App\Support\OgImage::HEIGHT }}">
+        <meta name="twitter:card" content="summary_large_image">
+    @else
+        <meta name="twitter:card" content="summary">
+    @endif
 
     {{--
         Keine externen Ressourcen: keine Web-Fonts, kein CDN, kein

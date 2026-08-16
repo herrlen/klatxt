@@ -297,7 +297,10 @@ Flag-Zustand kommt vom Server, nicht aus dem Client-Build.
 - **Content-Security-Policy** mit expliziter **Allowlist** statt Pauschalverbot: `default-src 'self'`, jede externe Quelle wird einzeln eingetragen und in `docs/drittdienste.md` begründet (A11). Kein `unsafe-inline` für Skripte — Livewire und Alpine kommen mit Nonces aus.
 - Jede neu eingetragene CSP-Quelle ist im PR sichtbar. Das ist die technische Stelle, an der „mal eben ein Skript einbinden" auffällt.
 - Kein `target="_blank"` und kein Auto-Linking in Nutzerinhalten. URLs bleiben Text.
-- OG-Bilder pro Diskussion werden **serverseitig** generiert (Balken groß, Monospace, ink/paper) — sie sind das zentrale Distributionsasset.
+- OG-Bilder pro Diskussion werden **serverseitig** generiert (Balken groß, Monospace, ink/paper) — sie sind das zentrale Distributionsasset. Seit dem 16. August 2026 umgesetzt unter `/{slug}/og.png`, gezeichnet mit derselben WOFF2-Datei, die der Browser lädt (FreeType kann das seit 2.10.2 — eine zweite Kopie als TTF ist nicht nötig und wäre eine Datei, die beim nächsten Schriftwechsel vergessen wird), und mit den Farbtoken aus `tokens.css` statt mit Hexwerten im Code.
+  - **Kein Pseudonym und keine sonstige Personenangabe im Bild.** Ein OG-Bild wird von Messengern und Plattformen abgeholt und dort dauerhaft zwischengespeichert — außerhalb jeder Löschfrist, die klatxt zusagen kann. Was einmal darin steht, lässt sich nicht zurückholen. These, Balken und Zahlen genügen; wer geschrieben hat, steht auf der Seite.
+  - Ohne eine einzige Stimme wird **kein** Balken gezeichnet, nur der leere Umriss. Eine erfundene Aufteilung im meistgeteilten Element wäre der schlimmste Ort für eine erfundene Zahl.
+  - Entfernte, zurückgezogene und Entwurfs-Beiträge bekommen kein Bild und kein `og:image`.
 - Semantisches HTML: `<article>`, `<ol>` für Threads, Überschriftenhierarchie ohne Sprünge. Der Widerspruchsbalken braucht ein textliches Äquivalent für Screenreader (z. B. „62 % Widerspruch bei 148 Bewertungen").
 
 ---

@@ -39,9 +39,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          # sqlite3/pdo_sqlite fuer die Testdatenbank im Speicher, der Rest
-          # ist das, was Laravel 12 voraussetzt.
-          extensions: mbstring, dom, xml, xmlwriter, curl, bcmath, intl, fileinfo, sqlite3, pdo_sqlite
+          # sqlite3/pdo_sqlite fuer die Testdatenbank im Speicher, gd fuer die
+          # OG-Balkengrafik, der Rest ist das, was Laravel 12 voraussetzt.
+          #
+          # gd braucht FreeType mit WOFF2 (ab 2.10.2, mit brotli): die Grafik
+          # wird mit derselben Schriftdatei gezeichnet, die auch der Browser
+          # laedt. Faellt der Test dazu hier aus, liegt es daran - dann muss
+          # die Schrift zusaetzlich als TTF ins Repo.
+          extensions: mbstring, dom, xml, xmlwriter, curl, bcmath, intl, fileinfo, sqlite3, pdo_sqlite, gd
           coverage: none
 
       - name: Composer-Cache

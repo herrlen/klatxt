@@ -126,12 +126,16 @@ Nie gebaut wurden außerdem `security:selfcheck` und `docs/go-live.md` aus dem
 Sprint-6-Prompt; die Deploy-Checkliste ist nach dem Launch weitgehend
 gegenstandslos, der Rollback-Weg darin nicht.
 
-**Sprint 7** steht bei 11 von 17. Von den beiden P0, die je an einer
-Entscheidung hingen, ist einer erledigt:
+**Sprint 7** steht bei 12 von 17. Die beiden P0, die je an einer
+Entscheidung hingen, sind erledigt:
 
-- **OG-Bilder** bleiben daran hängen, dass die Hausschrift nur als WOFF2 in
-  `public/fonts` liegt; GD und Imagick brauchen TTF. Die Datei nachzulegen ist
-  eine Entscheidung über den Auslieferungsumfang, keine Fleißarbeit.
+- ~~**OG-Bilder**~~ — **entschieden und umgesetzt am 16. August 2026.** Der
+  angenommene Blocker gab es nicht: „GD und Imagick brauchen TTF" ist für
+  diese Umgebung falsch. FreeType liest WOFF2 seit 2.10.2, und auf dem
+  Produktionsserver wie lokal wurde das mit echten Glyphen nachgeprüft. Die
+  Grafik entsteht deshalb aus derselben Schriftdatei, die auch der Browser
+  lädt — keine zweite Kopie, kein zusätzliches Gewicht, keine Datei, die beim
+  nächsten Schriftwechsel vergessen wird.
 - ~~**410 für gelöschte Beiträge**~~ — **entschieden und umgesetzt am
   16. August 2026.** Der Konflikt bestand darin, dass ein entfernter Beitrag
   als Notiz stehen blieb, damit die Antworten darunter nachvollziehbar
@@ -142,9 +146,9 @@ Entscheidung hingen, ist einer erledigt:
   ist auch ein bestehender Verstoß gegen F6 geschlossen: die Notiz war ein
   Soft-404, den die Regeln seit jeher ausschließen.
 
-**Offen und noch nicht entschieden:** die TTF-Frage bei den OG-Bildern. Danach
-bleiben in Sprint 7 nur noch P1 und P2 — IndexNow, Search Console, verifizierte
-Crawler-IPs, Kommentar-Paginierung, Crawler-Audit.
+**Alle P0 in Sprint 7 sind damit erledigt.** Offen bleiben nur P1 und P2 —
+IndexNow, Search Console, verifizierte Crawler-IPs, Kommentar-Paginierung,
+Crawler-Audit.
 
 **Der Nachzug hat einen Befehl:** Beiträge, die vor dem 16. August 2026 als
 Notiz stehengeblieben sind, räumt `klatxt:notizen-raeumen` weg — mit
@@ -153,9 +157,9 @@ geplanter Auftrag und keine Migration: beides liefe beim nächsten Deployment
 von selbst und löschte Inhalte, ohne dass jemand in dem Moment daran gedacht
 hätte. Eine unumkehrbare Löschung gehört an einen Befehl, den jemand tippt.
 
-**Vorgeschlagene Reihenfolge:** TTF entscheiden, dann OG-Bilder, dann der Rest
-von Sprint 7. Uptime-Monitoring und Lasttest laufen nebenher, sobald eine
-Stunde übrig ist.
+**Vorgeschlagene Reihenfolge:** IndexNow (braucht vorher den Eintrag in
+`docs/drittdienste.md`), dann Search Console. Uptime-Monitoring und Lasttest
+laufen nebenher, sobald eine Stunde übrig ist.
 
 ---
 
@@ -648,7 +652,7 @@ Punkt für Punkt, Diffs zeigen.
 | P0 | Indexierungshygiene: Thread ohne Antwort, Profilschwelle, leere Themenseite | 2 h | ✅ erledigt |
 | P0 | Themenseiten und „verwandte strittige Thesen" — die interne Verlinkung | 3 h | ✅ erledigt |
 | P0 | Zitierfähige Aussage weit oben im DOM, `<time datetime>` | 1 h | ✅ erledigt |
-| P0 | **OG-Bilder serverseitig erzeugen** (Balken groß, Monospace, ink/paper) | 6 h | offen |
+| P0 | **OG-Bilder serverseitig erzeugen** (Balken groß, Monospace, ink/paper) | 6 h | ✅ erledigt am 16. August 2026 |
 | P0 | **Gelöschte Beiträge liefern `410 Gone`**, nicht 404 und nie 200 mit Hinweis | 2 h | ✅ erledigt am 16. August 2026 |
 | P1 | IndexNow-Ping an Bing bei jedem neuen Beitrag (nicht je Kommentar) | 2 h | offen |
 | P1 | Search Console und Bing Webmaster Tools einrichten, generative Funktionen freischalten | 2 h | offen |
@@ -658,7 +662,7 @@ Punkt für Punkt, Diffs zeigen.
 
 **Was an den offenen Punkten hängt:**
 
-- **OG-Bilder** sind bei dieser Plattform das zentrale Distributionsasset: Backlinks entstehen fast nur über eine geteilte Balken-Grafik. Blockiert ist es an einer Kleinigkeit — die Schrift liegt nur als WOFF2 in `public/fonts`, GD und Imagick brauchen TTF. Solange kein Bild existiert, steht `twitter:card` bewusst auf `summary`: eine große Karte ohne Bild sieht kaputt aus.
+- **OG-Bilder** sind bei dieser Plattform das zentrale Distributionsasset: Backlinks entstehen fast nur über eine geteilte Balken-Grafik. ✅ Seit dem 16. August 2026 erzeugt, unter `/{slug}/og.png`. Der vermeintliche Blocker — „GD und Imagick brauchen TTF" — hat sich beim Nachmessen aufgelöst: FreeType liest WOFF2 seit 2.10.2, geprüft auf dem Produktionsserver und lokal. Gezeichnet wird mit derselben Schriftdatei, die der Browser lädt, und mit den Farbtoken aus `tokens.css`. Wo es ein Bild gibt, steht `twitter:card` auf `summary_large_image`, sonst weiterhin auf `summary` — eine große Karte ohne Bild sieht kaputt aus.
 - **410 statt 404** lässt sich erst sinnvoll bauen, wenn es einen Weg gibt, einen veröffentlichten Beitrag zu entfernen. Den bringt Sprint 4 mit der Moderation. Ein 200 mit Hinweistext („dieser Beitrag wurde entfernt") wäre ein Soft-404 und der schlechteste der drei Wege.
 - **IndexNow** ist ein ausgehender Request an einen Dritten und braucht deshalb vorher den Eintrag in `docs/drittdienste.md`. Relevant, weil der Bing-Index in ChatGPT-Suchergebnisse einfließt: ein neuer Thread ist damit in Stunden statt Tagen auffindbar.
 
