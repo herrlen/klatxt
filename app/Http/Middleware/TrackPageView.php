@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Jobs\LogCrawlerVisit;
 use App\Jobs\SendMatomoPageView;
 use App\Support\AnalyticsOptOut;
+use App\Support\Crawler;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,6 +55,22 @@ class TrackPageView
 
     public function terminate(Request $request, Response $response): void
     {
+        /*
+         * Crawler zuerst und unabhaengig von der Reichweitenmessung: sie
+         * gehoeren nicht in den Nutzerbericht (F8), aber sehr wohl in ein
+         * eigenes Log. Steht vor jeder anderen Bedingung, weil die
+         * Auswertung gerade auch die Faelle braucht, die kein 200 waren -
+         * ein Crawler, der reihenweise 404 bekommt, ist der interessante.
+         */
+        if (Crawler::claimed((string) $request->userAgent()) !== null) {
+            LogCrawlerVisit::dispatch(
+                (string) $request->ip(),
+                (string) $request->userAgent(),
+                $request->path(),
+                $response->getStatusCode(),
+            );
+        }
+
         if (! $this->trackbar($request, $response)) {
             return;
         }

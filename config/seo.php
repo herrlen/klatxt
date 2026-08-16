@@ -219,6 +219,46 @@ return [
     ],
 
     /*
+     * Crawler, die sich nachweisen lassen.
+     *
+     * `agents` sind Fragmente des User-Agent - sie sagen, was jemand
+     * behauptet. `hosts` sind die Domains, unter denen die Adresse
+     * rueckwaerts aufloesen muss, damit die Behauptung stimmt. Beide Wege
+     * sind noetig: der erste ist frei erfunden, der zweite ist es nicht.
+     *
+     * Die Endungen stammen aus den Angaben der Anbieter selbst. Wer einen
+     * Crawler ergaenzt, traegt beides ein - ein Eintrag nur mit `agents`
+     * waere eine Erkennung ohne Nachweis und damit schlechter als keine,
+     * weil sie nach Pruefung aussieht.
+     */
+    'crawlers' => [
+        'googlebot' => [
+            'agents' => ['Googlebot', 'Google-InspectionTool', 'Storebot-Google'],
+            'hosts' => ['googlebot.com', 'google.com'],
+        ],
+        'bingbot' => [
+            'agents' => ['bingbot', 'BingPreview'],
+            'hosts' => ['search.msn.com'],
+        ],
+        'openai' => [
+            'agents' => ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot'],
+            'hosts' => ['openai.com'],
+        ],
+        'anthropic' => [
+            'agents' => ['Claude-SearchBot', 'Claude-User', 'ClaudeBot'],
+            'hosts' => ['anthropic.com'],
+        ],
+        'duckduckgo' => [
+            'agents' => ['DuckDuckBot', 'DuckAssistBot'],
+            'hosts' => ['duckduckgo.com'],
+        ],
+        'applebot' => [
+            'agents' => ['Applebot'],
+            'hosts' => ['applebot.apple.com'],
+        ],
+    ],
+
+    /*
      * IndexNow.
      *
      * Ein Ping an Microsoft, sobald ein Beitrag veroeffentlicht wird. Der
