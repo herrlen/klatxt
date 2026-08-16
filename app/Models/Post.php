@@ -164,6 +164,20 @@ class Post extends Model
     }
 
     /**
+     * Die Adresse einer Kommentarseite.
+     *
+     * Seite 1 hat keine eigene: sie ist der Beitrag selbst. Eine zweite
+     * Adresse fuer denselben Inhalt waere eine Dublette, und /seite/1
+     * leitet deshalb dauerhaft hierher weiter.
+     */
+    public function pageUrl(int $seite): string
+    {
+        return $seite <= 1
+            ? $this->canonicalUrl()
+            : $this->canonicalUrl().'/seite/'.$seite;
+    }
+
+    /**
      * Darf der Beitrag in den Index?
      *
      * Ein Beitrag ohne jede Antwort ist eine These ohne Diskussion. Er bleibt

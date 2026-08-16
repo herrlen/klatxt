@@ -36,7 +36,9 @@
 @endphp
 
 <x-layouts.app
-    :title="$post->title"
+    {{-- Ab Seite 2 mit Zusatz. Zwei Seiten mit demselben Titel sind für eine
+         Trefferliste dieselbe Seite. --}}
+    :title="$seite > 1 ? $post->title.' — seite '.$seite : $post->title"
     {{-- Der Text eines entfernten Beitrags darf auch nicht in der
          Meta-Description stehen. Sonst wäre er über die Vorschau in jeder
          Trefferliste weiter lesbar - entfernt wäre er dann nur dort, wo
@@ -44,7 +46,10 @@
     :description="$post->isRemoved() || $post->isWithdrawn()
         ? __('klatxt.removed.post')
         : Seo::description($post->body)"
-    :canonical="$post->canonicalUrl()"
+    {{-- Selbst-kanonisch: Seite 2 zeigt auf sich, nicht auf Seite 1. Ein
+         Canonical auf Seite 1 nähme den Antworten auf Seite 2 jede Chance,
+         je zitiert zu werden — und genau die sind der Inhalt. --}}
+    :canonical="$post->pageUrl($seite)"
     :indexable="$post->isIndexable()"
     og-type="article"
     {{-- Die Balkengrafik. Kein Bild für einen entfernten oder
@@ -262,6 +267,30 @@
                 />
             @endforeach
         </section>
+
+        {{--
+            Die Blätterleiste. Steht nur da, wenn es etwas zu blättern gibt.
+
+            Echte Links, kein Nachladen: die Antworten müssen im ersten HTML
+            stehen, sonst sind sie für Antwortmaschinen nicht vorhanden. Und
+            weil Nutzer-URLs nicht klickbar sind (A3), sind diese hier mit
+            den verwandten Thesen zusammen die einzige interne Verlinkung,
+            die es überhaupt gibt.
+        --}}
+        @if ($seiten > 1)
+            <nav class="pagination" aria-label="{{ __('klatxt.comments.pagination') }}"
+                 style="margin-top: var(--space-lg)">
+                @if ($seite > 1)
+                    <a href="{{ $post->pageUrl($seite - 1) }}" rel="prev" class="plain">{{ __('klatxt.comments.previous') }}</a>
+                @endif
+
+                <span class="pagination__state">{{ __('klatxt.comments.page_of', ['seite' => $seite, 'seiten' => $seiten]) }}</span>
+
+                @if ($seite < $seiten)
+                    <a href="{{ $post->pageUrl($seite + 1) }}" rel="next" class="plain">{{ __('klatxt.comments.next') }}</a>
+                @endif
+            </nav>
+        @endif
     </article>
 
     {{--

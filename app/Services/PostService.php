@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Jobs\PingIndexNow;
 use App\Models\Post;
 use App\Models\PostSlug;
 use App\Models\Topic;
@@ -91,6 +92,12 @@ class PostService
 
         $jetzt = now();
 
+        // Vor dem Speichern gelesen: danach steht published_at, und die
+        // Unterscheidung zwischen "wird gerade oeffentlich" und "war es
+        // schon" waere weg. Nur beim Uebergang wird gemeldet - ein zweiter
+        // Ping auf dieselbe Adresse ist fuer IndexNow Missbrauch.
+        $wirdOeffentlich = $post->published_at === null;
+
         $post->forceFill([
             // Der Slug entsteht hier und nur hier. Ein Entwurf hat keinen -
             // er hat auch keine oeffentliche Adresse, die man teilen koennte.
@@ -107,6 +114,19 @@ class PostService
                 (int) config('klatxt.voting.window_hours')
             ),
         ])->save();
+
+        /*
+         * IndexNow. Nur beim Beitrag, nie beim Kommentar: ein Ping je
+         * Antwort waere dieselbe Adresse dutzendfach, und der Dienst wertet
+         * das als Missbrauch.
+         *
+         * In der Queue, damit ein langsamer Dritter das Veroeffentlichen
+         * nicht verzoegert. Ohne hinterlegten Schluessel tut der Job nichts -
+         * so entsteht in Entwicklung und Tests kein ausgehender Aufruf.
+         */
+        if ($wirdOeffentlich) {
+            PingIndexNow::dispatch($post->canonicalUrl());
+        }
 
         return $post;
     }

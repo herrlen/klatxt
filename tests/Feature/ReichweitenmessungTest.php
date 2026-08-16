@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\LogCrawlerVisit;
 use App\Jobs\SendMatomoPageView;
 use App\Models\Post;
 use App\Models\User;
@@ -96,7 +97,14 @@ it('haelt bots aus dem nutzer-reporting heraus', function (): void {
         $this->withHeaders(['User-Agent' => $agent])->get('/');
     }
 
-    Queue::assertNothingPushed();
+    // Nicht "gar kein Job": seit dem 16. August 2026 bekommt ein erkannter
+    // Crawler eine Zeile im eigenen Bot-Log (F8/F9). Was hier nicht passieren
+    // darf, ist die Zaehlung als Lesender.
+    Queue::assertNotPushed(SendMatomoPageView::class);
+
+    // Googlebot und ClaudeBot stehen in der Crawler-Liste, curl und der leere
+    // Agent nicht - die sind Bots, aber keine benannten.
+    Queue::assertPushed(LogCrawlerVisit::class, 2);
 });
 
 it('zaehlt weder handlungen noch fehlseiten noch xml', function (): void {

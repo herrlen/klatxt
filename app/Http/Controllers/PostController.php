@@ -85,7 +85,7 @@ class PostController extends Controller
         ]);
     }
 
-    public function show(Request $request, Post $post): View|RedirectResponse
+    public function show(Request $request, Post $post, ?int $seite = null): View|RedirectResponse
     {
         // Entwuerfe sieht nur ihr eigenes Konto.
         if ($post->isDraft() && $request->user()?->id !== $post->user_id) {
@@ -101,7 +101,27 @@ class PostController extends Controller
             return redirect($post->canonicalUrl(), 301);
         }
 
-        $comments = $this->comments->forPost($post);
+        /*
+         * Seite 1 hat genau eine Adresse, naemlich die ohne Zusatz.
+         * /seite/1 waere eine zweite Adresse fuer denselben Inhalt - und bei
+         * einer Plattform, deren Verbreitung an geteilten URLs haengt, ist
+         * eine Dublette teurer als eine Weiterleitung.
+         */
+        if ($seite === 1) {
+            return redirect($post->canonicalUrl(), 301);
+        }
+
+        $seiten = $this->comments->pages($post);
+        $seite ??= 1;
+
+        // Eine Seite hinter der letzten hat nie existiert. 404 und nicht die
+        // letzte Seite ausliefern: sonst entstehen beliebig viele Adressen
+        // mit demselben Inhalt.
+        if ($seite > $seiten) {
+            throw new NotFoundHttpException;
+        }
+
+        $comments = $this->comments->forPost($post, $seite);
 
         // Die eigenen Stimmen in zwei Abfragen statt in einer pro
         // Kommentar - sonst kostet das Einfaerben der Pfeile mehr als das
@@ -114,6 +134,10 @@ class PostController extends Controller
             // strukturierten Daten, alle Antworten stuenden gleichrangig am
             // Beitrag.
             'comments' => $this->comments->nest($comments),
+
+            // Fuer die Blaetterleiste und das Canonical der Seite.
+            'seite' => $seite,
+            'seiten' => $seiten,
 
             // Verwandte Thesen sind bei klatxt keine Empfehlung, sondern die
             // interne Verlinkung selbst: weil Nutzer-URLs nicht klickbar sind,

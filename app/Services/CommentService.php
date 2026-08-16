@@ -112,13 +112,73 @@ class CommentService
      *
      * @return Collection<int, Comment>
      */
-    public function forPost(Post $post): Collection
+    public function forPost(Post $post, int $seite = 1): Collection
     {
+        $wurzeln = $this->wurzelpfade($post, $seite);
+
+        if ($wurzeln === []) {
+            return new Collection;
+        }
+
         return Comment::query()
             ->where('post_id', $post->id)
             ->with('user:id,pseudonym')
+            /*
+             * Ein Strang besteht aus seinem Wurzelkommentar und allem, was
+             * darunter haengt. Der gepaddete Pfad macht daraus eine
+             * Praefix-Abfrage: "0001" und alles, was mit "0001." beginnt.
+             * Das ist eine Abfrage fuer die ganze Seite, nicht eine je
+             * Ebene.
+             */
+            ->where(function ($query) use ($wurzeln): void {
+                foreach ($wurzeln as $pfad) {
+                    $query->orWhere('path', $pfad)
+                        ->orWhere('path', 'like', $pfad.'.%');
+                }
+            })
             ->orderBy('path')
             ->get();
+    }
+
+    /**
+     * Wie viele Seiten der Strang hat. Mindestens eine, auch ohne Antwort.
+     *
+     * Gezaehlt werden die Wurzelkommentare, nicht alle: eine Seite ist eine
+     * Menge vollstaendiger Straenge. Einen Strang zwischen zwei Seiten zu
+     * zerschneiden hiesse, eine Antwort ohne die Frage zu zeigen, auf die
+     * sie antwortet.
+     */
+    public function pages(Post $post): int
+    {
+        $wurzeln = Comment::query()
+            ->where('post_id', $post->id)
+            ->whereNull('parent_id')
+            ->count();
+
+        return max(1, (int) ceil($wurzeln / $this->proSeite()));
+    }
+
+    /**
+     * Die Pfade der Wurzelkommentare dieser Seite.
+     *
+     * @return list<string>
+     */
+    private function wurzelpfade(Post $post, int $seite): array
+    {
+        $proSeite = $this->proSeite();
+
+        return Comment::query()
+            ->where('post_id', $post->id)
+            ->whereNull('parent_id')
+            ->orderBy('path')
+            ->forPage(max(1, $seite), $proSeite)
+            ->pluck('path')
+            ->all();
+    }
+
+    private function proSeite(): int
+    {
+        return max(1, (int) config('klatxt.comments_per_page'));
     }
 
     /**

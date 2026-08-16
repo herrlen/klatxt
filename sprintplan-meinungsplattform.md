@@ -146,9 +146,16 @@ Entscheidung hingen, sind erledigt:
   ist auch ein bestehender Verstoß gegen F6 geschlossen: die Notiz war ein
   Soft-404, den die Regeln seit jeher ausschließen.
 
-**Alle P0 in Sprint 7 sind damit erledigt.** Offen bleiben nur P1 und P2 —
-IndexNow, Search Console, verifizierte Crawler-IPs, Kommentar-Paginierung,
-Crawler-Audit.
+**Sprint 7 ist abgeschlossen** — bis auf das Anlegen der Konten bei Search
+Console und Bing Webmaster Tools. Der Verifikationsweg dafür steht; es fehlt
+nur je ein Wert in der Server-`.env`.
+
+**Aus Sprint 6 bleibt ein halber Punkt:** die Erreichbarkeitssonde läuft alle
+fünf Minuten über den öffentlichen Namen und schlägt über den Fehlerbericht
+Alarm. Steht die Maschine ganz still, läuft sie allerdings selbst nicht mehr.
+Dieser Fall braucht eine Sonde außerhalb — ein Dienst, ein Konto, fünf
+Minuten Arbeit; welcher und warum nicht GitHub Actions, steht in
+[`docs/go-live.md`](docs/go-live.md).
 
 **Der Nachzug hat einen Befehl:** Beiträge, die vor dem 16. August 2026 als
 Notiz stehengeblieben sind, räumt `klatxt:notizen-raeumen` weg — mit
@@ -157,9 +164,17 @@ geplanter Auftrag und keine Migration: beides liefe beim nächsten Deployment
 von selbst und löschte Inhalte, ohne dass jemand in dem Moment daran gedacht
 hätte. Eine unumkehrbare Löschung gehört an einen Befehl, den jemand tippt.
 
-**Vorgeschlagene Reihenfolge:** IndexNow (braucht vorher den Eintrag in
-`docs/drittdienste.md`), dann Search Console. Uptime-Monitoring und Lasttest
-laufen nebenher, sobald eine Stunde übrig ist.
+**Was jetzt offen ist, kann Code nicht erledigen** — es sind drei Konten:
+
+1. **Uptime-Dienst** einrichten, `https://klatxt.de/up` prüfen lassen,
+   Benachrichtigung an `hello@klatxt.de`. Der einzige verbliebene echte
+   blinde Fleck in der Überwachung.
+2. **Google Search Console** und **Bing Webmaster Tools** anlegen, den
+   Verifikationswert in die Server-`.env` eintragen
+   (`KLATXT_VERIFY_GOOGLE`, `KLATXT_VERIFY_BING`), Sitemap einreichen.
+3. **IndexNow-Schlüssel** erzeugen (`php artisan klatxt:indexnow-schluessel`)
+   und in die Server-`.env` legen. Ohne ihn ist die Funktion gebaut, aber
+   still.
 
 ---
 
@@ -568,6 +583,8 @@ Punkt für Punkt, Diffs zeigen.
 | P0 | `composer audit` + `npm audit` clean, Dependency-Update-Routine | 2 h |
 | P0 | Schwellwertanalyse DSFA (Art. 35): dokumentieren, ob eine nötig ist | 2 h |
 | P1 | Error-Monitoring — ✅ erledigt am 16. August 2026, aber **anders als hier geplant**: als Fehlerbericht per Mail aus Bordmitteln statt als Sentry-Instanz. Die Abwägung steht über dem Block `monitoring` in `config/klatxt.php` | 3 h |
+| P1 | Lasttest — ✅ gemessen am 16. August 2026, Werkzeug `bin/lasttest.sh`, Protokoll in `docs/lasttest.md`. Bei 50 Gleichzeitigen 83 Anfragen/s ohne einen Fehler. Der volle 500er-Lauf bleibt bewusst ein angekündigter Termin | 2 h |
+| P2 | Uptime-Monitoring — ⚠️ zur Hälfte: `klatxt:erreichbarkeit` prüft alle 5 Minuten über den öffentlichen Namen. Die Sonde **außerhalb** des Servers fehlt und braucht ein Konto — Anleitung in `docs/go-live.md` | 1 h |
 | P1 | Lasttest: 500 gleichzeitige Leser auf einem Thread | 2 h |
 | P2 | Uptime-Monitoring und Alerting | 1 h |
 
@@ -654,11 +671,11 @@ Punkt für Punkt, Diffs zeigen.
 | P0 | Zitierfähige Aussage weit oben im DOM, `<time datetime>` | 1 h | ✅ erledigt |
 | P0 | **OG-Bilder serverseitig erzeugen** (Balken groß, Monospace, ink/paper) | 6 h | ✅ erledigt am 16. August 2026 |
 | P0 | **Gelöschte Beiträge liefern `410 Gone`**, nicht 404 und nie 200 mit Hinweis | 2 h | ✅ erledigt am 16. August 2026 |
-| P1 | IndexNow-Ping an Bing bei jedem neuen Beitrag (nicht je Kommentar) | 2 h | offen |
-| P1 | Search Console und Bing Webmaster Tools einrichten, generative Funktionen freischalten | 2 h | offen |
-| P1 | Crawler-Zugang: verifizierte IP-Bereiche statt User-Agent-String, Bot-Traffic getrennt loggen | 3 h | offen |
-| P2 | Echte Kommentar-Paginierung (`/{slug}/seite/2`), selbst-kanonisch | 3 h | offen |
-| P2 | Quartalsweiser Crawler-Audit als wiederkehrender Termin | 0,5 h | offen |
+| P1 | IndexNow-Ping an Bing bei jedem neuen Beitrag (nicht je Kommentar) | 2 h | ✅ erledigt am 16. August 2026 |
+| P1 | Search Console und Bing Webmaster Tools einrichten, generative Funktionen freischalten | 2 h | ⚠️ Verifikationsweg gebaut (`KLATXT_VERIFY_GOOGLE`/`_BING`), Konten anlegen bleibt offen |
+| P1 | Crawler-Zugang: verifizierte IP-Bereiche statt User-Agent-String, Bot-Traffic getrennt loggen | 3 h | ✅ erledigt am 16. August 2026, über Rückwärts- und Vorwärtsauflösung statt über IP-Listen |
+| P2 | Echte Kommentar-Paginierung (`/{slug}/seite/2`), selbst-kanonisch | 3 h | ✅ erledigt am 16. August 2026 |
+| P2 | Quartalsweiser Crawler-Audit als wiederkehrender Termin | 0,5 h | ✅ erledigt am 16. August 2026 — als Bericht, der sich selbst schickt, statt als Kalendereintrag |
 
 **Was an den offenen Punkten hängt:**
 

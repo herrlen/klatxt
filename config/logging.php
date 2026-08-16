@@ -85,6 +85,26 @@ return [
             'replace_placeholders' => true,
         ],
 
+        /*
+         * Crawler-Besuche, getrennt vom Anwendungslog.
+         *
+         * F8 verlangt Bot-Traffic getrennt auszuwerten, F9 macht daraus
+         * einen Quartalstermin. Im Anwendungslog waere das eine Suche, die
+         * niemand macht - und der Fehlerbericht wuerde 96-mal am Tag ueber
+         * Zeilen laufen, die kein Fehler sind.
+         *
+         * 90 Tage statt 14: die Auswertung ist quartalsweise, und ein Log,
+         * das vor dem Termin ablaeuft, beantwortet die Frage nicht, fuer die
+         * es angelegt wurde.
+         */
+        'bots' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/bots.log'),
+            'level' => 'info',
+            'days' => env('LOG_BOTS_DAYS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
