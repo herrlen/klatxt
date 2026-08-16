@@ -150,10 +150,9 @@ class ProduktregelnTest extends TestCase
     public function test_die_kuratierten_themen_stehen_fest(): void
     {
         $this->assertSame([
-            'Arbeit', 'Bildung', 'Deutschland', 'Digitales', 'Europa',
-            'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Politik',
-            'Recht', 'Sicherheit', 'Social Media', 'Stadt', 'Wirtschaft',
-            'Wissenschaft', 'Wohnen',
+            'Bildung', 'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien',
+            'Politik', 'Recht', 'Sicherheit', 'Social Media', 'Wirtschaft',
+            'Wissenschaft',
         ], config('klatxt.topics'));
     }
 

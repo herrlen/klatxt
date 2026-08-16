@@ -385,12 +385,6 @@ parameters:
 			path: app/Session/PseudonymousSessionHandler.php
 
 		-
-			message: '#^Offset 0\|1\|2\|3 on array\{''Arbeit'', ''Klima'', ''Bildung'', ''Stadt''\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: database/seeders/DemoSeeder.php
-
-		-
 			message: '#^Function gestaltungsdateien\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

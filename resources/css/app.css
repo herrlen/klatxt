@@ -1224,11 +1224,7 @@ a.tally:hover {
     cursor: pointer;
 }
 
-.topic__label--arbeit { background: var(--topic-arbeit); }
 .topic__label--bildung { background: var(--topic-bildung); }
-.topic__label--deutschland { background: var(--topic-deutschland); }
-.topic__label--digitales { background: var(--topic-digitales); }
-.topic__label--europa { background: var(--topic-europa); }
 .topic__label--gesellschaft { background: var(--topic-gesellschaft); }
 .topic__label--gesundheit { background: var(--topic-gesundheit); }
 .topic__label--ki { background: var(--topic-ki); }
@@ -1238,10 +1234,8 @@ a.tally:hover {
 .topic__label--recht { background: var(--topic-recht); }
 .topic__label--sicherheit { background: var(--topic-sicherheit); }
 .topic__label--social-media { background: var(--topic-social-media); }
-.topic__label--stadt { background: var(--topic-stadt); }
 .topic__label--wirtschaft { background: var(--topic-wirtschaft); }
 .topic__label--wissenschaft { background: var(--topic-wissenschaft); }
-.topic__label--wohnen { background: var(--topic-wohnen); }
 
 /* Die Auswahl haengt nie allein an der Farbe: die Flaeche gehoert dem
    Thema, der 2px-Rahmen der Wahl. Der Innenabstand gibt das eine Pixel

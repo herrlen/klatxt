@@ -44,7 +44,7 @@ Jedes kuratierte Thema trägt in der Schreibansicht eine eigene Fläche. Seit de
 
 Regeln dazu:
 
-- **Der Ton hängt am Slug**, nicht an der Position in der Liste. Die Werte sind einmal ausgerechnet und bleiben stehen; ein neues Thema bekommt den nächsten freien Ton, vorhandene färben sich nicht um. „Deutschland" hat den Ton übernommen, den „Digitalisierung" einen Tag lang trug — ein freier Ton ist ein freier Ton, und der Farbkreis bleibt gleichmäßig besetzt.
+- **Der Ton hängt am Slug**, nicht an der Position in der Liste. Die Werte sind einmal ausgerechnet und bleiben stehen; ein neues Thema bekommt den nächsten freien Ton, vorhandene färben sich nicht um. „Deutschland" hatte den Ton übernommen, den „Digitalisierung" einen Tag lang trug — ein freier Ton ist ein freier Ton, und der Farbkreis bleibt gleichmäßig besetzt. Mit den sechs Themen vom 16. August 2026 sind sechs Töne wieder frei geworden; die zwölf verbliebenen behalten ihren. Der Farbkreis steht damit lückenhaft, und das bleibt so: umfärben hieße, dass eine Kachel, die jemand wiedererkennt, plötzlich anders aussieht.
 - Verteilt über den **Goldenen Winkel** (137,5° je Schritt in alphabetischer Reihenfolge), damit benachbarte Kacheln nie benachbarte Farbtöne tragen. Helligkeit und Sättigung wechseln zwischen zwei Stufen und trennen Nachbarn zusätzlich.
 - Die Werte stehen **ausgerechnet als Hex** in `tokens.css`, nicht als `color-mix()` oder `hsl()` im Stylesheet. Grund ist die Prüfbarkeit: `klatxt:contrast` liest Hexwerte aus dieser Datei und sieht eine Mischfunktion nicht — es meldete grün, ohne gerechnet zu haben.
 - Die dunkle Darstellung hat einen **eigenen Satz**: gleicher Farbton, niedrige Helligkeit gegen Schwarz. Würde sie die hellen Werte erben, stünde weiße Schrift auf Pastell (1,1:1).
@@ -214,9 +214,11 @@ Emojis über die Emoji-Tastatur funktionieren unabhängig davon und zählen als 
 
 Kuratiert, kein Freitext, keine nutzergenerierten Themen, keine Hashtags. Ein Beitrag gehört zu genau einem Thema.
 
-Arbeit · Bildung · Digitales · Klima · Medien · Politik · Recht · Social Media · Stadt · Wissenschaft
+Bildung · Gesellschaft · Gesundheit · KI · Klima · Medien · Politik · Recht · Sicherheit · Social Media · Wirtschaft · Wissenschaft
 
-Themen entstehen ausschließlich über den `TopicSeeder` aus `config/klatxt.php`.
+Zwölf, Stand 16. August 2026. An diesem Tag sind „Arbeit", „Deutschland", „Digitales", „Europa", „Stadt" und „Wohnen" herausgenommen worden: eine Themenliste, die breiter ist als das, was tatsächlich geschrieben wird, besteht zum größten Teil aus leeren Seiten — und eine leere Themenseite ist nach F6 ohnehin `noindex`, also eine Kachel, die niemanden irgendwohin führt.
+
+Themen entstehen ausschließlich über den `TopicSeeder` aus `config/klatxt.php`. Herausnehmen kann der Seeder nicht — er legt nur an; das erledigt eine Migration.
 
 ---
 

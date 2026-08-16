@@ -139,20 +139,22 @@ return [
     /*
      * Alphabetisch, weil die Oberflaeche sie so ausgibt (Topic::orderBy).
      *
-     * Achtzehn Themen, Stand 4. August 2026. "Digitalisierung" und
-     * "Mobilitaet" sind wieder heraus - sie standen einen Tag lang neben
-     * "Digitales" und "Stadt" und haben dieselbe Frage zweimal gestellt.
-     * "Deutschland" ist dazugekommen.
+     * Zwoelf Themen, Stand 16. August 2026. Herausgenommen wurden an diesem
+     * Tag "Arbeit", "Deutschland", "Digitales", "Europa", "Stadt" und
+     * "Wohnen" - sechs auf einmal, weil eine Themenliste, die breiter ist
+     * als das, was tatsaechlich geschrieben wird, aus lauter leeren Seiten
+     * besteht. Zuvor waren schon "Digitalisierung" und "Mobilitaet" wieder
+     * heraus, weil sie dieselbe Frage zweimal stellten.
      *
      * Diese Liste zu kuerzen genuegt nicht: der Seeder legt nur an, er
-     * loescht nie. Das erledigt eine Migration - und die bricht ab, wenn an
-     * einem Thema noch ein Beitrag haengt, statt ihn heimlich zu entwurzeln.
+     * loescht nie. Das erledigt eine Migration. Zu jedem Namen hier gehoert
+     * ausserdem ein Farbtoken in tokens.css (hell und dunkel) und eine
+     * Regel in app.css - wer die Liste anfasst, fasst beide mit an.
      */
     'topics' => [
-        'Arbeit', 'Bildung', 'Deutschland', 'Digitales', 'Europa',
-        'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien', 'Politik',
-        'Recht', 'Sicherheit', 'Social Media', 'Stadt', 'Wirtschaft',
-        'Wissenschaft', 'Wohnen',
+        'Bildung', 'Gesellschaft', 'Gesundheit', 'KI', 'Klima', 'Medien',
+        'Politik', 'Recht', 'Sicherheit', 'Social Media', 'Wirtschaft',
+        'Wissenschaft',
     ],
 
     /*

@@ -79,12 +79,15 @@ class DemoSeeder extends Seeder
         ];
 
         // Jedes Demo-Thema haengt an einem kuratierten Thema, in derselben
-        // Reihenfolge wie $themen.
-        $zuordnung = ['Arbeit', 'Klima', 'Bildung', 'Stadt'];
+        // Reihenfolge wie $themen. Ein Eintrag je Thema, ohne Rueckfall:
+        // kommt ein fuenftes Demo-Thema dazu, ohne dass hier eines
+        // dazukommt, meldet das die Analyse - ein stiller Rueckfall auf ein
+        // beliebiges Thema haette es verdeckt.
+        $zuordnung = ['Politik', 'Klima', 'Bildung', 'Wirtschaft'];
 
         foreach ($themen as $i => $thema) {
             $autor = $leute->random();
-            $topic = Topic::where('name', $zuordnung[$i] ?? 'Digitales')->first();
+            $topic = Topic::where('name', $zuordnung[$i])->first();
 
             $post = Post::create([
                 'user_id' => $autor->id,

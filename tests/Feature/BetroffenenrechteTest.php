@@ -29,7 +29,7 @@ beforeEach(function (): void {
         $this->user,
         'Ob Beteiligung an Bauleitplanung wirklich etwas aendert',
         str_repeat('Ein Satz zur Sache, der lang genug ist, um die Mindestlaenge zu erreichen. ', 4),
-        Topic::firstWhere('name', 'Stadt'),
+        Topic::firstWhere('name', 'Politik'),
     );
 });
 
