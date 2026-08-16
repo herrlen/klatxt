@@ -56,3 +56,41 @@ Schedule::command('klatxt:fehlerbericht')
     ->onFailure(function (): void {
         Log::error('Der geplante Fehlerbericht ist fehlgeschlagen.');
     });
+
+/*
+ * Die Erreichbarkeitssonde.
+ *
+ * Alle fuenf Minuten und damit dreimal so oft wie der Fehlerbericht: ein
+ * Ausfall soll nicht erst beim naechsten Bericht auffallen, sondern schon
+ * darin stehen, wenn er hinausgeht.
+ *
+ * Kein eigener Alarmweg. Der Befehl schreibt bei einem Fehlschlag einen
+ * Log::error, und genau den traegt der Fehlerbericht hinaus. Ein zweiter Weg
+ * waere ein zweiter, der ausfallen kann.
+ */
+Schedule::command('klatxt:erreichbarkeit')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onFailure(function (): void {
+        Log::error('Die geplante Erreichbarkeitspruefung ist fehlgeschlagen.');
+    });
+
+/*
+ * Der Crawler-Audit aus F9, quartalsweise.
+ *
+ * Ein Termin im Kalender waere die halbe Sache: er sagt, wann jemand
+ * nachsehen soll, aber nicht worin - und ein Termin, den man verschieben
+ * kann, wird verschoben. Der Bericht kommt stattdessen von selbst.
+ *
+ * Am ersten Tag des Quartals, morgens. Der Zeitraum von 92 Tagen deckt das
+ * abgelaufene Quartal ab und passt zur Aufbewahrung des Bot-Logs (90 Tage,
+ * config/logging.php) - laenger zu fragen, als das Log reicht, ergaebe eine
+ * Luecke, die wie ein Rueckgang aussaehe.
+ */
+Schedule::command('klatxt:crawler-bericht --tage=92 --mail')
+    ->quarterly()
+    ->at('07:00')
+    ->withoutOverlapping()
+    ->onFailure(function (): void {
+        Log::error('Der geplante Crawler-Bericht ist fehlgeschlagen.');
+    });
