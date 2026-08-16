@@ -126,22 +126,34 @@ Nie gebaut wurden außerdem `security:selfcheck` und `docs/go-live.md` aus dem
 Sprint-6-Prompt; die Deploy-Checkliste ist nach dem Launch weitgehend
 gegenstandslos, der Rollback-Weg darin nicht.
 
-**Sprint 7** steht bei 10 von 17. Die beiden offenen P0 haben je einen Haken,
-der vor der Umsetzung geklärt gehört:
+**Sprint 7** steht bei 11 von 17. Von den beiden P0, die je an einer
+Entscheidung hingen, ist einer erledigt:
 
 - **OG-Bilder** bleiben daran hängen, dass die Hausschrift nur als WOFF2 in
   `public/fonts` liegt; GD und Imagick brauchen TTF. Die Datei nachzulegen ist
   eine Entscheidung über den Auslieferungsumfang, keine Fleißarbeit.
-- **410 für gelöschte Beiträge** kollidiert mit einer Produktentscheidung: ein
-  entfernter Beitrag bleibt als Notiz stehen, damit die Antworten darunter
-  nachvollziehbar bleiben. Ein 410 auf den Thread nimmt der These die ganze
-  Diskussion mit. Auflösbar wäre es differenziert — 410 nur ohne Antworten,
-  sonst 200 mit `noindex` —, aber das ist eine Produktentscheidung und keine
-  SEO-Umsetzung.
+- ~~**410 für gelöschte Beiträge**~~ — **entschieden und umgesetzt am
+  16. August 2026.** Der Konflikt bestand darin, dass ein entfernter Beitrag
+  als Notiz stehen blieb, damit die Antworten darunter nachvollziehbar
+  bleiben. Aufgelöst nach Löschweg statt nach Antwortzahl: eine
+  **Moderationsentscheidung** nimmt den ganzen Strang endgültig mit, ohne
+  Frist, und die Adressen liefern dauerhaft 410. Das **Zurückziehen durch das
+  eigene Konto** bleibt wie bisher — dort gehören die Antworten anderen. Damit
+  ist auch ein bestehender Verstoß gegen F6 geschlossen: die Notiz war ein
+  Soft-404, den die Regeln seit jeher ausschließen.
 
-**Vorgeschlagene Reihenfolge:** die zwei Entscheidungen oben treffen, dann
-zurück in Sprint 7. Uptime-Monitoring und Lasttest laufen nebenher, sobald
-eine Stunde übrig ist.
+**Offen und noch nicht entschieden:** die TTF-Frage bei den OG-Bildern. Danach
+bleiben in Sprint 7 nur noch P1 und P2 — IndexNow, Search Console, verifizierte
+Crawler-IPs, Kommentar-Paginierung, Crawler-Audit.
+
+**Ein Nachzug bleibt:** Beiträge, die vor dem 16. August 2026 als Notiz
+stehengeblieben sind, liegen weiter in der Datenbank. Die neue Regel greift
+erst ab der nächsten Moderationsentscheidung. Sie nachträglich zu räumen wäre
+ein eigener, ausdrücklich anzustoßender Schritt.
+
+**Vorgeschlagene Reihenfolge:** TTF entscheiden, dann OG-Bilder, dann der Rest
+von Sprint 7. Uptime-Monitoring und Lasttest laufen nebenher, sobald eine
+Stunde übrig ist.
 
 ---
 
@@ -635,7 +647,7 @@ Punkt für Punkt, Diffs zeigen.
 | P0 | Themenseiten und „verwandte strittige Thesen" — die interne Verlinkung | 3 h | ✅ erledigt |
 | P0 | Zitierfähige Aussage weit oben im DOM, `<time datetime>` | 1 h | ✅ erledigt |
 | P0 | **OG-Bilder serverseitig erzeugen** (Balken groß, Monospace, ink/paper) | 6 h | offen |
-| P0 | **Gelöschte Beiträge liefern `410 Gone`**, nicht 404 und nie 200 mit Hinweis | 2 h | offen |
+| P0 | **Gelöschte Beiträge liefern `410 Gone`**, nicht 404 und nie 200 mit Hinweis | 2 h | ✅ erledigt am 16. August 2026 |
 | P1 | IndexNow-Ping an Bing bei jedem neuen Beitrag (nicht je Kommentar) | 2 h | offen |
 | P1 | Search Console und Bing Webmaster Tools einrichten, generative Funktionen freischalten | 2 h | offen |
 | P1 | Crawler-Zugang: verifizierte IP-Bereiche statt User-Agent-String, Bot-Traffic getrennt loggen | 3 h | offen |
