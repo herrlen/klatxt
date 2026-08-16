@@ -74,6 +74,21 @@
           as="font" type="font/woff2" crossorigin>
 
     {{--
+        Nachweise für Google Search Console und Bing Webmaster Tools.
+
+        Ohne hinterlegten Wert steht hier nichts: ein leeres
+        verification-Tag behauptet einen Nachweis, den niemand führen kann.
+        Der Weg über ein Meta-Tag ist der einzige, der ohne Zugriff auf die
+        DNS-Zone auskommt und ein Deployment überlebt.
+    --}}
+    @if (config('seo.verification.google'))
+        <meta name="google-site-verification" content="{{ config('seo.verification.google') }}">
+    @endif
+    @if (config('seo.verification.bing'))
+        <meta name="msvalidate.01" content="{{ config('seo.verification.bing') }}">
+    @endif
+
+    {{--
         Open Graph. Bei einer Plattform ohne klickbare Links ist die geteilte
         Vorschau das einzige Verbreitungsmittel, das es gibt.
 

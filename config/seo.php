@@ -217,4 +217,49 @@ return [
         'min' => 150,
         'max' => 160,
     ],
+
+    /*
+     * IndexNow.
+     *
+     * Ein Ping an Microsoft, sobald ein Beitrag veroeffentlicht wird. Der
+     * Bing-Index fliesst in die Suchergebnisse von ChatGPT ein; ein neuer
+     * Thread ist damit in Stunden auffindbar statt in Tagen.
+     *
+     * Der Schluessel ist kein Geheimnis, sondern ein Eigentumsnachweis: er
+     * liegt zugleich unter /{key}.txt auf dieser Domain, und nur wer dort
+     * ablegen kann, darf Adressen dieser Domain melden. Selbst erzeugt, kein
+     * Konto noetig - erzeugen mit `php artisan klatxt:indexnow-schluessel`.
+     *
+     * Ohne Schluessel passiert nichts. Das ist der Normalzustand in
+     * Entwicklung und Tests: ein ausgehender Aufruf an einen Dritten soll
+     * nicht deshalb entstehen, weil jemand die Suite laufen laesst.
+     */
+    'indexnow' => [
+        'enabled' => (bool) env('KLATXT_INDEXNOW_ENABLED', true),
+
+        // 8 bis 128 Zeichen aus [a-zA-Z0-9-], so verlangt es die Spezifikation.
+        'key' => env('KLATXT_INDEXNOW_KEY'),
+
+        // Der gemeinsame Endpunkt. Er verteilt an alle teilnehmenden
+        // Suchmaschinen; ein eigener Aufruf je Anbieter waere derselbe
+        // Inhalt mehrfach.
+        'endpoint' => env('KLATXT_INDEXNOW_ENDPOINT', 'https://api.indexnow.org/indexnow'),
+    ],
+
+    /*
+     * Nachweise fuer die Webmaster-Werkzeuge.
+     *
+     * Google Search Console und Bing Webmaster Tools brauchen je einen
+     * Nachweis, dass die Domain uns gehoert. Der Weg ueber ein Meta-Tag ist
+     * der einzige, der ohne Zugriff auf die DNS-Zone auskommt und ein
+     * Deployment ueberlebt.
+     *
+     * Leer heisst: das Tag steht nicht im Dokument. Ein leeres
+     * verification-Tag ist schlechter als keins - es behauptet einen
+     * Nachweis, den niemand fuehren kann.
+     */
+    'verification' => [
+        'google' => env('KLATXT_VERIFY_GOOGLE'),
+        'bing' => env('KLATXT_VERIFY_BING'),
+    ],
 ];

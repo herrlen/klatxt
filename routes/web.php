@@ -343,6 +343,26 @@ Route::middleware('auth')->group(function (): void {
  * Modellbindung enden zu lassen.
  */
 /*
+ * Die IndexNow-Schluesseldatei.
+ *
+ * Der Eigentumsnachweis: der Dienst holt sie ab und akzeptiert Meldungen zu
+ * dieser Domain nur, wenn der Inhalt zum gemeldeten Schluessel passt. Sie
+ * wird erzeugt und nicht gepflegt - eine Datei in public/ driftet vom
+ * Konfigurationswert weg, sobald jemand den Schluessel wechselt.
+ *
+ * Mindestens acht Zeichen laut Spezifikation, was zugleich /robots.txt aus
+ * dieser Route heraushaelt. hash_equals statt "==": der Vergleich soll nicht
+ * darueber Auskunft geben, wie viele Zeichen gestimmt haben.
+ */
+Route::get('/{schluessel}.txt', function (string $schluessel) {
+    $hinterlegt = (string) config('seo.indexnow.key');
+
+    abort_if($hinterlegt === '' || ! hash_equals($hinterlegt, $schluessel), 404);
+
+    return response($hinterlegt, 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+})->where('schluessel', '[a-zA-Z0-9-]{8,128}')->name('indexnow.key');
+
+/*
  * Die Balkengrafik fuer geteilte Vorschauen.
  *
  * Vor der Catch-all-Route, weil sie sonst "{slug}/og.png" nie sieht - und
