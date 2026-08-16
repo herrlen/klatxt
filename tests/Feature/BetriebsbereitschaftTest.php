@@ -19,7 +19,14 @@ use Illuminate\Support\Str;
  */
 
 beforeEach(function (): void {
-    config(['app.url' => 'https://klatxt.test']);
+    config([
+        'app.url' => 'https://klatxt.test',
+
+        // Die CI legt ihre .env aus .env.example an, und dort sind die
+        // KLATXT_-Schluessel zwar vorhanden, aber leer - dann greift der
+        // Default hinter env() nicht und es gaebe keinen Empfaenger.
+        'klatxt.legal.operator.email' => 'betrieb@example.test',
+    ]);
 });
 
 it('schlaegt an, wenn die eigene adresse nicht antwortet', function (): void {

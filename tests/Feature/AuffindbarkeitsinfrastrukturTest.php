@@ -184,6 +184,12 @@ it('besteht den selbsttest, wenn die produktionswerte stimmen', function (): voi
         'app.env' => 'production',
         'session.secure' => true,
         'klatxt.privacy.ip_pepper' => str_repeat('a', 64),
+
+        // Hier gesetzt und nicht aus der Umgebung genommen: die CI legt ihre
+        // .env aus .env.example an, und dort sind alle KLATXT_-Schluessel
+        // zwar vorhanden, aber leer - dann greift der Default hinter env()
+        // nicht, und der Test pruefte die Umgebung statt der Regel.
+        'klatxt.legal.operator.email' => 'betrieb@example.test',
     ]);
     app()->detectEnvironment(fn (): string => 'production');
 
