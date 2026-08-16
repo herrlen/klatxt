@@ -24,7 +24,7 @@ beforeEach(function (): void {
     $this->seed(TopicSeeder::class);
 
     $this->autor = User::factory()->create(['pseudonym' => 'hallenbad']);
-    $this->thema = Topic::firstWhere('name', 'Stadt');
+    $this->thema = Topic::firstWhere('name', 'Politik');
 
     $this->post = app(PostService::class)->createPublished(
         $this->autor,
@@ -43,7 +43,7 @@ it('findet beitraege, antworten, themen und konten', function (): void {
         ->and($treffer['comments'])->toHaveCount(1)
         ->and($treffer['total'])->toBe(2);
 
-    expect(app(SearchService::class)->search('Stadt')['topics'])->toHaveCount(1);
+    expect(app(SearchService::class)->search('Politik')['topics'])->toHaveCount(1);
     expect(app(SearchService::class)->search('hallenbad')['people'])->toHaveCount(1);
 });
 

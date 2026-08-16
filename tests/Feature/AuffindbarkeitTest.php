@@ -26,7 +26,7 @@ beforeEach(function (): void {
     $this->seed(TopicSeeder::class);
 
     $this->autor = User::factory()->create(['pseudonym' => 'hallenbad']);
-    $this->thema = Topic::firstWhere('name', 'Stadt');
+    $this->thema = Topic::firstWhere('name', 'Politik');
 
     $this->post = app(PostService::class)->createPublished(
         $this->autor,
@@ -297,7 +297,7 @@ it('waehlt das thema als zweites pulldown, ohne eine zweite adresse dafuer zu sc
         // Parameter.
         ->and($html)->toContain('<option value="">alle themen</option>');
 
-    $topic = Topic::firstWhere('name', 'Stadt');
+    $topic = Topic::firstWhere('name', 'Politik');
 
     // Die Liste eines Themas gibt es genau einmal, unter /thema/{slug}.
     // Dieselbe Liste zusaetzlich unter /?thema= auszuliefern waere eine

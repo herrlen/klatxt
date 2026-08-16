@@ -21,7 +21,7 @@ beforeEach(function (): void {
         $this->user,
         'Anwohnerparken zu subventionieren ist Umverteilung nach oben',
         str_repeat('Wer zwoelf Quadratmeter oeffentliche Flaeche mietet, zahlt weniger als ein Kellerabteil kostet. ', 3),
-        Topic::firstWhere('name', 'Stadt'),
+        Topic::firstWhere('name', 'Politik'),
     );
 });
 
@@ -33,7 +33,7 @@ it('zeigt ein fremdes profil mit mengen statt kennzahlen', function (): void {
     $antwort->assertOk()
         ->assertSee('hallenbad')
         ->assertSee('beitraege')
-        ->assertSee('Stadt');
+        ->assertSee('Politik');
 
     // Was klatxt bewusst nicht kennt, darf auch nicht durchrutschen.
     //

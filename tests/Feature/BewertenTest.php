@@ -22,7 +22,7 @@ beforeEach(function (): void {
         $this->autor,
         'Anwohnerparken zu subventionieren ist Umverteilung nach oben',
         str_repeat('Wer zwoelf Quadratmeter oeffentliche Flaeche mietet, zahlt weniger als ein Kellerabteil. ', 3),
-        Topic::firstWhere('name', 'Stadt'),
+        Topic::firstWhere('name', 'Politik'),
     );
 });
 

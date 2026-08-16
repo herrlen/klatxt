@@ -14,7 +14,7 @@ beforeEach(function (): void {
     $this->seed(TopicSeeder::class);
 
     $this->user = User::factory()->create(['pseudonym' => 'seitenblick']);
-    $this->topic = Topic::firstWhere('name', 'Stadt');
+    $this->topic = Topic::firstWhere('name', 'Politik');
 });
 
 /** @return array<string, string> */
@@ -24,7 +24,7 @@ function beitragsdaten(array $ueberschreiben = []): array
         'absicht' => 'veroeffentlichen',
         'title' => 'Anwohnerparken zu subventionieren ist Umverteilung nach oben',
         'body' => str_repeat('Wer zwoelf Quadratmeter oeffentliche Flaeche fuer dreissig Euro im Jahr mietet, zahlt weniger als ein Kellerabteil kostet. ', 3),
-        'topic_id' => Topic::firstWhere('name', 'Stadt')->id,
+        'topic_id' => Topic::firstWhere('name', 'Politik')->id,
     ], $ueberschreiben);
 }
 

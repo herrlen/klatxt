@@ -99,11 +99,7 @@
        liegt bei 12,79:1 (hell) und 10,73:1 (dunkel).
        ------------------------------------------------------------------ */
 
-    --topic-arbeit: #F2D2D2;
     --topic-bildung: #C7E8D1;
-    --topic-deutschland: #E8E4C7;
-    --topic-digitales: #E4D2F2;
-    --topic-europa: #D2ECF2;
     --topic-gesellschaft: #E8C7D9;
     --topic-gesundheit: #DAF2D2;
     --topic-ki: #C8C7E8;
@@ -113,10 +109,8 @@
     --topic-recht: #D2E2F2;
     --topic-sicherheit: #E8C7CE;
     --topic-social-media: #D2F2D4;
-    --topic-stadt: #D3C7E8;
     --topic-wirtschaft: #F2E7D2;
     --topic-wissenschaft: #C7E8E7;
-    --topic-wohnen: #F2D2EA;
 
     /* ------------------------------------------------------------------
        Schrift
@@ -245,11 +239,7 @@
        niedrige Helligkeit gegen Schwarz. Die hellen Werte von oben zu
        erben waere kein Schoenheitsfehler, sondern weisse Schrift auf
        Pastell - 1,1:1. Der Kontrastbefehl faengt genau das ab. */
-    --topic-arbeit: #381717;
     --topic-bildung: #20412A;
-    --topic-deutschland: #413D20;
-    --topic-digitales: #2A1738;
-    --topic-europa: #173338;
     --topic-gesellschaft: #412032;
     --topic-gesundheit: #1F3817;
     --topic-ki: #212041;
@@ -259,10 +249,8 @@
     --topic-recht: #172738;
     --topic-sicherheit: #412027;
     --topic-social-media: #17381A;
-    --topic-stadt: #2C2041;
     --topic-wirtschaft: #382D17;
     --topic-wissenschaft: #204140;
-    --topic-wohnen: #381730;
 }
 
 /*
@@ -294,11 +282,7 @@
        nur 2,4:1 und faellt damit unter jede Textgrenze. */
     --final: #6FD694;
 
-        --topic-arbeit: #381717;
         --topic-bildung: #20412A;
-        --topic-deutschland: #413D20;
-        --topic-digitales: #2A1738;
-        --topic-europa: #173338;
         --topic-gesellschaft: #412032;
         --topic-gesundheit: #1F3817;
         --topic-ki: #212041;
@@ -308,9 +292,7 @@
         --topic-recht: #172738;
         --topic-sicherheit: #412027;
         --topic-social-media: #17381A;
-        --topic-stadt: #2C2041;
         --topic-wirtschaft: #382D17;
         --topic-wissenschaft: #204140;
-        --topic-wohnen: #381730;
     }
 }
