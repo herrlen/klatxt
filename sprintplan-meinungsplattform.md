@@ -146,10 +146,12 @@ Entscheidung hingen, ist einer erledigt:
 bleiben in Sprint 7 nur noch P1 und P2 — IndexNow, Search Console, verifizierte
 Crawler-IPs, Kommentar-Paginierung, Crawler-Audit.
 
-**Ein Nachzug bleibt:** Beiträge, die vor dem 16. August 2026 als Notiz
-stehengeblieben sind, liegen weiter in der Datenbank. Die neue Regel greift
-erst ab der nächsten Moderationsentscheidung. Sie nachträglich zu räumen wäre
-ein eigener, ausdrücklich anzustoßender Schritt.
+**Der Nachzug hat einen Befehl:** Beiträge, die vor dem 16. August 2026 als
+Notiz stehengeblieben sind, räumt `klatxt:notizen-raeumen` weg — mit
+`--trocken` zum Ansehen, mit `--force` ohne Rückfrage. Ausdrücklich kein
+geplanter Auftrag und keine Migration: beides liefe beim nächsten Deployment
+von selbst und löschte Inhalte, ohne dass jemand in dem Moment daran gedacht
+hätte. Eine unumkehrbare Löschung gehört an einen Befehl, den jemand tippt.
 
 **Vorgeschlagene Reihenfolge:** TTF entscheiden, dann OG-Bilder, dann der Rest
 von Sprint 7. Uptime-Monitoring und Lasttest laufen nebenher, sobald eine
