@@ -48,18 +48,29 @@ Plans.
 
 | Quelle | Was sie meldet | Grenze |
 |---|---|---|
+| **Fehlerbericht per Mail** (`klatxt:fehlerbericht`) | alle Einträge ab Stufe `error`, alle 15 Minuten zusammengefasst an den Betreiber | meldet nur, was die Anwendung selbst als Fehler bemerkt |
 | Cronjob-Alarm bei mittwald | schlägt ab dem **ersten** fehlgeschlagenen Lauf an (`failedExecutionAlertThreshold: 1`) | trifft nur Scheduler, Queue und Matomo-Archivierung |
 | Hinweis per E-Mail an `hello@klatxt.de` | alles, was Dritten auffällt | setzt voraus, dass jemand schreibt und jemand liest |
 | `storage/logs/laravel-*.log` | Fehler der Anwendung ab Stufe `warning` | niemand sieht hinein, solange niemand hineinsieht |
 
-**Es gibt kein Uptime-Monitoring und kein Error-Monitoring.** Beides steht in
-Sprint 6 als P1 und P2 und ist offen. Praktisch heißt das: ein Vorfall wird
-bemerkt, wenn er dem Betreiber auffällt oder jemand schreibt. Ein stiller
-Datenabfluss ohne Fehlermeldung fällt nicht auf.
+**Seit dem 16. August 2026 gibt es einen Fehlerbericht.** Er löst die
+Einschränkung der letzten Zeile auf: was ab Stufe `error` ins Log geht, kommt
+seitdem von selbst per Mail, statt dort auf einen Blick zu warten. Damit ist
+die erste Zeile der Tabelle die praktisch wichtigste geworden.
+
+Zwei Grenzen bleiben, und sie gehören hierher statt in eine Erfolgsmeldung:
+
+- **Der Bericht meldet nur, was die Anwendung als Fehler bemerkt.** Ein
+  Datenabfluss über gültige Zugangsdaten erzeugt keine Exception und steht
+  deshalb in keinem Bericht. Für diesen Fall bleibt es bei den Zeilen zwei
+  und drei der Tabelle.
+- **Es gibt weiterhin kein Uptime-Monitoring.** Steht die Anwendung ganz still,
+  schreibt sie auch nichts ins Log. Der Cronjob-Alarm bei mittwald deckt den
+  Fall teilweise ab, weil der Scheduler dann ebenfalls scheitert. Der Punkt
+  steht in Sprint 6 als P2 und ist offen.
 
 Das ist die ehrliche Lage. Sie zu kennen ist mehr wert, als sie im Plan
-schönzuschreiben — und sie ist das stärkste Argument dafür, das Monitoring
-nachzuholen.
+schönzuschreiben.
 
 ## Die ersten Schritte
 

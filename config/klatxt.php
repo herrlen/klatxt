@@ -268,6 +268,47 @@ return [
     ],
 
     /*
+     * Ueberwachung.
+     *
+     * Sprint 6 fuehrt Error-Monitoring als P1, der Incident-Response-Plan
+     * nennt sein Fehlen die schwaechste Stelle des ganzen Plans. Was hier
+     * steht, ist bewusst kein eingekaufter Dienst:
+     *
+     * Ein Fehlerbericht enthaelt Anwendungsinterna und im Zweifel Bruchstuecke
+     * von Nutzerdaten. Ein Aggregator waere damit der erste Empfaenger von
+     * Anwendungsdaten neben dem Auftragsverarbeiter - mit AVV, Eintrag in
+     * docs/drittdienste.md, Ergaenzung der Datenschutzerklaerung und einer
+     * erneuten Durchsicht der Schwellwertanalyse. Das ist ein hoher Preis
+     * fuer eine Funktion, die hier aus einem geplanten Auftrag und einer Mail
+     * besteht. Selbst betrieben waere es eine zweite Anwendung, die ihrerseits
+     * ueberwacht werden will - bei einem Betreiber ohne Vertretung.
+     *
+     * Was dadurch fehlt, ist ehrlich zu benennen: keine Gruppierung ueber
+     * Wochen, keine Trendkurve, kein durchsuchbarer Stacktrace. Sollte das
+     * Aufkommen so weit steigen, dass die Mail nicht mehr traegt, ist das der
+     * Zeitpunkt, die Abwaegung neu zu fuehren - nicht vorher.
+     */
+    'monitoring' => [
+        'error_report' => [
+            // Wohin der Bericht geht. Leer heisst: an den Betreiber aus
+            // legal.operator.email.
+            'to' => env('KLATXT_ERROR_REPORT_TO'),
+
+            'log_directory' => storage_path('logs'),
+
+            // Bis wohin zuletzt gelesen wurde, je Logdatei als Byte-Position.
+            // Faellt die Datei weg, faengt der naechste Lauf bei null an und
+            // meldet nichts Vergangenes nach.
+            'state_file' => storage_path('app/fehlerbericht.json'),
+
+            // Wie viele verschiedene Meldungen in der Mail ausgeschrieben
+            // werden. Der Rest wird gezaehlt genannt, nicht verschwiegen:
+            // eine Mail mit hundert Meldungen liest niemand zu Ende.
+            'max_groups' => 20,
+        ],
+    ],
+
+    /*
      * Noch nicht entschiedene Bausteine. Beide sind bewusst abschaltbar
      * gebaut, weil die Produktentscheidung darueber aussteht.
      */
