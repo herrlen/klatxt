@@ -81,7 +81,7 @@ Sprint 6.
 
 ---
 
-## Stand 9. August 2026
+## Stand 16. August 2026
 
 Der Plan darüber ist vom Juli. Was seither passiert ist, steht hier, damit die
 nächste Sitzung nicht mit einer veralteten Karte beginnt.
@@ -93,21 +93,38 @@ DSA-Meldeverfahren, Rechtstexte mit versionierter Zustimmung und Re-Consent,
 Cookie-Audit.
 
 **Sprint 6 wurde dabei teilweise übersprungen.** Sein Ziel heißt „abgesichert,
-überwacht, wiederherstellbar — und geht live". Live war zuerst.
+überwacht, wiederherstellbar — und geht live". Live war zuerst. Zwischen dem
+9. und dem 16. August ist der Rückstand aufgeholt worden: **alle P0 aus
+Sprint 6 sind erledigt.**
 
 | P0 aus Sprint 6 | Stand |
 |---|---|
 | Security-Header | ✅ CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS ist am 10. August 2026 bewusst weggelassen worden** — das ist keine Lücke. Begründung und die Bedingungen, unter denen es wieder anzusehen ist, stehen als Kommentar über `headers` in derselben Datei |
 | Backup-Wiederherstellung **testen** | ✅ am 9. August durchgeführt, Protokoll in [`docs/backup-restore.md`](docs/backup-restore.md). Getestet ist der Dump-Weg; die Plattformsicherung von mittwald hat einen eigenen Mechanismus und bleibt offen |
 | `composer audit` clean | ✅ keine Advisories |
-| Log-Retention, IP-Hashing prüfen | offen |
-| Incident-Response-Plan (72 h, Art. 33) | offen — und Voraussetzung dafür, dass die getestete Sicherung im Ernstfall auch jemand einspielt |
-| DSFA-Schwellwertanalyse dokumentieren | offen |
+| Log-Retention, IP-Hashing prüfen | ✅ Der Log-Kanal steht seit dem 10. August auf `daily` und räumt nach 14 Tagen auf; `klatxt:ip-hashes-leeren` löst die zugesagte 7-Tage-Frist nachts um 3:20 Uhr tatsächlich ein. Beides war vorher eine Zusage ohne ausführenden Code |
+| Incident-Response-Plan (72 h, Art. 33) | ✅ [`docs/incident-response.md`](docs/incident-response.md), mit benannter Aufsichtsbehörde (Hamburg) und der ehrlichen Notiz, wodurch Kenntnis überhaupt entsteht |
+| DSFA-Schwellwertanalyse dokumentieren | ✅ [`docs/dsfa-schwellwertanalyse.md`](docs/dsfa-schwellwertanalyse.md) |
 
-**Es gibt weiterhin keine CI.** `.github/` existiert nicht. Pint, Pest, Larastan
-und `klatxt:contrast` laufen ausschließlich von Hand. Die Gates aus E8 hängen
-damit an der Disziplin des einzelnen Laufs statt an einem Prüfschritt — der
-Punkt mit der größten Hebelwirkung im offenen Rest.
+**Die CI steht.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) läuft seit
+dem 9. August bei jedem Push und jedem Pull Request; die Gates aus E8 hängen
+nicht mehr an der Disziplin des einzelnen Laufs. Die Suite zählt 401 Tests.
+
+**Das Error-Monitoring steht seit dem 16. August 2026** und schließt die Lücke,
+die der Incident-Response-Plan selbst als seine schwächste Stelle benannt hat.
+`klatxt:fehlerbericht` liest die Logdateien alle 15 Minuten ab der zuletzt
+gelesenen Byte-Position, fasst alles ab Stufe `error` zusammen und schickt es
+an den Betreiber; ist nichts passiert, kommt nichts. Bewusst ohne Dienst eines
+Dritten — die Abwägung steht über dem Block `monitoring` in
+`config/klatxt.php`, die verbleibenden Grenzen in
+[`docs/incident-response.md`](docs/incident-response.md).
+
+**Offen aus Sprint 6 sind damit nur noch Lasttest (P1) und Uptime-Monitoring
+(P2).** Letzteres ist die verbliebene echte Lücke: steht die Anwendung ganz
+still, schreibt sie auch nichts ins Log, das der Fehlerbericht lesen könnte.
+Nie gebaut wurden außerdem `security:selfcheck` und `docs/go-live.md` aus dem
+Sprint-6-Prompt; die Deploy-Checkliste ist nach dem Launch weitgehend
+gegenstandslos, der Rollback-Weg darin nicht.
 
 **Sprint 7** steht bei 10 von 17. Die beiden offenen P0 haben je einen Haken,
 der vor der Umsetzung geklärt gehört:
@@ -122,8 +139,9 @@ der vor der Umsetzung geklärt gehört:
   sonst 200 mit `noindex` —, aber das ist eine Produktentscheidung und keine
   SEO-Umsetzung.
 
-**Vorgeschlagene Reihenfolge:** Incident-Response-Plan und DSFA-Notiz (beides
-kurze Dokumente, beide P0), dann CI, dann HSTS, dann zurück in Sprint 7.
+**Vorgeschlagene Reihenfolge:** die zwei Entscheidungen oben treffen, dann
+zurück in Sprint 7. Uptime-Monitoring und Lasttest laufen nebenher, sobald
+eine Stunde übrig ist.
 
 ---
 
@@ -531,7 +549,7 @@ Punkt für Punkt, Diffs zeigen.
 | P0 | Incident-Response-Plan: wer, was, wann — 72h-Frist nach Art. 33 | 2 h |
 | P0 | `composer audit` + `npm audit` clean, Dependency-Update-Routine | 2 h |
 | P0 | Schwellwertanalyse DSFA (Art. 35): dokumentieren, ob eine nötig ist | 2 h |
-| P1 | Error-Monitoring, EU-gehostet oder selbst gehostet (Sentry self-hosted) | 3 h |
+| P1 | Error-Monitoring — ✅ erledigt am 16. August 2026, aber **anders als hier geplant**: als Fehlerbericht per Mail aus Bordmitteln statt als Sentry-Instanz. Die Abwägung steht über dem Block `monitoring` in `config/klatxt.php` | 3 h |
 | P1 | Lasttest: 500 gleichzeitige Leser auf einem Thread | 2 h |
 | P2 | Uptime-Monitoring und Alerting | 1 h |
 
