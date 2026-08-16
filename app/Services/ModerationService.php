@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Actions\DeletePostPermanently;
 use App\Models\Comment;
 use App\Models\ModerationLogEntry;
 use App\Models\Post;
@@ -27,6 +28,8 @@ use InvalidArgumentException;
  */
 class ModerationService
 {
+    public function __construct(private readonly DeletePostPermanently $loeschen) {}
+
     /**
      * Der Meldung stattgeben: der Inhalt wird entfernt.
      */
@@ -55,6 +58,11 @@ class ModerationService
         $inhalt = $report->reportable;
         $entfernt = $status === Report::STATUS_UPHELD;
 
+        // Vor der Entscheidung greifen: ist der Inhalt ein Beitrag, ist er
+        // gleich ganz aus der Datenbank, und die Beziehung zum schreibenden
+        // Konto liefe ins Leere. Unterrichtet werden muss es trotzdem.
+        $autor = $inhalt?->user;
+
         DB::transaction(function () use ($report, $moderator, $status, $reason, $inhalt, $entfernt): void {
             $report->forceFill([
                 'status' => $status,
@@ -63,18 +71,16 @@ class ModerationService
                 'decided_by' => $moderator->id,
             ])->save();
 
-            if ($entfernt && $inhalt !== null) {
-                $inhalt->forceFill([
-                    'removed_at' => Carbon::now(),
-                    'removed_by' => $moderator->id,
-                ])->save();
-            }
-
             /*
              * Der Wortlaut wandert mit ins Protokoll. Ohne ihn liesse sich
              * spaeter nicht mehr pruefen, worueber entschieden wurde - der
              * Text im Datensatz kann sich geaendert haben, und bei einem
              * geloeschten Konto ist er ganz weg.
+             *
+             * Der Eintrag steht seit dem 16. August 2026 vor der Wirkung auf
+             * den Inhalt und nicht mehr dahinter: bei einem Beitrag ist die
+             * Wirkung das endgueltige Loeschen, und danach gaebe es keinen
+             * Wortlaut mehr aufzuschreiben.
              */
             ModerationLogEntry::record(
                 $entfernt
@@ -91,9 +97,41 @@ class ModerationService
                     'wortlaut' => $this->wortlaut($inhalt),
                 ],
             );
+
+            if ($entfernt && $inhalt !== null) {
+                $this->entferne($inhalt, $moderator);
+            }
         });
 
-        $this->notify($report, $inhalt, $entfernt);
+        $this->notify($report, $inhalt, $autor, $entfernt);
+    }
+
+    /**
+     * Die Wirkung auf den Inhalt.
+     *
+     * Ein **Beitrag** geht endgueltig: Zeile, Antworten, Stimmen, Adressen.
+     * Bis zum 16. August 2026 blieb an seiner Stelle eine Notiz stehen; das
+     * hiess, dass ein wegen Rechtswidrigkeit entfernter Text unbefristet in
+     * der Datenbank lag. Der Grund, aus dem der Beitrag geht, gilt auch fuer
+     * die Diskussion, die auf ihm aufbaut.
+     *
+     * Ein **Kommentar** bleibt als Notiz stehen. Er haengt mitten in einem
+     * Strang, der weiterbesteht: ihn samt seiner Antworten zu loeschen naehme
+     * fremde Texte aus einer Diskussion, die als solche nicht beanstandet
+     * wurde. Angezeigt wird sein Text ohnehin nicht mehr.
+     */
+    private function entferne(Post|Comment $inhalt, User $moderator): void
+    {
+        if ($inhalt instanceof Post) {
+            ($this->loeschen)($inhalt);
+
+            return;
+        }
+
+        $inhalt->forceFill([
+            'removed_at' => Carbon::now(),
+            'removed_by' => $moderator->id,
+        ])->save();
     }
 
     /**
@@ -105,7 +143,7 @@ class ModerationService
      * unterrichten waere; eine Mail darueber wuerde nur mitteilen, dass
      * jemand gemeldet hat.
      */
-    private function notify(Report $report, Post|Comment|null $inhalt, bool $entfernt): void
+    private function notify(Report $report, Post|Comment|null $inhalt, ?User $autor, bool $entfernt): void
     {
         $melder = $report->contactAddress();
 
@@ -118,8 +156,9 @@ class ModerationService
         }
 
         // Anonymisierte Inhalte haben kein Konto mehr, das zu unterrichten
-        // waere.
-        $inhalt?->user?->notify(new ContentRemoved($report, $inhalt instanceof Post));
+        // waere. Das Konto kommt von aussen und nicht ueber $inhalt->user:
+        // ein geloeschter Beitrag hat keine Beziehung mehr.
+        $autor?->notify(new ContentRemoved($report, $inhalt instanceof Post));
     }
 
     private function wortlaut(Post|Comment|null $inhalt): ?string

@@ -23,7 +23,27 @@ use App\Http\Controllers\SuspensionController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\VoteController;
+use App\Models\GoneSlug;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+/*
+ * Auskunft ueber einen Beitrag, den es endgueltig nicht mehr gibt.
+ *
+ * Greift, wenn die Modellbindung nichts findet - weder einen Beitrag noch
+ * einen frueheren Slug. Steht die Adresse in gone_slugs, ist die richtige
+ * Antwort 410 und nicht 404: "gab es, ist endgueltig weg" statt "gibt es
+ * hier nicht". Nur das erste nimmt Suchmaschinen die Seite zuegig aus dem
+ * Index, statt sie monatelang weiter anzufragen.
+ */
+$verschwunden = function (Request $request, string $parameter, string $spalte) {
+    abort_if(
+        GoneSlug::query()->where($spalte, $request->route($parameter))->exists(),
+        410,
+    );
+
+    abort(404);
+};
 
 /*
  * ACHTUNG, Reihenfolge: Beitraege liegen direkt hinter der Domain (/{slug}).
@@ -159,7 +179,9 @@ Route::get('/sitemap-{teil}.xml', [SitemapController::class, 'part'])
  * Links ist eine kopierte URL das einzige Verbreitungsmittel, das es gibt -
  * eine davon ins Leere laufen zu lassen, kostet mehr als diese vier Zeilen.
  */
-Route::get('/beitrag/{post:id}', [PostController::class, 'legacy'])->name('posts.legacy');
+Route::get('/beitrag/{post:id}', [PostController::class, 'legacy'])
+    ->missing(fn (Request $request) => $verschwunden($request, 'post', 'post_id'))
+    ->name('posts.legacy');
 
 /*
  * Anmeldung und Registrierung.
@@ -321,4 +343,5 @@ Route::middleware('auth')->group(function (): void {
  */
 Route::get('/{post}', [PostController::class, 'show'])
     ->where('post', '[a-z0-9-]+')
+    ->missing(fn (Request $request) => $verschwunden($request, 'post', 'slug'))
     ->name('posts.show');

@@ -89,16 +89,18 @@ it('entfernt den inhalt und unterrichtet beide seiten', function (): void {
         ->assertRedirect(route('moderation.index'));
 
     $report->refresh();
-    $post->refresh();
 
     expect($report->status)->toBe(Report::STATUS_UPHELD)
         ->and($report->decided_by)->toBe($mod->id)
         ->and($report->decision_reason)->toContain('§ 241');
 
-    expect($post->isRemoved())->toBeTrue();
-    expect($post->removed_by)->toBe($mod->id);
+    // Seit dem 16. August 2026 bleibt kein Datensatz zurueck, auf dem ein
+    // removed_at stehen koennte: der Beitrag ist weg.
+    expect(Post::query()->whereKey($post->id)->exists())->toBeFalse();
 
-    // Art. 17 DSA: die meldende Person UND das betroffene Konto.
+    // Art. 17 DSA: die meldende Person UND das betroffene Konto. Das Konto
+    // wird unterrichtet, obwohl der Beitrag nicht mehr existiert - die
+    // Mitteilung haengt an der Entscheidung, nicht am Inhalt.
     Notification::assertSentOnDemand(ReportDecided::class);
     Notification::assertSentTo($autor, ContentRemoved::class);
 });
@@ -219,11 +221,16 @@ it('nimmt einen entfernten beitrag aus liste, suche und sitemap', function (): v
     expect($xml)->not->toContain($post->canonicalUrl());
 });
 
-it('laesst den strang stehen und setzt den beitrag auf noindex', function (): void {
+it('nimmt den ganzen strang mit und liefert danach 410', function (): void {
+    // Bis zum 16. August 2026 blieb hier eine Notiz stehen und der Strang
+    // mit ihr. Das hiess, dass ein wegen Rechtswidrigkeit entfernter Text
+    // unbefristet in der Datenbank lag - und die Antworten darunter bauten
+    // weiter auf ihm auf. Der Grund, aus dem der Beitrag geht, gilt auch
+    // fuer die Diskussion, die auf ihm steht.
     Notification::fake();
 
     $post = Post::factory()->create(['body' => 'der entfernte wortlaut steht hier.']);
-    Comment::factory()->for($post)->create(['body' => 'diese antwort gehoert jemand anderem.']);
+    $comment = Comment::factory()->for($post)->create(['body' => 'diese antwort haengt daran.']);
     $report = meldung($post);
 
     $this->actingAs(moderator())->post(route('moderation.decide', $report), [
@@ -231,13 +238,10 @@ it('laesst den strang stehen und setzt den beitrag auf noindex', function (): vo
         'begruendung' => 'die aussage ist eine strafbare drohung nach § 241 stgb.',
     ]);
 
-    $this->get(route('posts.show', ['post' => $post->slug]))
-        ->assertOk()
-        ->assertDontSee('der entfernte wortlaut steht hier.')
-        ->assertSee(__('klatxt.removed.post'))
-        // Die Antworten darunter gehoeren anderen und bleiben stehen.
-        ->assertSee('diese antwort gehoert jemand anderem.')
-        ->assertSee('<meta name="robots" content="noindex, follow', false);
+    $this->get(route('posts.show', ['post' => $post->slug]))->assertStatus(410);
+
+    expect(Post::query()->whereKey($post->id)->exists())->toBeFalse()
+        ->and(Comment::query()->whereKey($comment->id)->exists())->toBeFalse();
 });
 
 it('ersetzt eine entfernte antwort durch eine notiz', function (): void {
