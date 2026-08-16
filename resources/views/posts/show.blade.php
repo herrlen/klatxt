@@ -47,6 +47,16 @@
     :canonical="$post->canonicalUrl()"
     :indexable="$post->isIndexable()"
     og-type="article"
+    {{-- Die Balkengrafik. Kein Bild für einen entfernten oder
+         zurückgezogenen Beitrag: dort gibt es keine These mehr, die sich
+         zeigen ließe, und eine Kachel dafür wäre eine Vorschau auf nichts.
+
+         Der Versionsparameter kommt aus Titel und Stimmen. Ändert sich der
+         Stand, ändert sich die Adresse - sonst zeigten die Messenger
+         monatelang den Balken vom Tag des ersten Teilens. --}}
+    :og-image="$post->isRemoved() || $post->isWithdrawn() || $post->isDraft()
+        ? null
+        : route('posts.og', $post).'?v='.App\Support\OgImage::fingerprint($post)"
     :schema="count($stationen) > 1 ? [Schema::breadcrumb($stationen)] : []"
 >
     <x-status/>

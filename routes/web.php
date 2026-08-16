@@ -13,6 +13,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ModerationController;
+use App\Http\Controllers\OgImageController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RobotsController;
@@ -341,6 +342,17 @@ Route::middleware('auth')->group(function (): void {
  * Grossbuchstaben von dieser Route fern, statt sie in einem 404 aus der
  * Modellbindung enden zu lassen.
  */
+/*
+ * Die Balkengrafik fuer geteilte Vorschauen.
+ *
+ * Vor der Catch-all-Route, weil sie sonst "{slug}/og.png" nie sieht - und
+ * unterhalb des Beitrags-Slugs statt unter einem eigenen Praefix, damit kein
+ * weiteres Wort in die Sperrliste der reservierten Slugs muss.
+ */
+Route::get('/{post}/og.png', [OgImageController::class, 'show'])
+    ->where('post', '[a-z0-9-]+')
+    ->name('posts.og');
+
 Route::get('/{post}', [PostController::class, 'show'])
     ->where('post', '[a-z0-9-]+')
     ->missing(fn (Request $request) => $verschwunden($request, 'post', 'slug'))

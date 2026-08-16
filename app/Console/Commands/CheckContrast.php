@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Support\Contrast;
+use App\Support\DesignTokens;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
 
 /**
  * Prueft alle Farbpaare aus tokens.css gegen WCAG 2.1 - in jedem Theme.
@@ -102,7 +102,7 @@ class CheckContrast extends Command
 
     public function handle(): int
     {
-        $themes = $this->readThemes();
+        $themes = DesignTokens::themes();
 
         if ($themes === []) {
             $this->error('Keine Farbtoken in resources/css/tokens.css gefunden.');
@@ -156,91 +156,6 @@ class CheckContrast extends Command
             'text' => $paar['text'],
             'bestanden' => $verhaeltnis >= $grenze,
         ];
-    }
-
-    /**
-     * Liest die Tokens je Theme aus tokens.css.
-     *
-     * Bewusst kein CSS-Parser als Abhaengigkeit: gesucht sind Hexwerte in
-     * `:root` und in `[data-theme="..."]`, und das ist ein Muster, kein
-     * Sprachumfang.
-     *
-     * @return array<string, array<string, string>>
-     */
-    private function readThemes(): array
-    {
-        $pfad = resource_path('css/tokens.css');
-
-        if (! File::exists($pfad)) {
-            return [];
-        }
-
-        $inhalt = File::get($pfad);
-        $themes = [];
-
-        /*
-         * Zuerst der Systemfallback. Er steht in einem Media-Block und traegt
-         * denselben Wertesatz wie das gesetzte dunkle Theme - CSS kennt keinen
-         * Weg, einen Deklarationsblock unter zwei Bedingungen
-         * wiederzuverwenden. Er wird deshalb eigens geprueft und danach aus
-         * dem Text entfernt, damit die allgemeine Suche darunter ihn nicht ein
-         * zweites Mal und unter falschem Namen einsammelt.
-         */
-        if (preg_match('/@media[^{]*prefers-color-scheme:\s*dark[^{]*\{(?<inhalt>.*?)\n\}/s', $inhalt, $treffer) === 1) {
-            $themes['dunkel (system)'] = $this->tokensAus($treffer['inhalt']);
-            $inhalt = str_replace($treffer[0], '', $inhalt);
-        }
-
-        preg_match_all(
-            '/(?<selektor>:root|\[data-theme=["\']?(?<theme>[a-z-]+)["\']?\])\s*\{(?<body>[^}]*)\}/s',
-            $inhalt,
-            $bloecke,
-            PREG_SET_ORDER,
-        );
-
-        foreach ($bloecke as $block) {
-            $name = $block['theme'] !== '' ? $block['theme'] : 'hell';
-
-            foreach ($this->tokensAus($block['body']) as $token => $wert) {
-                $themes[$name][$token] = $wert;
-            }
-        }
-
-        // Ein Theme erbt alles, was es nicht selbst setzt. Ohne diese
-        // Ergaenzung wuerde ein Dark Mode, der nur zwei Token ueberschreibt,
-        // faelschlich als vollstaendig geprueft durchgehen.
-        $basis = $themes['hell'] ?? [];
-
-        foreach ($themes as $name => $tokens) {
-            if ($name !== 'hell') {
-                $themes[$name] = array_merge($basis, $tokens);
-            }
-        }
-
-        return $themes;
-    }
-
-    /**
-     * Die Farbtoken eines Deklarationsblocks.
-     *
-     * @return array<string, string>
-     */
-    private function tokensAus(string $body): array
-    {
-        preg_match_all(
-            '/--(?<token>[a-z-]+)\s*:\s*(?<wert>#[0-9a-fA-F]{3,8})\s*;/',
-            $body,
-            $werte,
-            PREG_SET_ORDER,
-        );
-
-        $tokens = [];
-
-        foreach ($werte as $wert) {
-            $tokens[$wert['token']] = $wert['wert'];
-        }
-
-        return $tokens;
     }
 
     /**
