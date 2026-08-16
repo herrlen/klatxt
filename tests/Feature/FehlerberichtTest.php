@@ -299,7 +299,13 @@ it('bricht ab, wenn kein empfaenger feststeht', function (): void {
 });
 
 it('nimmt den betreiber, wenn keine eigene adresse gesetzt ist', function (): void {
-    config(['klatxt.monitoring.error_report.to' => null]);
+    // Die Betreiberadresse hier setzen und nicht aus der Umgebung nehmen:
+    // in der CI ist KLATXT_OPERATOR_EMAIL leer, und dann pruefte der Test
+    // die Umgebung statt der Regel.
+    config([
+        'klatxt.monitoring.error_report.to' => null,
+        'klatxt.legal.operator.email' => 'betreiber@example.test',
+    ]);
 
     $this->artisan('klatxt:fehlerbericht')->assertSuccessful();
     insLog(fehlerzeile('ERROR', 'geht an den betreiber'));
@@ -308,7 +314,7 @@ it('nimmt den betreiber, wenn keine eigene adresse gesetzt ist', function (): vo
 
     Notification::assertSentOnDemand(
         ErrorReport::class,
-        fn (ErrorReport $bericht, array $kanaele, object $empfaenger): bool => $empfaenger->routes['mail'] === config('klatxt.legal.operator.email')
+        fn (ErrorReport $bericht, array $kanaele, object $empfaenger): bool => $empfaenger->routes['mail'] === 'betreiber@example.test'
     );
 });
 
