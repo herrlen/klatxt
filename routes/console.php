@@ -33,3 +33,26 @@ Schedule::command('klatxt:ip-hashes-leeren')
     ->onFailure(function (): void {
         Log::error('Geplantes Leeren der IP-Hashes ist fehlgeschlagen.');
     });
+
+/*
+ * Der Fehlerbericht.
+ *
+ * Nicht sofort beim Fehler, sondern als Zusammenfassung: eine Mail direkt aus
+ * dem Log-Handler haengt am Ablauf der Anfrage, kann im Fehlerfall selbst
+ * fehlschlagen und kommt bei einer Schleife hundertfach. Ein Bericht fasst
+ * zusammen, was passiert ist, und kommt einmal.
+ *
+ * Eine Viertelstunde ist die Abwaegung zwischen "faellt am selben Tag auf" und
+ * "wird zum Rauschen". Ist nichts passiert, kommt nichts - eine Mail, die
+ * auch dann kommt, wenn alles in Ordnung ist, wird nach zwei Wochen
+ * weggefiltert und mit ihr die eine, auf die es ankommt.
+ *
+ * Kein onSuccess und kein Protokolleintrag im Normalfall: der Auftrag laeuft
+ * 96-mal am Tag und soll das Log nicht selbst fuellen, das er beobachtet.
+ */
+Schedule::command('klatxt:fehlerbericht')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onFailure(function (): void {
+        Log::error('Der geplante Fehlerbericht ist fehlgeschlagen.');
+    });
