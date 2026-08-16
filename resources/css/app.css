@@ -1578,6 +1578,28 @@ a.tally:hover {
     padding-left: var(--rail);
 }
 
+/* Die Blätterleiste unter langen Strängen.
+ *
+ * Eine Linie darüber wie zwischen den Beiträgen, kein Kasten: Blättern ist
+ * ein Übergang, kein eigenes Element. Der Stand steht mittig, die beiden
+ * Wege außen - auch dann, wenn nur einer von beiden existiert.
+ */
+.pagination {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    border-top: 1px solid var(--rule-soft);
+    padding-top: var(--space-sm);
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
+}
+
+.pagination__state {
+    margin-inline: auto;
+    color: var(--muted);
+}
+
 /* Liste ohne Aufzaehlungszeichen - Themenuebersicht und verwandte Thesen.
 
    Es bleibt eine echte <ul>: die Zahl der Eintraege und die Zugehoerigkeit

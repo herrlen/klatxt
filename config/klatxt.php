@@ -133,6 +133,21 @@ return [
     'max_visual_depth' => 5,
 
     /*
+     * Wurzelkommentare je Seite (F: echte Paginierung, /{slug}/seite/2).
+     *
+     * Gezaehlt werden Wurzeln, nicht Kommentare: eine Seite ist eine Menge
+     * vollstaendiger Straenge. Einen Strang zwischen zwei Seiten zu
+     * zerschneiden hiesse, eine Antwort ohne die Frage zu zeigen, auf die
+     * sie antwortet - und im Foren-Markup eine Verschachtelung zu
+     * behaupten, deren obere Haelfte auf einer anderen Adresse steht.
+     *
+     * 50 ist hoch angesetzt. Die Paginierung ist Vorsorge, kein Umbau: bei
+     * den derzeitigen Straengen hat kein Beitrag eine zweite Seite, und
+     * genau so soll es bleiben, bis eine Diskussion wirklich lang wird.
+     */
+    'comments_per_page' => 50,
+
+    /*
      * Kuratierte Themen. Kein Freitext, keine nutzergenerierten Themen,
      * keine Hashtags. Ein Beitrag gehoert zu genau einem Thema.
      */

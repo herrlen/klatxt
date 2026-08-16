@@ -373,6 +373,16 @@ Route::get('/{post}/og.png', [OgImageController::class, 'show'])
     ->where('post', '[a-z0-9-]+')
     ->name('posts.og');
 
+/*
+ * Weitere Kommentarseiten. Selbst-kanonisch, /seite/1 leitet auf den
+ * Beitrag. Vor der Catch-all-Route, sonst sieht sie den Unterpfad nie.
+ */
+Route::get('/{post}/seite/{seite}', [PostController::class, 'show'])
+    ->where('post', '[a-z0-9-]+')
+    ->where('seite', '[0-9]+')
+    ->missing(fn (Request $request) => $verschwunden($request, 'post', 'slug'))
+    ->name('posts.page');
+
 Route::get('/{post}', [PostController::class, 'show'])
     ->where('post', '[a-z0-9-]+')
     ->missing(fn (Request $request) => $verschwunden($request, 'post', 'slug'))

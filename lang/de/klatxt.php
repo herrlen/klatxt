@@ -285,6 +285,20 @@ return [
      * Codesprache, und beides gilt gleichzeitig. Wer hier "Like" hinschreibt,
      * ändert eine Produktregel, nicht nur ein Wort.
      */
+    /*
+     * Die Blätterleiste unter langen Strängen.
+     *
+     * Gezählt werden Seiten, nicht Antworten: eine Seite ist eine Menge
+     * vollständiger Stränge, und wie viele Antworten darin stehen, schwankt.
+     * "seite 2 von 3" ist deshalb die ehrliche Angabe.
+     */
+    'comments' => [
+        'pagination' => 'weitere antworten',
+        'previous' => '← vorherige seite',
+        'next' => 'nächste seite →',
+        'page_of' => 'seite :seite von :seiten',
+    ],
+
     'vote' => [
         'like' => 'zustimmung',
         'dislike' => 'widerspruch',
