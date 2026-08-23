@@ -99,7 +99,9 @@ Die 72-Stunden-Frist nach Art. 33 DSGVO läuft ab Kenntnis.
 - [ ] `https://klatxt.de` antwortet mit 200
 - [ ] Ein Beitrag ist unter seinem Slug erreichbar
 - [ ] `https://klatxt.de/sitemap.xml` und `/robots.txt` antworten
-- [ ] `php artisan klatxt:selfcheck` auf dem Server ohne Befund
+- [ ] `php artisan klatxt:selfcheck` auf dem Server ohne harten Befund.
+      Offene Punkte (`offen`) sind zulässig — sie nennen die drei Werte
+      aus dem nächsten Abschnitt und halten kein Deployment auf
 - [ ] `php artisan schedule:list` zeigt alle geplanten Aufträge
 - [ ] Die Zeilenzahlen aus der Nachprüfung sehen plausibel aus
 

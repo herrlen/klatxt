@@ -196,6 +196,76 @@ it('besteht den selbsttest, wenn die produktionswerte stimmen', function (): voi
     $this->artisan('klatxt:selfcheck', ['--ohne-audit' => true])->assertExitCode(0);
 });
 
+/**
+ * Die Produktionswerte, ohne die kein Selbsttest bestehen kann. Sie stehen
+ * hier als Funktion, weil die drei folgenden Tests sie alle brauchen und
+ * sich nur in dem unterscheiden, was sie zusaetzlich setzen.
+ */
+function produktionswerte(): void
+{
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://klatxt.de',
+        'app.env' => 'production',
+        'session.secure' => true,
+        'klatxt.privacy.ip_pepper' => str_repeat('a', 64),
+        'klatxt.legal.operator.email' => 'betrieb@example.test',
+    ]);
+    app()->detectEnvironment(fn (): string => 'production');
+}
+
+it('meldet die drei auffindbarkeits-werte, ohne den lauf zu brechen', function (): void {
+    // Fehlt der IndexNow-Schluessel oder ein Nachweis fuer die
+    // Webmaster-Werkzeuge, ist das keine Luecke im Schutz, sondern
+    // Reichweite, die liegen bleibt. Der Befehl laeuft im Deployment - er
+    // darf ein Release deshalb nicht aufhalten, aber schweigen darf er auch
+    // nicht.
+    produktionswerte();
+    config([
+        'seo.indexnow.key' => null,
+        'seo.verification.google' => null,
+        'seo.verification.bing' => null,
+    ]);
+
+    $this->artisan('klatxt:selfcheck', ['--ohne-audit' => true])
+        ->expectsOutputToContain('IndexNow kann neue Beitraege melden')
+        ->expectsOutputToContain('Google Search Console ist nachgewiesen')
+        ->expectsOutputToContain('Bing Webmaster Tools ist nachgewiesen')
+        ->expectsOutputToContain('offen')
+        ->assertExitCode(0);
+});
+
+it('meldet nichts mehr, sobald die drei werte stehen', function (): void {
+    produktionswerte();
+    config([
+        'seo.indexnow.key' => str_repeat('a', 32),
+        'seo.verification.google' => 'abc123',
+        'seo.verification.bing' => 'def456',
+    ]);
+
+    $this->artisan('klatxt:selfcheck', ['--ohne-audit' => true])
+        ->expectsOutputToContain('alle bestanden')
+        ->assertExitCode(0);
+});
+
+it('laesst einen offenen punkt einen echten befund nicht verdecken', function (): void {
+    // Der Grund fuer die zweite Stufe war, den Exit-Code nicht an
+    // Auffindbarkeit zu haengen. Sie darf ihn im umgekehrten Fall nicht
+    // aufweichen: ein hartes APP_DEBUG bricht weiterhin, auch wenn daneben
+    // drei offene Punkte stehen.
+    produktionswerte();
+    config([
+        'app.debug' => true,
+        'seo.indexnow.key' => null,
+        'seo.verification.google' => null,
+        'seo.verification.bing' => null,
+    ]);
+
+    $this->artisan('klatxt:selfcheck', ['--ohne-audit' => true])
+        ->expectsOutputToContain('nicht bestanden')
+        ->assertExitCode(1);
+});
+
 it('erzeugt einen schluessel, der der spezifikation genuegt', function (): void {
     $this->artisan('klatxt:indexnow-schluessel')
         ->expectsOutputToContain('KLATXT_INDEXNOW_KEY=')

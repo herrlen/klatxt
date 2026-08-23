@@ -108,7 +108,7 @@ Sprint 6 sind erledigt.**
 
 **Die CI steht.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) läuft seit
 dem 9. August bei jedem Push und jedem Pull Request; die Gates aus E8 hängen
-nicht mehr an der Disziplin des einzelnen Laufs. Die Suite zählt 483 Tests
+nicht mehr an der Disziplin des einzelnen Laufs. Die Suite zählt 486 Tests
 (Stand 23. August 2026).
 
 **Das Error-Monitoring steht seit dem 16. August 2026** und schließt die Lücke,
@@ -165,7 +165,9 @@ geplanter Auftrag und keine Migration: beides liefe beim nächsten Deployment
 von selbst und löschte Inhalte, ohne dass jemand in dem Moment daran gedacht
 hätte. Eine unumkehrbare Löschung gehört an einen Befehl, den jemand tippt.
 
-**Was jetzt offen ist, kann Code nicht erledigen** — es sind drei Konten:
+**Was jetzt offen ist, kann Code nicht erledigen** — es sind drei Konten.
+Seit dem 23. August meldet `klatxt:selfcheck` sie in der Produktion selbst,
+als offene Punkte ohne Exit-Code, damit sie nicht nur hier stehen:
 
 1. **Uptime-Dienst** einrichten, `https://klatxt.de/up` prüfen lassen,
    Benachrichtigung an `hello@klatxt.de`. Der einzige verbliebene echte

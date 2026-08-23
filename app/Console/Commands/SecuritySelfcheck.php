@@ -23,6 +23,12 @@ use Throwable;
  * Exit-Code 1 bei jedem Befund. Der Befehl gehoert damit ins Deployment und
  * in die CI, nicht in eine Erinnerung.
  *
+ * Daneben steht eine zweite, weichere Stufe: offene Punkte. Das sind Werte,
+ * deren Fehlen klatxt nicht angreifbar macht, sondern schlechter auffindbar.
+ * Sie stehen in derselben Tabelle, damit sie nicht vergessen werden, brechen
+ * aber keinen Lauf - sonst hielte ein fehlender Suchmaschinen-Nachweis ein
+ * Release auf, das nichts mit ihm zu tun hat.
+ *
  * Bewusst ohne Netzabfragen ausser `composer audit`: ein Selbsttest, der
  * ohne Internet nicht laeuft, laeuft im Zweifel nicht.
  */
@@ -33,7 +39,7 @@ class SecuritySelfcheck extends Command
 
     protected $description = 'Prueft die Produktionseinstellungen und meldet jeden Fehlgriff';
 
-    /** @var list<array{titel: string, ok: bool, hinweis: string}> */
+    /** @var list<array{titel: string, ok: bool, hart: bool, hinweis: string}> */
     private array $befunde = [];
 
     public function handle(): int
@@ -128,12 +134,52 @@ class SecuritySelfcheck extends Command
             );
         }
 
+        // Nur in der Produktion: lokal und in der CI sind diese drei Werte
+        // erwartungsgemaess leer. Der Kommentar ueber 'indexnow' in
+        // config/seo.php nennt das ausdruecklich den Normalzustand - ein
+        // ausgehender Aufruf an einen Dritten soll nicht entstehen, weil
+        // jemand die Suite laufen laesst.
+        if ($produktion) {
+            $this->offenerPunkt(
+                'IndexNow kann neue Beitraege melden',
+                $this->gesetzt('seo.indexnow.key'),
+                'KLATXT_INDEXNOW_KEY fehlt - die Funktion ist gebaut, aber still. Erzeugen: php artisan klatxt:indexnow-schluessel',
+            );
+
+            $this->offenerPunkt(
+                'Google Search Console ist nachgewiesen',
+                $this->gesetzt('seo.verification.google'),
+                'KLATXT_VERIFY_GOOGLE fehlt - ohne das Meta-Tag laesst sich die Domain nicht bestaetigen und keine Sitemap einreichen.',
+            );
+
+            $this->offenerPunkt(
+                'Bing Webmaster Tools ist nachgewiesen',
+                $this->gesetzt('seo.verification.bing'),
+                'KLATXT_VERIFY_BING fehlt - Bing traegt die Antworten von ChatGPT, der Nachweis ist dort nicht bloss Kosmetik.',
+            );
+        }
+
         return $this->ausgeben();
     }
 
     private function pruefe(string $titel, bool $ok, string $hinweis): void
     {
-        $this->befunde[] = ['titel' => $titel, 'ok' => $ok, 'hinweis' => $hinweis];
+        $this->befunde[] = ['titel' => $titel, 'ok' => $ok, 'hart' => true, 'hinweis' => $hinweis];
+    }
+
+    /**
+     * Ein Punkt, der offen sein darf: er wird gemeldet, aber bricht nichts.
+     */
+    private function offenerPunkt(string $titel, bool $erledigt, string $hinweis): void
+    {
+        $this->befunde[] = ['titel' => $titel, 'ok' => $erledigt, 'hart' => false, 'hinweis' => $hinweis];
+    }
+
+    private function gesetzt(string $schluessel): bool
+    {
+        $wert = config($schluessel);
+
+        return is_string($wert) && trim($wert) !== '';
     }
 
     private function empfaenger(): string
@@ -176,22 +222,32 @@ class SecuritySelfcheck extends Command
         $this->table(
             ['', 'Pruefung', 'Hinweis'],
             array_map(fn (array $b): array => [
-                $b['ok'] ? 'ok' : 'FEHLT',
+                $b['ok'] ? 'ok' : ($b['hart'] ? 'FEHLT' : 'offen'),
                 $b['titel'],
                 $b['ok'] ? '' : $b['hinweis'],
             ], $this->befunde),
         );
 
-        $offen = array_filter($this->befunde, fn (array $b): bool => ! $b['ok']);
+        $durchgefallen = array_filter($this->befunde, fn (array $b): bool => ! $b['ok'] && $b['hart']);
+        $offen = array_filter($this->befunde, fn (array $b): bool => ! $b['ok'] && ! $b['hart']);
 
-        if ($offen === []) {
-            $this->line(count($this->befunde).' pruefungen, alle bestanden.');
+        if ($durchgefallen !== []) {
+            $this->error(count($durchgefallen).' von '.count($this->befunde).' pruefungen nicht bestanden.');
+
+            return self::FAILURE;
+        }
+
+        if ($offen !== []) {
+            $this->line(
+                (count($this->befunde) - count($offen)).' pruefungen bestanden, '
+                .count($offen).' offen. Offene punkte halten kein deployment auf.'
+            );
 
             return self::SUCCESS;
         }
 
-        $this->error(count($offen).' von '.count($this->befunde).' pruefungen nicht bestanden.');
+        $this->line(count($this->befunde).' pruefungen, alle bestanden.');
 
-        return self::FAILURE;
+        return self::SUCCESS;
     }
 }
