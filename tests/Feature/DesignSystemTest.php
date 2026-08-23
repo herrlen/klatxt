@@ -154,9 +154,32 @@ it('setzt den fokusring sichtbar und in agree', function (): void {
     $css = File::get(resource_path('css/app.css'));
 
     expect($css)->toContain(':focus-visible')
-        ->and($css)->toContain('outline: 2px solid var(--agree)')
-        ->and($css)->not->toContain('outline: none')
-        ->and($css)->not->toContain('outline: 0;');
+        ->and($css)->toContain('outline: 2px solid var(--agree)');
+
+    /*
+     * Bis zum 23. August 2026 stand hier ein pauschales Verbot von
+     * "outline: none". Das war das richtige Ziel mit dem falschen Mittel:
+     * verboten gehoert nicht das Wort, sondern ein Fokus, den niemand
+     * sieht. Ein <select> braucht die Ausnahme - dort trifft
+     * :focus-visible auch den Mausklick, und ein umlaufender Ring bei
+     * jedem Oeffnen sieht aus wie eine Auswahl.
+     *
+     * Die Regel lautet jetzt: wer den Ring wegnimmt, setzt an derselben
+     * Stelle etwas Sichtbares an seinen Platz. Was zaehlt, steht in
+     * ERSATZ - eine Aufzaehlung und keine Heuristik, damit "irgendwas mit
+     * border" nicht durchrutscht.
+     */
+    $ersatz = ['text-decoration: underline', 'box-shadow:', 'background:'];
+
+    preg_match_all('/([^{}]*)\{([^}]*outline:\s*(?:none|0)[^}]*)\}/', ohneKommentare($css), $treffer, PREG_SET_ORDER);
+
+    foreach ($treffer as [, $selektor, $block]) {
+        $hatErsatz = array_filter($ersatz, fn (string $e): bool => str_contains($block, $e));
+
+        expect($hatErsatz)->not->toBeEmpty(
+            'Fokus ohne sichtbaren Ersatz in '.trim($selektor)
+        );
+    }
 });
 
 it('schliesst jeden kommentar im stylesheet', function (): void {
@@ -265,47 +288,58 @@ it('setzt die bloecke auf eine flaeche und nicht auf eine linie', function (): v
 
 it('haelt die sortierleiste im takt der liste', function (): void {
     /*
-     * Drei Werte, die beim naechsten Umbau still zurueckwandern wuerden:
-     * die Leiste traegt oben keinen eigenen Abstand mehr, ihr unterer
-     * Abstand sitzt auf demselben Token wie der Innenabstand eines Blocks,
-     * und der Zug nach oben rechnet mit genau dem Innenabstand, den eine
-     * Listenseite oben wirklich hat. Faellt eines davon aus, franst die
-     * Liste oben wieder aus - sichtbar nur im Screenshot, sonst nirgends.
+     * Vier Werte, die beim naechsten Umbau still auseinanderlaufen wuerden.
+     * Um die Sortierleiste herum steht seit dem 23. August 2026 ein
+     * einziger Abstand: ueber ihr, unter ihr und zwischen ihrer Linie und
+     * dem ersten Block derselbe Token. Vorher waren es drei verschiedene,
+     * von denen einer sich mit einem negativen Rand wieder heraushob.
+     * Faellt einer aus der Reihe, franst die Liste oben aus - sichtbar nur
+     * im Screenshot, sonst nirgends.
      */
     $css = ohneKommentare((string) file_get_contents(resource_path('css/app.css')));
 
     preg_match('/\.sortbar\s*\{([^}]*)\}/', $css, $leiste);
 
-    // Seit dem 23. August 2026 steht der Beitrag in einer Sammelregel mit
-    // dem Listeneintrag und dem Thread-Beitrag - sie tragen denselben
-    // Block, also auch denselben Innenabstand.
-    preg_match('/\.feed-item,[^{]*\{([^}]*)\}/', $css, $beitrag);
-
-    expect($leiste[1] ?? '')->not->toBeEmpty()
-        ->and($beitrag[1] ?? '')->not->toBeEmpty();
+    expect($leiste[1] ?? '')->not->toBeEmpty();
 
     // Der Zielwert wird abgeleitet, nicht danebengeschrieben: er ist der
-    // Innenabstand, den ein Beitrag in seinem Block haelt.
-    preg_match('/padding:\s*var\((--space-[a-z]+)\)\s*;/', $beitrag[1], $takt);
+    // Abstand, den die Leiste nach unten haelt.
+    preg_match('/padding:\s*0\s+0\s+var\((--space-[a-z]+)\)\s*;/', $leiste[1], $takt);
 
     expect($takt[1] ?? null)->not->toBeNull();
 
-    // Oben nichts, unten derselbe Takt.
-    expect($leiste[1])->toMatch('/padding:\s*0\s+0\s+var\('.$takt[1].'\)\s*;/');
+    // Nach unten derselbe Wert noch einmal, als Rand an den ersten Block.
+    expect($leiste[1])->toMatch('/margin-bottom:\s*var\('.$takt[1].'\)\s*;/');
+
+    // Und nach oben: der Innenabstand, den eine Listenseite oben traegt.
+    expect($css)->toMatch('/\.shell--listing\s*\{[^}]*padding-top:\s*var\('.$takt[1].'\)/');
+
+    // Kein Gegenzug mehr an die Kopflinie. Er rechnete mit einem
+    // Innenabstand, den es so nicht mehr gibt, und zoege die Leiste jetzt
+    // aus dem Bild.
+    expect($css)->not->toContain('.sortbar:first-child');
 
     // Die Linie haengt an der Leiste - eine leere Liste hat keinen ersten
     // Beitrag, an dem sie sonst haengen koennte.
     expect($leiste[1])->toMatch('/border-bottom:\s*1px solid var\(--rule\)\s*;/');
+});
 
-    // Der Anschluss an die Kopflinie laeuft ueber denselben Token, den
-    // .shell oben als Innenabstand traegt.
-    expect($css)->toMatch(
-        '/\.shell\s*>\s*\.sortbar:first-child\s*\{[^}]*margin-top:\s*calc\(var\(--space-lg\)\s*\*\s*-1\)/'
-    );
+it('nimmt dem auswahlfeld den kasten, nicht den fokus', function (): void {
+    /*
+     * Bei einem <select> trifft :focus-visible auch den Mausklick. Der
+     * umlaufende Ring stand deshalb bei jedem Oeffnen da und ist am
+     * 23. August 2026 einer Unterstreichung gewichen.
+     *
+     * Der Test haelt die Grenze fest: outline: none allein waere ein
+     * Verstoss gegen WCAG 2.4.7 und gegen die Regel ueber :focus-visible
+     * ("nie entfernen, nur gestalten"). Es muss etwas an seine Stelle
+     * treten.
+     */
+    $css = ohneKommentare((string) file_get_contents(resource_path('css/app.css')));
 
-    // Derselbe Token steht als Innenabstand oben am Inhaltsbereich einer
-    // Listenseite. Bis zum 23. August 2026 stand er als style-Attribut am
-    // main-Element; seit die Seite in zwei Fassungen kommt, steht er im
-    // Stylesheet.
-    expect($css)->toMatch('/\.shell--listing\s*\{[^}]*padding-top:\s*var\(--space-lg\)/');
+    preg_match('/\.sortbar__select:focus-visible\s*\{([^}]*)\}/', $css, $fokus);
+
+    expect($fokus[1] ?? '')->not->toBeEmpty()
+        ->and($fokus[1])->toContain('outline: none')
+        ->and($fokus[1])->toContain('box-shadow: inset');
 });
