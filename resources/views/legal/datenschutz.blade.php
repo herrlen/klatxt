@@ -57,6 +57,18 @@
         art. 6 abs. 1 lit. b dsgvo.
     </p>
     <p class="body-text">
+        <strong>themen im abo.</strong> wenn du ein thema abonnierst, wird
+        gespeichert, welches thema das ist und wann du das häkchen gesetzt
+        hast. daraus entsteht einmal täglich eine mail mit den neuen
+        beiträgen in diesen themen - gibt es nichts neues, kommt keine mail.
+        rechtsgrundlage ist deine einwilligung nach art. 6 abs. 1 lit. a
+        dsgvo; der zeitpunkt ist zugleich der nachweis nach art. 7 abs. 1.
+        du kannst sie jederzeit widerrufen: über das häkchen in den
+        einstellungen oder über den link am ende jeder dieser mails, ohne
+        anmeldung und mit einem klick. mit dem widerruf verschwindet die
+        angabe, mit der löschung deines kontos ebenfalls.
+    </p>
+    <p class="body-text">
         <strong>einwilligungen.</strong> beim registrieren wird festgehalten,
         welche fassung der nutzungsbedingungen und der datenschutzerklärung
         du akzeptiert hast. art. 7 abs. 1 dsgvo legt diese nachweispflicht

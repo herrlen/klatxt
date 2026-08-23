@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -56,6 +57,23 @@ class ExportUserData
                 ->orderBy('follows.created_at')
                 ->pluck('users.pseudonym')
                 ->all(),
+
+            /*
+             * Die abonnierten Themen samt Zeitpunkt. Der Zeitstempel ist
+             * der Einwilligungsnachweis nach Art. 7 Abs. 1 DSGVO und
+             * gehoert damit in die Auskunft nach Art. 15 - eine Auskunft,
+             * die verschweigt, seit wann jemand eine Mail bekommt, ist
+             * unvollstaendig.
+             */
+            'abonnierte_themen' => DB::table('topic_subscriptions')
+                ->join('topics', 'topic_subscriptions.topic_id', '=', 'topics.id')
+                ->where('topic_subscriptions.user_id', $user->id)
+                ->orderBy('topics.name')
+                ->get(['topics.name', 'topic_subscriptions.created_at'])
+                ->map(fn ($zeile): array => [
+                    'thema' => $zeile->name,
+                    'abonniert_am' => Carbon::parse($zeile->created_at)->toAtomString(),
+                ])->all(),
 
             'einwilligungen' => $user->consents()
                 ->orderBy('accepted_at')

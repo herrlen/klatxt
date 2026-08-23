@@ -68,6 +68,13 @@ class DeleteUserAccount
                     ->where('follower_id', $user->id)
                     ->orWhere('followed_id', $user->id)
                     ->count(),
+
+                // Aus demselben Grund wie die Zeile darueber: die Abos
+                // gehen ueber cascadeOnDelete mit, und was verschwindet,
+                // gehoert gezaehlt.
+                'topic_subscriptions_deleted' => DB::table('topic_subscriptions')
+                    ->where('user_id', $user->id)
+                    ->count(),
             ];
 
             $user->votes()->delete();
@@ -78,9 +85,9 @@ class DeleteUserAccount
             Post::query()->where('user_id', $user->id)->update(['user_id' => null]);
             Comment::query()->where('user_id', $user->id)->update(['user_id' => null]);
 
-            // Einwilligungen, Folge-Beziehungen und Sitzungen haengen am
-            // Konto und gehen mit ihm (consents und follows ueber
-            // cascadeOnDelete).
+            // Einwilligungen, Folge-Beziehungen, Themen-Abos und
+            // Sitzungen haengen am Konto und gehen mit ihm (consents,
+            // follows und topic_subscriptions ueber cascadeOnDelete).
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
             $user->delete();

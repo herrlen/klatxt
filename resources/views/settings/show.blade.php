@@ -45,6 +45,49 @@
             <p class="body-text">{{ __('klatxt.settings.measurement_none') }}</p>
         @endif
 
+        @if ($aboMoeglich)
+            {{-- Themen im Abo.
+
+                 Häkchen und ein Knopf, kein Schalter je Thema: wer drei
+                 Themen ändern will, soll dreimal klicken und einmal
+                 speichern, nicht dreimal die Seite neu laden. Ohne
+                 JavaScript funktioniert es genauso. --}}
+            <h2 class="eyebrow">{{ __('klatxt.subscriptions.title') }}</h2>
+
+            <p class="body-text">{{ __('klatxt.subscriptions.body') }}</p>
+
+            @guest
+                <p class="meta">{{ __('klatxt.subscriptions.guest') }}</p>
+            @else
+                @if (! auth()->user()->hasVerifiedEmail())
+                    <p class="meta">{{ __('klatxt.subscriptions.unverified') }}</p>
+                @else
+                    <form method="POST" action="{{ route('subscriptions.update') }}"
+                          style="margin-top: var(--space-sm)">
+                        @csrf
+
+                        <ul class="topiclist">
+                            @foreach ($themen as $thema)
+                                <li>
+                                    <label>
+                                        <input type="checkbox"
+                                               name="themen[]"
+                                               value="{{ $thema->id }}"
+                                               @checked(in_array($thema->id, $abonniert, true))>
+                                        {{ $thema->name }}
+                                    </label>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <button type="submit" class="button button--quiet">
+                            {{ __('klatxt.subscriptions.save') }}
+                        </button>
+                    </form>
+                @endif
+            @endguest
+        @endif
+
         <h2 class="eyebrow">{{ __('klatxt.settings.account') }}</h2>
         <p class="body-text">
             {{ __('klatxt.settings.account_body') }}

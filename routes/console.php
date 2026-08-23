@@ -94,3 +94,33 @@ Schedule::command('klatxt:crawler-bericht --tage=92 --mail')
     ->onFailure(function (): void {
         Log::error('Der geplante Crawler-Bericht ist fehlgeschlagen.');
     });
+
+/*
+ * Die taegliche Zusammenfassung der abonnierten Themen.
+ *
+ * Morgens um sieben und nicht stuendlich: die Mail ist eine Zusammenfassung
+ * und keine Benachrichtigung. Wer sie oefter schickt, baut die Sofortmail
+ * nach, die aus gutem Grund nicht gebaut wurde.
+ *
+ * withoutOverlapping, weil der Versand mit der Zahl der Konten waechst und
+ * ein zweiter Lauf im ersten dieselben Beitraege noch einmal fassen wuerde -
+ * digest_sent_at steht erst, wenn eine Mail draussen ist.
+ */
+Schedule::command('klatxt:themen-digest')
+    ->dailyAt('07:00')
+    /*
+     * Ausdruecklich deutsche Zeit: die Anwendung laeuft auf UTC (siehe
+     * config/app.php), und ohne diese Zeile ginge die Mail im Sommer um
+     * neun und im Winter um acht hinaus. Bei einer Zusammenfassung, die
+     * jemand zum Kaffee liest, ist das der Unterschied zwischen "morgens"
+     * und "irgendwann".
+     *
+     * Die Zeitumstellung ist unkritisch: laeuft der Befehl an einem Tag
+     * zweimal, findet der zweite Lauf nichts mehr - digest_sent_at steht
+     * dann bereits.
+     */
+    ->timezone('Europe/Berlin')
+    ->withoutOverlapping()
+    ->onFailure(function (): void {
+        Log::error('Die geplante Themen-Zusammenfassung ist fehlgeschlagen.');
+    });

@@ -348,8 +348,15 @@ return [
      * nicht existieren, nicht bloss ausgeschaltet sein.
      */
     'notifications' => [
+        // Diese beiden sind bislang nur eine Absicht: es gibt keinen Code,
+        // der sie liest. Wer sie baut, traegt es hier nach.
         'reply_to_post' => true,
         'reply_to_comment' => true,
+
+        // Seit dem 23. August 2026 umgesetzt und wirksam: TopicDigestService
+        // fragt diesen Schluessel, bevor er irgendetwas verschickt. Auf
+        // false schweigt die taegliche Zusammenfassung vollstaendig, ohne
+        // dass ein Abo verlorengeht.
         'new_in_subscribed_topic' => true,
     ],
 
@@ -358,7 +365,17 @@ return [
      * Testgrundlage zugleich.
      */
     'absent_by_design' => [
-        'folgen von personen',
+        /*
+         * 'folgen von personen' stand hier bis zum 23. August 2026 und war
+         * seit dem 8. August falsch: Folgen ist zugelassen, in den engen
+         * Grenzen aus A3 (kein Feed, keine Zahl, keine Sortierung, keine
+         * Benachrichtigung). Die Liste ist Dokumentation - eine, die etwas
+         * Falsches behauptet, ist schlechter als keine.
+         *
+         * Das Abonnieren von Themen gehoert aus demselben Grund nicht in
+         * diese Liste: ein Thema gehoert niemandem, und die Mail darauf
+         * gewichtet nichts.
+         */
         'profilbild',
         'avatar',
         'karma',
@@ -369,4 +386,18 @@ return [
         'hashtags',
         'klickbare links',
     ],
+
+    /*
+     * Die taegliche Zusammenfassung abonnierter Themen.
+     *
+     * Einmal am Tag, nicht je Beitrag: eine Mail pro Veroeffentlichung ist
+     * bei einem lebhaften Thema der Grund, das Abo zu kuendigen.
+     */
+    'digest' => [
+        // Wie viele Beitraege je Thema in der Mail stehen. Was darueber
+        // liegt, wird gezaehlt und als "und N weitere" genannt - eine
+        // stille Kappung liest sich wie Vollstaendigkeit.
+        'max_posts_per_topic' => 10,
+    ],
+
 ];
