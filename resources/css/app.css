@@ -36,6 +36,16 @@ html {
 
 body {
     margin: 0;
+
+    /* Der Fuss haelt den unteren Rand, auch wenn eine Seite kurz ist.
+
+       Seit dem 23. August 2026 noetig: vorher lag unter dem Fuss dieselbe
+       weisse Flaeche wie im Fuss selbst, und dass die Seite dort endete,
+       sah niemand. Auf dem grauen Grund waere es ein Streifen unter einem
+       Kasten. */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     background: var(--paper);
     color: var(--ink);
     font-family: var(--mono);
@@ -216,6 +226,34 @@ select {
     padding: 0 var(--space-md);
 }
 
+/* Der Inhaltsbereich in zwei Fassungen, seit dem 23. August 2026.
+
+   Eine Seite, die eine Liste eigener Bloecke rendert, bleibt selbst ohne
+   Flaeche - der graue Grund liegt zwischen den Bloecken und traegt Sortier-
+   leiste und Blaetterung. Jede andere Seite ist genau ein Block: Beitrag
+   schreiben, Rechtstext, Einstellungen. Ohne diese zweite Fassung stuende
+   ihr Text auf dem Grund, und der Grund ist kein Papier.
+
+   Der senkrechte Abstand steht hier und nicht mehr als style-Attribut am
+   main-Element: er ist jetzt in beiden Fassungen verschieden. */
+/* Nimmt den Platz zwischen Kopf und Fuss ein, damit der Fuss unten bleibt. */
+main.shell {
+    flex: 1 0 auto;
+}
+
+.shell--listing {
+    padding-top: var(--space-lg);
+    padding-bottom: var(--space-xl);
+}
+
+.shell--card {
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-xl);
+    padding-top: var(--space-lg);
+    padding-bottom: var(--space-lg);
+    background: var(--surface);
+}
+
 .masthead {
     border-bottom: 1px solid var(--rule);
     background: var(--surface);
@@ -269,7 +307,7 @@ select {
     font-family: var(--mono);
     font-size: var(--size-secondary);
     color: var(--ink);
-    background: var(--paper);
+    background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: 0;
     /* iOS setzt sonst eine eigene Innenform an type="search". */
@@ -1167,7 +1205,7 @@ a.tally:hover {
 .minrail {
     height: 2px;
     margin-top: 2px;
-    background: var(--paper);
+    background: var(--surface);
 }
 
 .minrail__fill {
@@ -1472,7 +1510,10 @@ a.tally:hover {
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
     color: var(--dissent);
-    background: var(--surface);
+    /* Ohne eigene Flaeche: das Feld steht seit dem 23. August 2026 auf dem
+       grauen Grund, und eine weisse Flaeche darauf waere ein Kasten, wo
+       vorher nichts zu sehen war - auf weissem Grund fiel sie nicht auf. */
+    background: transparent;
     /* Ohne Rahmen. Was das Feld als bedienbar ausweist, ist der Pfeil
        rechts daneben - und der bleibt. Der rechte Innenabstand haelt ihn
        auf Abstand zum Text, der linke faellt weg, weil das Feld jetzt am
@@ -1627,10 +1668,15 @@ a.tally:hover {
    Meldungen
    -------------------------------------------------------------------------- */
 
+/* Die Flaeche kam am 23. August 2026 dazu: auf einer Listenseite steht der
+   Hinweis auf dem grauen Grund, und ein Kasten ohne eigene Flaeche waere
+   dort kein Kasten mehr. Innerhalb eines Blocks ist es weiss auf weiss und
+   damit unveraendert. */
 .notice {
     border-left: 2px solid var(--ink);
-    padding: var(--space-sm) 0 var(--space-sm) var(--rail);
+    padding: var(--space-sm) var(--space-md) var(--space-sm) var(--rail);
     margin-bottom: var(--space-lg);
+    background: var(--surface);
     font-size: var(--size-comment);
     line-height: var(--leading-comment);
 }
@@ -1813,7 +1859,7 @@ a.tally:hover {
     position: relative;
     display: flex;
     height: 8px;
-    background: var(--paper);
+    background: var(--surface);
 }
 
 .wb__mid {
@@ -1842,58 +1888,35 @@ a.tally:hover {
    ihm und dem Strang darunter. Der Innenabstand faellt seitlich weg,
    damit der Text auf derselben Kante steht wie alles andere auf der
    Seite; die Linie zum Strang zieht der Abstand, nicht ein Strich. */
-.thread-post {
-    padding: var(--space-md) 0;
+/* Beitrag in einer Liste - Startseite, Archiv, Suche, Thema, Profil - und
+   ein Beitrag im Thread.
+
+   Seit dem 23. August 2026 wieder eine Flaeche. Zwischen dem 9. und dem
+   23. August trennte eine Linie einen Eintrag vom naechsten, weil --paper
+   und --surface denselben Wert trugen und eine Flaeche deshalb nichts
+   gezeigt haette. Sie tragen wieder verschiedene, und der Abstand zwischen
+   zwei weissen Bloecken sagt dasselbe wie die Linie vorher.
+
+   Die Linie ist deshalb weg und nicht zusaetzlich da: Flaeche und Linie
+   nebeneinander waeren zwei Mittel fuer eine Aussage.
+
+   .block ist derselbe Block ohne eigene Bedeutung - fuer Inhalt auf einer
+   Listenseite, der keine Kachel ist. Nicht fuer Seitentitel und Blaetterung:
+   die stehen auf dem Grund, so wie die Sortierleiste. */
+.feed-item,
+.item,
+.thread-post,
+.block {
+    background: var(--surface);
+    padding: var(--space-md);
 }
 
-/* Beitrag in einer Liste - Startseite und Archiv.
-
-   Kein Rahmen, keine Flaeche: --surface und --paper sind derselbe Wert,
-   der Kasten entstand allein durch die Linie ringsum. Was einen Eintrag
-   vom naechsten trennt, ist eine Linie darunter - mehr braucht es nicht,
-   um zu erkennen, wo der naechste Beitrag anfaengt.
-
-   In --rule-soft und nicht in --rule: die Linie soll den Blick fuehren,
-   nicht das Raster zeichnen. */
-.feed-item {
-    padding: var(--space-md) 0;
-    position: relative;
-}
-
-/* Die Trennlinie laeuft von Rand zu Rand, nicht nur ueber die Textspalte.
-
-   Als Pseudoelement und nicht als border: der Beitrag steht in einer
-   Spalte von hoechstens 720px, die Linie soll aber die ganze Breite
-   nehmen. 100vw, aus der Mitte heraus zentriert - body traegt bereits
-   overflow-x: hidden, es entsteht also keine Querleiste. */
-.feed-item::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100vw;
-    border-bottom: 1px solid var(--rule-soft);
-}
-
-/* Unter dem letzten Eintrag haengt sonst eine Linie ins Leere. */
-.feed-item:last-child::after {
-    content: none;
-}
-
-/* Listeneintrag: Beitrag oder Kommentar in einer Liste.
-
-   Dieselbe zarte Linie wie im Feed. Bis zum 9. August 2026 stand hier
-   --rule und damit dieselbe Staerke wie unter der Zahlenzeile des
-   Profilkopfs - zwei Ebenen, die verschieden viel bedeuten, sahen gleich
-   aus. */
-.item {
-    padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--rule-soft);
-}
-
-.item:last-child {
-    border-bottom: 0;
+/* Der Abstand ist die Trennung - zwischen den Bloecken, nicht unter dem
+   letzten. Deshalb der Nachbarschaftsselektor und kein margin-bottom. */
+.feed-item + .feed-item,
+.item + .item,
+.thread-post + .thread-post {
+    margin-top: var(--space-sm);
 }
 
 .item__top {
@@ -1924,8 +1947,18 @@ a.tally:hover {
     line-height: var(--leading-title-feed);
 }
 
-.item__excerpt {
+/* Der Weg in den Beitrag, am Ende des Anrisses und in derselben Zeile wie
+   sein letztes Wort. Mehr als das Gewicht braucht er nicht, um sich vom
+   Anriss zu loesen - er ist ein Wort, keine Schaltflaeche. */
+.more {
+    font-weight: var(--weight-strong);
+}
+
+.item__excerpt,
+.feed-item__excerpt {
     margin-top: 6px;
+    /* Ohne das steht der Anriss im Feed direkt am Balken darunter. */
+    margin-bottom: var(--space-sm);
     font-size: var(--size-secondary);
     line-height: var(--leading-secondary);
     color: var(--muted);
@@ -1938,7 +1971,7 @@ a.tally:hover {
     display: flex;
     height: 4px;
     margin-top: 10px;
-    background: var(--paper);
+    background: var(--surface);
 }
 
 /* Zeilenliste fuer Einstellungen: Bezeichnung links, Wert rechts. */

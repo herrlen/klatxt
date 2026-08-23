@@ -11,7 +11,9 @@
         <a href="{{ route('posts.show', $post) }}" class="plain">{{ $post->title }}</a>
     </h2>
 
-    <p class="item__excerpt">{{ Str::limit($post->body, 140) }}</p>
+    <p class="item__excerpt">{{ Str::limit($post->body, 140) }}
+        <x-more-link :href="route('posts.show', $post)" :titel="$post->title"/>
+    </p>
 
     {{-- Verkleinerte Fassung des Widerspruchsbalkens. Ohne Stimmen bleibt
          die Zeile leer, statt bei null Einigkeit zu behaupten. --}}

@@ -111,8 +111,8 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 | Token | Hell | Dunkel | Verwendung |
 |---|---|---|---|
 | `ink` | `#000000` | `#FFFFFF` | Text, Wortmarke „kla" |
-| `paper` | `#FFFFFF` | `#000000` | Seitenhintergrund |
-| `surface` | `#FFFFFF` | `#000000` | Karten, Eingabefelder |
+| `paper` | `#F5F5F5` | `#000000` | Seitenhintergrund, der Grund zwischen den Blöcken |
+| `surface` | `#FFFFFF` | `#141414` | Blöcke, Kopf und Fuß, Eingabefelder |
 | `rule` | `#8C8C8C` | `#FFFFFF` | Linien, Rails, Trenner |
 | `muted` | `#6E6E6E` | `#8A8A8A` | Metadaten, Sekundärtext |
 | `agree` | `#2942C9` | `#93A7FF` | Zustimmung (Ultramarin) |
@@ -121,17 +121,20 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 
 **Themenfarben (`--topic-arbeit` … `--topic-wohnen`):** achtzehn Pastelltöne auf einem Farbkreis, verteilt über den Goldenen Winkel — seit dem 4. August 2026 **mit** dritter, vierter und fünfter Farbfamilie. Die alte Regel (nur Aufhellungen von `agree` und `dissent`) ist gefallen: mit achtzehn Themen gibt sie keine unterscheidbaren Flächen mehr her. `agree` und `dissent` bleiben die einzigen Farben **mit Bedeutung**; keine Themenfarbe darf einer von beiden nahekommen. Ausgerechnet als Hex hinterlegt und nicht als `color-mix()`/`hsl()`, weil `klatxt:contrast` Hexwerte liest und eine Mischfunktion nicht sieht. Dunkel hat einen eigenen Satz mit gleichem Farbton bei niedriger Helligkeit; geerbte helle Werte wären weiße Schrift auf Pastell. Textfarbe ist immer `ink`, niedrigste geprüfte Werte 12,79:1 (hell) und 10,73:1 (dunkel). Der Ton hängt am **Slug**, nicht an der Listenposition — ein neues Thema bekommt den nächsten freien Ton. Vollständige Ableitung in `docs/design-spec.md`.
 
-**Geprüfte Kontrastwerte (WCAG 2.1), Stand 1. August 2026:**
+**Geprüfte Kontrastwerte (WCAG 2.1), Stand 23. August 2026:**
 
 | Kombination | Hell | Dunkel | Bewertung |
 |---|---|---|---|
-| `ink` auf `paper` | 21,00:1 | 21,00:1 | AAA |
-| `ink` auf `surface` | 21,00:1 | 21,00:1 | AAA |
-| `muted` auf `paper` | 5,10:1 | 6,08:1 | AA |
-| `muted` auf `surface` | 5,10:1 | 6,08:1 | AA |
-| `agree` auf `paper` | 7,73:1 | 9,21:1 | AA |
-| `dissent` auf `paper` | 8,99:1 | 9,92:1 | AA |
-| `rule` auf `paper` (Linie) | 3,36:1 | 21,00:1 | ≥ 3:1 |
+| `ink` auf `paper` | 19,26:1 | 21,00:1 | AAA |
+| `ink` auf `surface` | 21,00:1 | 18,42:1 | AAA |
+| `muted` auf `paper` | 4,68:1 | 6,08:1 | AA |
+| `muted` auf `surface` | 5,10:1 | 5,34:1 | AA |
+| `agree` auf `paper` | 7,09:1 | 9,21:1 | AA |
+| `agree` auf `surface` | 7,73:1 | 8,08:1 | AA |
+| `dissent` auf `paper` | 8,25:1 | 9,92:1 | AA |
+| `dissent` auf `surface` | 8,99:1 | 8,70:1 | AA |
+| `rule` auf `paper` (Linie) | 3,08:1 | 21,00:1 | ≥ 3:1 |
+| `rule` auf `surface` (Linie) | 3,36:1 | 18,42:1 | ≥ 3:1 |
 
 > ⚠️ **Die Werte oben gelten für genau diese Tokens.** Wird ein Farbtoken geändert, sind **alle** Werte ungültig, bis sie neu berechnet sind. Eine Änderung ohne Neuberechnung ist ein Merge-Blocker.
 >
@@ -139,9 +142,11 @@ Farben werden **nie** als Literal im Code geschrieben. Immer über Token referen
 
 ➡️ **Regel:** `rule` ist eine reine **Linienfarbe** und **nie** Textfarbe — in keinem Theme. Sie erreicht 3:1 als Umriss, aber nirgends 4,5:1 als Schrift.
 
-> **Nicht mehr gültig:** Die frühere Sonderregel „`muted` nicht als Textfarbe auf `paper`" ist entfallen. Sie stammte aus der Zeit des beigen Hintergrunds, auf dem `muted` nur 4,41:1 erreichte. Auf Weiß sind es 5,10:1, auf Schwarz 6,08:1 — `muted` ist jetzt auf jedem Grund zulässig.
+> **Nicht mehr gültig:** Die frühere Sonderregel „`muted` nicht als Textfarbe auf `paper`" ist entfallen. Sie stammte aus der Zeit des beigen Hintergrunds, auf dem `muted` nur 4,41:1 erreichte. Auf dem hellen Grau sind es 4,68:1, auf Weiß 5,10:1, auf Schwarz 6,08:1 — `muted` ist auf jedem Grund zulässig. Der niedrigste Wert ist knapp: **`paper` darf nicht dunkler werden**, ohne dass `muted` mitwandert. Bei `#F2F2F2` wären es 4,55:1 gewesen, und so dicht an der Grenze soll keine Textfarbe stehen.
 >
-> **Was der Wechsel gekostet hat:** Tiefe entstand früher über den Flächenkontrast zwischen `paper` (Beige) und `surface` (fast weiß). Beide sind jetzt weiß. Diese Ebene ist ersatzlos weg; eine Karte wird ausschließlich durch ihren Rahmen begrenzt. Deshalb ist `rule` deutlich dunkler als vorher — eine Linie, die als einziges Mittel eine Fläche abgrenzt, muss 3:1 erreichen.
+> **Der Flächenkontrast ist zurück, seit dem 23. August 2026.** Vom 9. bis zum 23. August waren `paper` und `surface` derselbe Wert; Struktur entstand allein über Linien, und `rule` wurde dafür deutlich dunkler. Jetzt liegt wieder ein Grund unter den Flächen: helles Grau, weiße Blöcke darauf, dunkel umgekehrt — dort ist der Grund reines Schwarz und der Block hebt sich nach oben ab. `rule` behält seinen dunklen Wert: die Linie ist weiterhin bedeutungstragend und muss jetzt auf **beiden** Gründen 3:1 erreichen, was sie mit 3,08:1 auf `paper` gerade noch tut.
+>
+> **Was auf dem Grund steht, steht in einem Block.** Eine Seite ohne eigene Blockliste — Rechtstext, Formular, Einstellungen — bekommt einen Block um ihren Inhalt (`.shell--card`). Auf dem Grund selbst steht nur, was zwischen den Blöcken liegt: Sortierleiste, Blätterung, Kopf und Fuß.
 
 **Umschalten der Darstellung:** serverseitig über ein Cookie, nicht über `localStorage` und ein Skript im Seitenkopf. Der Server schreibt die Wahl ins `html`-Element, bevor die erste Zeile das Haus verlässt — damit blitzt nie die falsche Fassung auf, es braucht kein Inline-Skript und entsprechend keine CSP-Nonce, und der Schalter funktioniert ohne JavaScript. Ohne getroffene Wahl entscheidet `prefers-color-scheme`.
 

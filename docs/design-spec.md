@@ -32,6 +32,8 @@ Kontrast: `--agree` und `--dissent` erreichen auf `--surface` jeweils über 7:1 
 
 Keine Verläufe, keine Schatten, keine Transparenzen. Tiefe entsteht ausschließlich über Flächenkontrast zwischen `--paper` und `--surface`.
 
+> **Der Satz darüber gilt wieder.** Vom 9. bis zum 23. August 2026 trug er nicht: `--paper` und `--surface` waren derselbe Wert, und Tiefe entstand über Linien. Seit dem 23. August liegt wieder ein Grund unter den Flächen — helles Grau statt Beige, weiße Blöcke darauf.
+>
 > ⚠️ **Die Tabelle oben ist überholt.** Sie beschreibt die beige Fassung von vor dem Wechsel auf Weiß/Schwarz. Die gültigen Werte stehen in `resources/css/tokens.css` und in der A4-Tabelle der Entwicklerregeln; beide werden von `php artisan klatxt:contrast` geprüft, diese Tabelle nicht.
 
 ### Themenfarben

@@ -15,7 +15,7 @@
     $indexierbar = $beitraege >= (int) config('seo.index.min_contributions_for_profile', 3);
 @endphp
 
-<x-layouts.app
+<x-layouts.app listing
     :title="$user->pseudonym"
     :description="$user->pseudonym.' auf klatxt: '.$statistik['posts'].' veröffentlichte Thesen und '.$statistik['comments'].' Antworten. Kein Profilbild, kein Punktestand - nur Positionen.'"
     :canonical="route('profiles.show', $user)"
