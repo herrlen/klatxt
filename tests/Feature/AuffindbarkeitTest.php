@@ -214,6 +214,12 @@ it('liefert einen sitemap-index mit teilsitemaps', function (): void {
 });
 
 it('nimmt nur indexierbare beitraege in die sitemap auf', function (): void {
+    /*
+     * Die Regel ist unveraendert: eine Sitemap, die noindex-Seiten
+     * enthaelt, ist kein Angebot, sondern ein Widerspruchssignal. Was als
+     * noindex gilt, ist seit dem 23. August 2026 enger - eine fehlende
+     * Antwort gehoert nicht mehr dazu, der Zustand des Beitrags schon.
+     */
     $ohneAntwort = app(PostService::class)->createPublished(
         $this->autor,
         'Eine These, der bislang niemand widersprochen hat',
@@ -221,14 +227,35 @@ it('nimmt nur indexierbare beitraege in die sitemap auf', function (): void {
         $this->thema,
     );
 
+    $zurueckgezogen = app(PostService::class)->createPublished(
+        $this->autor,
+        'Eine These, die ihr Konto wieder eingesammelt hat',
+        str_repeat('Ein hinreichend langer Text, damit die Mindestlaenge erreicht ist. ', 5),
+        $this->thema,
+    );
+    $zurueckgezogen->forceFill(['withdrawn_at' => now()])->save();
+
+    $entfernt = app(PostService::class)->createPublished(
+        $this->autor,
+        'Eine These, die die Moderation genommen hat',
+        str_repeat('Ein hinreichend langer Text, damit die Mindestlaenge erreicht ist. ', 5),
+        $this->thema,
+    );
+    $entfernt->forceFill(['removed_at' => now()])->save();
+
+    $entwurf = Post::factory()->draft()->create(['user_id' => $this->autor->id]);
+
     app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
 
     $inhalt = $this->get('/sitemap-beitraege-1.xml')->assertOk()->getContent();
 
-    // Eine Sitemap, die noindex-Seiten enthaelt, ist kein Angebot, sondern
-    // ein Widerspruchssignal.
     expect($inhalt)->toContain($this->post->canonicalUrl())
-        ->and($inhalt)->not->toContain($ohneAntwort->canonicalUrl());
+        // Ohne Antwort, aber veroeffentlicht: gehoert hinein.
+        ->and($inhalt)->toContain($ohneAntwort->canonicalUrl())
+        ->and($inhalt)->not->toContain($zurueckgezogen->canonicalUrl())
+        ->and($inhalt)->not->toContain($entfernt->canonicalUrl());
+
+    expect($entwurf->slug)->toBeNull();
 });
 
 it('setzt lastmod auf den letzten kommentar und nicht auf die letzte stimme', function (): void {
@@ -346,18 +373,35 @@ it('verzichtet auf nosnippet', function (): void {
  * Indexierungshygiene
  */
 
-it('haelt einen thread ohne antwort aus dem index, ohne ihn zu verstecken', function (): void {
-    // In der Kaltstartphase entstehen sonst hunderte Seiten mit einem Absatz
-    // Text - genau das duenne Muster, das eine junge Domain ausbremst.
+it('indexiert einen thread von der veroeffentlichung an', function (): void {
+    /*
+     * Bis zum 23. August 2026 stand ein Thread ohne Antwort auf
+     * "noindex, follow" - Thin-Content-Schutz fuer eine junge Domain. Die
+     * Entscheidung ist gefallen: ein Beitrag ist ab seiner
+     * Veroeffentlichung auffindbar, mit und ohne Antwort. Die Begruendung
+     * steht ueber 'min_comments_for_post' in config/seo.php.
+     */
     $html = $this->get($this->post->canonicalUrl())->assertOk()->getContent();
 
-    expect($html)->toContain('<meta name="robots" content="noindex, follow">');
+    expect($html)->toContain('<meta name="robots" content="index, follow">');
 
     app(CommentService::class)->create($this->post, $this->autor, 'Sehe ich anders.');
 
     $html = $this->get($this->post->canonicalUrl())->getContent();
 
     expect($html)->toContain('<meta name="robots" content="index, follow">');
+});
+
+it('haelt einen zurueckgezogenen und einen entfernten thread aus dem index', function (): void {
+    // Die Schwelle ist gefallen, der Zustand entscheidet weiter: was
+    // niemand mehr lesen soll, gehoert auch nicht in den Index (F6).
+    $this->post->forceFill(['withdrawn_at' => now()])->save();
+
+    expect($this->post->fresh()->isIndexable())->toBeFalse();
+
+    $this->post->forceFill(['withdrawn_at' => null, 'removed_at' => now()])->save();
+
+    expect($this->post->fresh()->isIndexable())->toBeFalse();
 });
 
 it('indexiert ein profil erst ab der schwelle', function (): void {

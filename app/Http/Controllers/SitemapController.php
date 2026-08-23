@@ -152,7 +152,7 @@ class SitemapController extends Controller
             ->published()
             ->notRemoved()->notWithdrawn()
             ->whereNotNull('slug')
-            ->where('comment_count', '>=', (int) config('seo.index.min_comments_for_post', 1));
+            ->where('comment_count', '>=', (int) config('seo.index.min_comments_for_post', 0));
     }
 
     /**
