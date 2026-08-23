@@ -31,6 +31,19 @@ return [
      */
     'home' => [
         'subline' => 'wir reden klatxt - deine meinung zählt',
+
+        /*
+         * Der Weg in den Beitrag, am Ende eines Blocks in der Liste.
+         *
+         * Der Titel darüber führt zum selben Ziel. Das ist keine Dopplung
+         * ohne Zweck: der Titel ist die These, "mehr" ist der Weg dorthin,
+         * und wer eine Liste mit der Tastatur durchgeht, findet den Weg
+         * dort, wo der Block endet. Für die Sprachausgabe steht der Titel
+         * ausgeschrieben dahinter - zwanzig Links, die alle "mehr" heißen,
+         * sind zwanzig Links ohne Ziel.
+         */
+        'more' => 'mehr',
+        'more_about' => 'mehr zu: :titel',
     ],
 
     /*

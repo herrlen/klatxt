@@ -16,12 +16,16 @@
 
        Keine Verlaeufe, keine Schatten, keine Transparenzen.
 
-       Frueher trug der Flaechenkontrast zwischen --paper und --surface die
-       Tiefe: Beige unten, fast weiss auf den Karten. Beide sind jetzt weiss.
-       Damit faellt diese Ebene weg, und Struktur entsteht ausschliesslich
-       ueber --rule. Das ist eine bewusste Entscheidung und der Grund, warum
-       --rule hier merklich dunkler ist als vorher: eine Linie, die als
-       einziges Mittel eine Karte begrenzt, muss 3:1 erreichen.
+       Den Flaechenkontrast zwischen --paper und --surface gibt es wieder,
+       seit dem 23. August 2026. Zwischen dem 9. und dem 23. August waren
+       beide weiss und Struktur entstand allein ueber Linien; davor lag
+       Beige unten und fast Weiss auf den Karten. Jetzt: ein sehr helles
+       Grau als Grund, weisse Bloecke darauf. Damit steht wieder das im
+       Stylesheet, was docs/design-spec.md die ganze Zeit beschrieben hat.
+
+       --rule bleibt trotzdem so dunkel, wie es die Linien-Phase verlangt
+       hat. Es ist nach wie vor eine bedeutungstragende Linie und muss 3:1
+       erreichen - jetzt auf zwei Gruenden statt auf einem.
 
        Saemtliche Werte sind mit "php artisan klatxt:contrast" geprueft.
        Wer einen aendert, laesst den Befehl laufen - fuer BEIDE
@@ -32,7 +36,14 @@
     color-scheme: light;
 
     --ink: #000000;
-    --paper: #FFFFFF;
+
+    /* Der Grund, auf dem die Bloecke liegen. Sehr hell: --muted kommt
+       darauf auf 4,67:1 und bleibt damit ueber AA - bei #F2F2F2 waeren es
+       4,55:1 gewesen, und so knapp soll keine Textfarbe stehen. */
+    --paper: #F5F5F5;
+
+    /* Die Bloecke selbst: Beitraege in Listen, ein Beitrag im Thread, der
+       Inhalt einer Textseite. */
     --surface: #FFFFFF;
 
     /* 3,36:1 auf Weiss. Reine Linienfarbe, nie Textfarbe. */
@@ -209,8 +220,13 @@
     color-scheme: dark;
 
     --ink: #FFFFFF;
+
+    /* Umgekehrt zur hellen Fassung: dort ist der Grund gedaempft und der
+       Block hell, hier ist der Grund das reine Schwarz und der Block hebt
+       sich nach oben ab. Eine Flaeche, die Aufmerksamkeit traegt, ist in
+       beiden Faellen die hellere. --muted kommt auf #141414 auf 5,34:1. */
     --paper: #000000;
-    --surface: #000000;
+    --surface: #141414;
 
     /* Linien sind weiss. Als Flaeche taucht --rule nur im leeren Balken auf,
        und der liegt bei halber Deckkraft - sonst waere er ein weisser Block. */
@@ -271,7 +287,7 @@
 
         --ink: #FFFFFF;
         --paper: #000000;
-        --surface: #000000;
+        --surface: #141414;
         --rule: #FFFFFF;
         --rule-soft: #3A3A3A;
         --muted: #8A8A8A;

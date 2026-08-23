@@ -9,7 +9,7 @@
     use App\Support\Contest;
 @endphp
 
-<x-layouts.app
+<x-layouts.app listing
     description="klatxt ist eine Meinungsplattform. Nutzerinnen und Nutzer veröffentlichen eine These, andere antworten in Threads und bewerten mit Zustimmung oder Widerspruch. Was strittig ist, steht oben."
     :canonical="url('/')"
 >
@@ -44,6 +44,22 @@
             <h2 class="title-feed" style="margin-bottom: var(--space-sm)">
                 <a href="{{ route('posts.show', $post) }}" class="plain">{{ $post->title }}</a>
             </h2>
+
+            {{--
+                Drei Zeilen zum Anlesen, dann der Weg hinein.
+
+                200 Zeichen sind in der 720er-Spalte gut zweieinhalb Zeilen -
+                die dritte bleibt kurz genug, dass "mehr" dahinter passt und
+                nicht allein in eine vierte rutscht. Auf schmalen Geräten
+                werden es mehr Zeilen; das ist bei einem Anriss richtig so,
+                die Zahl beschreibt die Menge Text, nicht die Höhe.
+
+                An Wortgrenzen geschnitten: ein halbes Wort vor dem "..."
+                liest sich wie ein Fehler.
+            --}}
+            <p class="feed-item__excerpt">{{ Str::limit($post->body, 200, preserveWords: true) }}
+                <x-more-link :href="route('posts.show', $post)" :titel="$post->title"/>
+            </p>
 
             {{-- Bewertet wird im Beitrag, nicht in der Liste: ein Urteil
                  über einen Titel ist kein Urteil über eine Position. Der

@@ -8,7 +8,7 @@
     Kein Zähler an der Kopfzeile, keine Statistik. Die Zahl offener
     Meldungen ist keine Kennzahl, an der jemand etwas optimieren sollte.
 --}}
-<x-layouts.app title="{{ __('klatxt.moderation.title') }}">
+<x-layouts.app listing title="{{ __('klatxt.moderation.title') }}">
     <h1 class="page-title">{{ __('klatxt.moderation.title') }}</h1>
 
     <x-status/>

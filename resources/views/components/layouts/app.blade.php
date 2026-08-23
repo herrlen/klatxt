@@ -6,6 +6,14 @@
     'ogType' => 'website',
     'ogImage' => null,
     'schema' => null,
+
+    /*
+     * Rendert die Seite eine Liste eigener Bloecke - Beitraege, Kommentare,
+     * bewertete Zeilen? Dann traegt der graue Grund zwischen ihnen, und der
+     * Inhaltsbereich bekommt keine eigene Flaeche. Jede andere Seite ist
+     * genau ein Block.
+     */
+    'listing' => false,
 ])
 
 @php
@@ -161,7 +169,7 @@
     </div>
 </header>
 
-<main class="shell" style="padding-top: var(--space-lg); padding-bottom: var(--space-xl)">
+<main class="shell {{ $listing ? 'shell--listing' : 'shell--card' }}">
     {{-- Die Bestätigung einer Kontolöschung. Sie erscheint auf der
          Startseite, weil das Konto in dem Moment schon weg ist und es
          keine Kontoseite mehr gibt, auf der sie stehen könnte. --}}

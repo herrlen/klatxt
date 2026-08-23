@@ -12,7 +12,7 @@
     robots.txt-Sperrliste; beides zusammen, weil robots.txt keine Indexierung
     verhindert, sondern nur das Crawlen.
 --}}
-<x-layouts.app
+<x-layouts.app listing
     :title="$begriff !== '' ? __('klatxt.search.title').': '.$begriff : __('klatxt.search.title')"
     :indexable="false"
     :canonical="route('search')"

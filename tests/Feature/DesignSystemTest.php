@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\DesignTokens;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
@@ -227,26 +228,65 @@ it('faerbt den endstand ueber einen token, nicht ueber einen hexcode', function 
     expect($css)->toMatch('/\.contest-final\s*\{[^}]*color:\s*var\(--final\)/');
 });
 
+it('haelt grund und block in jeder darstellung auseinander', function (): void {
+    /*
+     * Die eine Zusage, an der die gesamte Blockstruktur haengt: --paper und
+     * --surface tragen verschiedene Werte. Waeren sie gleich - wie vom
+     * 9. bis zum 23. August 2026 -, saehe man von den Bloecken nichts, und
+     * die Seite waere eine Flaeche mit Abstaenden darin. Der Fehler faellt
+     * in keinem anderen Test auf: das Markup bliebe richtig, die Kontraste
+     * blieben gruen, nur zu sehen waere nichts.
+     */
+    $themes = DesignTokens::themes();
+
+    expect($themes)->not->toBeEmpty();
+
+    foreach ($themes as $theme => $tokens) {
+        expect($tokens['paper'] ?? null)->not->toBeNull("paper fehlt in {$theme}")
+            ->and($tokens['surface'] ?? null)->not->toBeNull("surface fehlt in {$theme}")
+            ->and($tokens['surface'])->not->toBe($tokens['paper'], "grund und block sind in {$theme} derselbe wert");
+    }
+});
+
+it('setzt die bloecke auf eine flaeche und nicht auf eine linie', function (): void {
+    // Flaeche und Trennlinie nebeneinander waeren zwei Mittel fuer eine
+    // Aussage. Die Kachel traegt --surface, und die Trennung entsteht
+    // ueber den Abstand zum naechsten Block.
+    $css = ohneKommentare((string) file_get_contents(resource_path('css/app.css')));
+
+    preg_match('/\.feed-item,[^{]*\{([^}]*)\}/', $css, $block);
+
+    expect($block[1] ?? '')->not->toBeEmpty()
+        ->and($block[1])->toContain('background: var(--surface)')
+        ->and($block[1])->not->toContain('border');
+
+    expect($css)->toMatch('/\.feed-item \+ \.feed-item,[^{]*\{[^}]*margin-top:/');
+});
+
 it('haelt die sortierleiste im takt der liste', function (): void {
     /*
      * Drei Werte, die beim naechsten Umbau still zurueckwandern wuerden:
-     * die Leiste traegt oben keinen eigenen Abstand mehr, die Linie
-     * darunter sitzt auf demselben Token wie der Abstand zwischen zwei
-     * Beitraegen, und der Zug nach oben rechnet mit genau dem Innenabstand,
-     * den .shell wirklich hat. Faellt eines davon aus, franst die Liste
-     * oben wieder aus - sichtbar nur im Screenshot, sonst nirgends.
+     * die Leiste traegt oben keinen eigenen Abstand mehr, ihr unterer
+     * Abstand sitzt auf demselben Token wie der Innenabstand eines Blocks,
+     * und der Zug nach oben rechnet mit genau dem Innenabstand, den eine
+     * Listenseite oben wirklich hat. Faellt eines davon aus, franst die
+     * Liste oben wieder aus - sichtbar nur im Screenshot, sonst nirgends.
      */
     $css = ohneKommentare((string) file_get_contents(resource_path('css/app.css')));
 
     preg_match('/\.sortbar\s*\{([^}]*)\}/', $css, $leiste);
-    preg_match('/\.feed-item\s*\{([^}]*)\}/', $css, $beitrag);
+
+    // Seit dem 23. August 2026 steht der Beitrag in einer Sammelregel mit
+    // dem Listeneintrag und dem Thread-Beitrag - sie tragen denselben
+    // Block, also auch denselben Innenabstand.
+    preg_match('/\.feed-item,[^{]*\{([^}]*)\}/', $css, $beitrag);
 
     expect($leiste[1] ?? '')->not->toBeEmpty()
         ->and($beitrag[1] ?? '')->not->toBeEmpty();
 
     // Der Zielwert wird abgeleitet, nicht danebengeschrieben: er ist der
-    // Abstand, den ein Beitrag zu seiner Trennlinie haelt.
-    preg_match('/padding:\s*var\((--space-[a-z]+)\)\s+0/', $beitrag[1], $takt);
+    // Innenabstand, den ein Beitrag in seinem Block haelt.
+    preg_match('/padding:\s*var\((--space-[a-z]+)\)\s*;/', $beitrag[1], $takt);
 
     expect($takt[1] ?? null)->not->toBeNull();
 
@@ -263,7 +303,9 @@ it('haelt die sortierleiste im takt der liste', function (): void {
         '/\.shell\s*>\s*\.sortbar:first-child\s*\{[^}]*margin-top:\s*calc\(var\(--space-lg\)\s*\*\s*-1\)/'
     );
 
-    $layout = (string) file_get_contents(resource_path('views/components/layouts/app.blade.php'));
-
-    expect($layout)->toContain('padding-top: var(--space-lg)');
+    // Derselbe Token steht als Innenabstand oben am Inhaltsbereich einer
+    // Listenseite. Bis zum 23. August 2026 stand er als style-Attribut am
+    // main-Element; seit die Seite in zwei Fassungen kommt, steht er im
+    // Stylesheet.
+    expect($css)->toMatch('/\.shell--listing\s*\{[^}]*padding-top:\s*var\(--space-lg\)/');
 });

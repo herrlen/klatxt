@@ -35,7 +35,7 @@
     }
 @endphp
 
-<x-layouts.app
+<x-layouts.app listing
     {{-- Ab Seite 2 mit Zusatz. Zwei Seiten mit demselben Titel sind für eine
          Trefferliste dieselbe Seite. --}}
     :title="$seite > 1 ? $post->title.' — seite '.$seite : $post->title"
@@ -302,7 +302,9 @@
         jeder Thread ein Blatt ohne Ast.
     --}}
     @if ($verwandte->isNotEmpty())
-        <section style="margin-top: var(--space-xl)" aria-labelledby="verwandte">
+        {{-- Ein Block, keine Zeilen auf dem Grund: das hier ist Inhalt und
+             steht unter dem Thread, nicht neben ihm. --}}
+        <section class="block" style="margin-top: var(--space-sm)" aria-labelledby="verwandte">
             <h2 id="verwandte" class="eyebrow">verwandte strittige thesen</h2>
             <ul class="plain-list">
                 @foreach ($verwandte as $andere)

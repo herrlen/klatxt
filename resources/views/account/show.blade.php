@@ -1,4 +1,4 @@
-<x-layouts.app title="mein konto">
+<x-layouts.app listing title="mein konto">
     <x-status/>
 
     {{-- Dieselben vier Zahlen wie auf einem fremden Profil, dazu die

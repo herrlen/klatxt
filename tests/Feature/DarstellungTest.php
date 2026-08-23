@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ThemeController;
+use App\Models\Post;
 
 /*
  * Helle und dunkle Darstellung.
@@ -80,4 +81,64 @@ it('haelt beide darstellungen ueber der kontrastgrenze', function (): void {
     // jedes Textpaar in jedem Theme durch - eine Farbaenderung ohne
     // Neuberechnung faellt hier auf und nicht erst beim Lesen.
     $this->artisan('klatxt:contrast')->assertSuccessful();
+});
+
+/*
+ * Bloecke auf grauem Grund, seit dem 23. August 2026.
+ *
+ * Die Farben prueft "php artisan klatxt:contrast", die Regel im Stylesheet
+ * der DesignSystemTest. Hier steht der Weg dorthin: dass jede Seite die
+ * richtige der beiden Fassungen bekommt. Eine Textseite ohne Block stuende
+ * mit ihrem Text auf dem Grund, und der Grund ist kein Papier.
+ */
+it('gibt einer liste den grund und einer textseite einen block', function (): void {
+    expect($this->get('/')->assertOk()->getContent())
+        ->toContain('class="shell shell--listing"');
+
+    expect($this->get(route('legal.impressum'))->assertOk()->getContent())
+        ->toContain('class="shell shell--card"');
+});
+
+it('liest den beitrag an, statt nur seinen titel zu zeigen', function (): void {
+    /*
+     * Der Anriss im Feed ist auf drei Zeilen ausgelegt. Testen laesst sich
+     * die Zeilenzahl nicht - sie haengt an Breite und Schrift -, wohl aber
+     * das, was sie traegt: dass ueberhaupt Text aus dem Beitrag kommt, dass
+     * er gekuerzt ist und dass er nicht mitten im Wort abbricht.
+     */
+    $lang = 'Der erste Satz steht vollstaendig da und wird gebraucht. '
+        .str_repeat('Danach folgt weiterer Text, der in der Liste nichts mehr zu suchen hat. ', 8);
+
+    Post::factory()->create(['body' => $lang]);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('Der erste Satz steht vollstaendig da')
+        ->and($html)->not->toContain(trim($lang))
+        ->and($html)->toContain('...');
+
+    // An der Wortgrenze geschnitten: der Anriss ist ein Anfang des
+    // Beitrags, und was im Beitrag darauf folgt, ist kein Buchstabe -
+    // sonst waere mitten im Wort abgebrochen worden.
+    preg_match('/feed-item__excerpt">(.*?)\.\.\./s', $html, $anriss);
+    $geschnitten = trim($anriss[1] ?? '');
+
+    expect($geschnitten)->not->toBeEmpty()
+        ->and(str_starts_with($lang, $geschnitten))->toBeTrue()
+        ->and(preg_match('/^\p{L}/u', substr($lang, strlen($geschnitten))))->toBe(0);
+});
+
+it('legt an das ende eines blocks einen weg in den beitrag', function (): void {
+    /*
+     * Der Titel darueber fuehrt zum selben Ziel. Das aria-label ist der
+     * Grund, warum das keine Dopplung ohne Zweck ist: sichtbar steht ein
+     * Wort, angesagt wird der Titel. Zwanzig Links, die alle "mehr"
+     * heissen, sind fuer eine Sprachausgabe zwanzig Links ohne Ziel.
+     */
+    $beitrag = Post::factory()->create(['title' => 'die these steht hier']);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('aria-label="mehr zu: die these steht hier"')
+        ->and($html)->toContain('>mehr</a>');
 });

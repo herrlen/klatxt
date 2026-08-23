@@ -12,7 +12,7 @@
     ];
 @endphp
 
-<x-layouts.app
+<x-layouts.app listing
     :title="$topic->name"
     :description="'Strittige Thesen zum Thema '.$topic->name.' auf klatxt. Sortiert danach, wie umstritten sie sind - nicht danach, wie beliebt.'"
     :canonical="route('topics.show', $topic)"
