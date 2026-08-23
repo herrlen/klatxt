@@ -170,15 +170,31 @@ return [
     /*
      * Indexierungshygiene.
      *
-     * Beides sind Schwellen gegen duenne Seiten: In der Kaltstartphase entstehen
-     * sonst hunderte Seiten mit einem Absatz Text - genau das Muster, das eine
-     * junge Domain ausbremst.
+     * Eine Schwelle gegen duenne Seiten, seit dem 23. August 2026 nur noch
+     * fuer Profile: In der Kaltstartphase entsteht sonst ein Index aus
+     * Karteileichen.
      */
     'index' => [
-        // Ein Beitrag ohne jede Antwort ist eine These ohne Diskussion. Er
-        // bleibt oeffentlich lesbar, aber "noindex, follow", bis jemand
-        // widerspricht. Die Verlinkung nach innen bleibt dabei erhalten.
-        'min_comments_for_post' => 1,
+        /*
+         * Jeder veroeffentlichte Beitrag ist indexierbar und steht in der
+         * Sitemap - seit dem 23. August 2026 auf ausdrueckliche Entscheidung.
+         *
+         * Bis dahin stand hier 1: ein Beitrag ohne jede Antwort galt als
+         * These ohne Diskussion und blieb "noindex, follow", bis jemand
+         * widersprach. Das Argument war Thin Content. Dagegen stand die
+         * Rechnung dieser Plattform: von sieben Beitraegen waren drei
+         * unsichtbar, und sichtbar wurden sie erst durch etwas, das sie
+         * ohne Sichtbarkeit kaum bekommen - eine Antwort.
+         *
+         * Der Wert bleibt als Schalter stehen und faellt nicht weg. Kippt
+         * die Rechnung mit dem Bestand, ist eine 1 hier wieder die ganze
+         * Aenderung.
+         *
+         * Was weiterhin draussen bleibt, haengt nicht an dieser Zahl:
+         * Entwuerfe, zurueckgezogene und entfernte Beitraege stehen weder
+         * im Index noch in der Sitemap (F6).
+         */
+        'min_comments_for_post' => 0,
 
         // Ein Profil wird erst indexierbar, wenn dahinter sichtbare Beitraege
         // stehen. Darunter "noindex, follow" - die Autorenverknuepfung aus dem

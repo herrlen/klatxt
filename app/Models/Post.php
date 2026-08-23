@@ -180,11 +180,14 @@ class Post extends Model
     /**
      * Darf der Beitrag in den Index?
      *
-     * Ein Beitrag ohne jede Antwort ist eine These ohne Diskussion. Er bleibt
-     * oeffentlich lesbar, wird aber auf "noindex, follow" gestellt: in der
-     * Kaltstartphase entstehen sonst hunderte Seiten mit einem Absatz Text -
-     * genau das duenne Muster, das eine junge Domain ausbremst. Die
-     * Verlinkung nach innen bleibt durch "follow" erhalten.
+     * Seit dem 23. August 2026 jeder veroeffentlichte - auch der ohne eine
+     * einzige Antwort. Die Schwelle dafuer steht weiter in
+     * config/seo.php ('index.min_comments_for_post'), jetzt auf null; die
+     * Abwaegung, die dahinter steht, ebenfalls dort.
+     *
+     * Was hier entscheidet, ist damit nur noch der Zustand des Beitrags:
+     * ein Entwurf, ein zurueckgezogener und ein entfernter gehoeren nicht
+     * in den Index, ein veroeffentlichter schon.
      */
     public function isIndexable(): bool
     {
@@ -195,7 +198,7 @@ class Post extends Model
             return false;
         }
 
-        return $this->comment_count >= (int) config('seo.index.min_comments_for_post', 1);
+        return $this->comment_count >= (int) config('seo.index.min_comments_for_post', 0);
     }
 
     /**
