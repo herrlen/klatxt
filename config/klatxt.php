@@ -205,6 +205,25 @@ return [
      */
     'legal' => [
         'terms' => ['version' => '1.0'],
+
+        /*
+         * Am 23. August 2026 kam ein Absatz ueber das Themen-Abo dazu, und
+         * die Fassung blieb trotzdem bei 1.0 - entschieden, nicht
+         * vergessen.
+         *
+         * Der Absatz beschreibt eine Verarbeitung, die ohne eine aktive
+         * Handlung nicht stattfindet: die Einwilligung dafuer ist das
+         * Haekchen selbst und wird mit eigenem Zeitstempel in
+         * topic_subscriptions belegt (Art. 7 Abs. 1 DSGVO). Ein Re-Consent
+         * haette jedes Konto zur erneuten Zustimmung gezwungen, auch
+         * jedes, das nie ein Thema abonniert.
+         *
+         * Der Preis steht hier, damit er nicht in Vergessenheit geraet:
+         * eine gespeicherte Zustimmung zu "privacy 1.0" verweist seither
+         * auf einen Text, der einen Absatz mehr hat. Bei der naechsten
+         * inhaltlichen Aenderung, die bestehende Verarbeitungen betrifft,
+         * gehoert die Fassung hochgezaehlt.
+         */
         'privacy' => ['version' => '1.0'],
 
         /*
