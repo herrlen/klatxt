@@ -59,26 +59,38 @@ return [
     /*
      * Weitere Kopfzeilen, die nichts kosten und einiges abfangen.
      *
-     * Strict-Transport-Security fehlt hier nicht, sondern ist am
-     * 10. August 2026 bewusst weggelassen worden. Das ist keine Luecke, die
-     * jemand nachtraegt.
+     * Strict-Transport-Security steht nicht in dieser Liste, weil die
+     * Anwendung ihn nicht setzt - ausgeliefert wird er trotzdem. Die
+     * Plattform haengt ihn an jede Antwort:
      *
-     * Was damit offen bleibt: der allererste Aufruf einer Adresse geht
-     * unverschluesselt hinaus, bevor die Umleitung auf HTTPS greift. Wer
-     * das Netz kontrolliert, in dem der Aufruf startet, kann ihn abfangen
-     * und eine Kopie ausliefern - und ein Passwort mitnehmen, das dort
-     * eingegeben wird. Der Angriff ist echt, aber unwahrscheinlich, und
-     * klatxt verarbeitet keine Zahlungsdaten.
+     *     strict-transport-security: max-age=31536000; includeSubDomains
      *
-     * Was gegen ein schnelles Setzen sprach: HSTS ist die eine Kopfzeile,
-     * die sich nicht zuruecknehmen laesst. Browser merken sie sich fuer die
-     * volle angegebene Dauer, und mit "preload" auch ueber die eigene
-     * Domain hinaus.
+     * Nachgeprueft am 23. August 2026. Nachpruefbar bleibt es so: der
+     * Header liegt auch an /favicon.ico an, wo keine einzige Kopfzeile aus
+     * dieser Datei ankommt. Er stammt also vom Webserver, nicht von hier.
      *
-     * Wieder ansehen, sobald einer dieser Faelle eintritt: es gibt eine
-     * zweite Subdomain, es gibt einen Login-Bereich mit mehr als
-     * Pseudonymen, oder klatxt nimmt Zahlungen entgegen. Dann mit kurzer
-     * Laufzeit anfangen, nicht mit einem Jahr.
+     *     curl -sI https://klatxt.de/favicon.ico | grep -i strict-transport
+     *
+     * Damit ist die Abwaegung vom 10. August 2026 hinfaellig, die hier
+     * stand. Sie wollte vermeiden, sich auf ein Jahr festzulegen, weil HSTS
+     * die eine Kopfzeile ist, die sich nicht zuruecknehmen laesst - Browser
+     * merken sie sich fuer die volle Dauer. Genau dieser Zustand besteht
+     * seit unbekannter Zeit bereits, und niemand im Projekt hat ihn
+     * beschlossen. Er stand nur nirgends.
+     *
+     * Was daraus folgt: der erste unverschluesselte Aufruf, den die alte
+     * Begruendung als offenen Punkt fuehrte, ist geschlossen. Neu offen ist
+     * die Gegenrichtung - "includeSubDomains" gilt fuer jede Subdomain, die
+     * es je geben wird, auch fuer eine, die nur kurz zum Ausprobieren
+     * existiert und kein Zertifikat hat. Die faellt dann aus, nicht nur
+     * halb.
+     *
+     * Den Header hier zusaetzlich zu setzen, braechte nichts: er stuende
+     * doppelt, und die Laufzeit bestimmt weiterhin der Webserver.
+     *
+     * TODO(entscheidung): beim Hoster klaeren, ob die Kopfzeile
+     * abschaltbar ist und wer ueber ihre Laufzeit bestimmt. Erst danach
+     * laesst sich entscheiden, ob klatxt sie selbst in die Hand nimmt.
      */
     'headers' => [
         'X-Content-Type-Options' => 'nosniff',

@@ -99,7 +99,7 @@ Sprint 6 sind erledigt.**
 
 | P0 aus Sprint 6 | Stand |
 |---|---|
-| Security-Header | ✅ CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS ist am 10. August 2026 bewusst weggelassen worden** — das ist keine Lücke. Begründung und die Bedingungen, unter denen es wieder anzusehen ist, stehen als Kommentar über `headers` in derselben Datei |
+| Security-Header | ✅ CSP, `X-Frame-Options`, `Referrer-Policy` und `nosniff` stehen in `config/security.php`. **HSTS setzt die Plattform**, mit einem Jahr und `includeSubDomains` — nachgeprüft am 23. August 2026. Die Entscheidung vom 10. August, ihn wegzulassen, hatte nie eine Wirkung: der Header lag längst an, nur wusste es niemand. Der Verlauf und was jetzt offen ist, stehen als Kommentar über `headers` in derselben Datei |
 | Backup-Wiederherstellung **testen** | ✅ am 9. August durchgeführt, Protokoll in [`docs/backup-restore.md`](docs/backup-restore.md). Getestet ist der Dump-Weg; die Plattformsicherung von mittwald hat einen eigenen Mechanismus und bleibt offen |
 | `composer audit` clean | ✅ keine Advisories |
 | Log-Retention, IP-Hashing prüfen | ✅ Der Log-Kanal steht seit dem 10. August auf `daily` und räumt nach 14 Tagen auf; `klatxt:ip-hashes-leeren` löst die zugesagte 7-Tage-Frist nachts um 3:20 Uhr tatsächlich ein. Beides war vorher eine Zusage ohne ausführenden Code |
@@ -108,7 +108,8 @@ Sprint 6 sind erledigt.**
 
 **Die CI steht.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) läuft seit
 dem 9. August bei jedem Push und jedem Pull Request; die Gates aus E8 hängen
-nicht mehr an der Disziplin des einzelnen Laufs. Die Suite zählt 401 Tests.
+nicht mehr an der Disziplin des einzelnen Laufs. Die Suite zählt 483 Tests
+(Stand 23. August 2026).
 
 **Das Error-Monitoring steht seit dem 16. August 2026** und schließt die Lücke,
 die der Incident-Response-Plan selbst als seine schwächste Stelle benannt hat.
