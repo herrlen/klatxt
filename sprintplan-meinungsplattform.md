@@ -175,6 +175,14 @@ dafuer stand seit jeher in `config/klatxt.php`
 (`notifications.new_in_subscribed_topic`), bis dahin ohne Code, der ihn
 gelesen haette. Die Grenzen stehen in A3.
 
+**Die Obergrenze dafuer ist der Hoster, nicht die Anwendung:** mittwald laesst
+400 Mails in 24 Stunden je Postfach zu, und aus demselben Kontingent gehen
+Adressbestaetigung, Passwort-Zuruecksetzung und Moderationsbescheide. Ein
+Lauf verschickt deshalb hoechstens 300 Zusammenfassungen, sortiert nach dem
+laengsten Warten, und meldet den Abbruch ins Log. Ab ungefaehr 300 taeglich
+belieferten Konten braucht es einen Versanddienst - keinen groesseren Wert in
+der Konfiguration.
+
 **Was jetzt offen ist, kann Code nicht erledigen** — es sind drei Konten.
 Seit dem 23. August meldet `klatxt:selfcheck` sie in der Produktion selbst,
 als offene Punkte ohne Exit-Code, damit sie nicht nur hier stehen:

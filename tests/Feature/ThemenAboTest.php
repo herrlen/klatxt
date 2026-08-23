@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\TopicDigest;
 use App\Services\TopicDigestService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
@@ -258,4 +259,42 @@ it('nennt die abonnierten themen im datenexport', function (): void {
         ->and($export['abonnierte_themen'])->toHaveCount(1)
         ->and($export['abonnierte_themen'][0]['thema'])->toBe('Klima')
         ->and($export['abonnierte_themen'][0])->toHaveKey('abonniert_am');
+});
+
+it('bricht an der versandgrenze ab und bedient die wartenden zuerst', function (): void {
+    /*
+     * mittwald laesst 400 Mails in 24 Stunden je Postfach zu, und aus
+     * demselben Kontingent gehen Passwort- und Bestaetigungsmails. Der
+     * Digest darf es nicht leerraeumen - und wenn er an die Grenze
+     * kommt, darf es nicht immer dieselben treffen.
+     */
+    Notification::fake();
+    Log::spy();
+    config(['klatxt.digest.max_mails_per_run' => 1]);
+
+    $wartend = User::factory()->create([
+        'email_verified_at' => now(),
+        'digest_sent_at' => now()->subDays(3),
+    ]);
+    $frisch = User::factory()->create([
+        'email_verified_at' => now(),
+        'digest_sent_at' => now()->subMinutes(5),
+    ]);
+
+    foreach ([$frisch, $wartend] as $konto) {
+        app(SubscribeToTopic::class)->subscribe($konto, $this->klima);
+    }
+
+    $this->travelTo(now()->addMinutes(10));
+    Post::factory()->create(['topic_id' => $this->klima->id]);
+
+    expect(app(TopicDigestService::class)->send())->toBe(1);
+
+    // Das Konto, das am laengsten gewartet hat, bekommt die eine Mail.
+    Notification::assertSentTo($wartend, TopicDigest::class);
+    Notification::assertNotSentTo($frisch, TopicDigest::class);
+
+    // Und der Abbruch steht im Log, statt still zu passieren.
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $text): bool => str_contains($text, 'Versandgrenze'));
 });

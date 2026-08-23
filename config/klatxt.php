@@ -417,6 +417,28 @@ return [
         // liegt, wird gezaehlt und als "und N weitere" genannt - eine
         // stille Kappung liest sich wie Vollstaendigkeit.
         'max_posts_per_topic' => 10,
+
+        /*
+         * Wie viele Mails ein Lauf hoechstens verschickt.
+         *
+         * mittwald laesst 400 Mails in 24 Stunden je Postfach zu (Stand
+         * 23. August 2026, FAQ "Gibt es Limits beim Versand von E-Mails").
+         * Aus diesem Kontingent gehen auch Adressbestaetigung,
+         * Passwort-Zuruecksetzung, Moderationsbescheide und der
+         * Fehlerbericht - und das sind die Mails, deren Ausfall wehtut.
+         * Eine Zusammenfassung, die zu spaet kommt, ist ein Aergernis;
+         * eine Passwort-Mail, die nie ankommt, sperrt jemanden aus.
+         *
+         * 300 laesst rund ein Viertel des Tages fuer alles andere. Wird die
+         * Grenze erreicht, steht das im Log, und die uebrigen Konten sind
+         * beim naechsten Lauf zuerst an der Reihe - sortiert wird nach dem
+         * laengsten Warten.
+         *
+         * Wer regelmaessig darueber kommt, braucht keinen groesseren Wert
+         * hier, sondern einen Versanddienst. Das sagt mittwald an derselben
+         * Stelle selbst.
+         */
+        'max_mails_per_run' => 300,
     ],
 
 ];

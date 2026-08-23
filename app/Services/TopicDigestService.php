@@ -11,6 +11,7 @@ use App\Notifications\TopicDigest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Die taegliche Zusammenfassung der abonnierten Themen.
@@ -44,8 +45,25 @@ class TopicDigestService
         }
 
         $verschickt = 0;
+        $grenze = $this->mailGrenze();
 
         foreach ($this->faellig() as $konto) {
+            if ($verschickt >= $grenze) {
+                /*
+                 * Kein stiller Abbruch: was hier liegen bleibt, kommt beim
+                 * naechsten Lauf zuerst - faellig() sortiert nach dem
+                 * laengsten Warten -, aber es steht im Log, damit jemand
+                 * merkt, dass die Zahl der Abonnenten das Kontingent
+                 * erreicht hat.
+                 */
+                Log::warning('Themen-Zusammenfassung an der Versandgrenze abgebrochen.', [
+                    'verschickt' => $verschickt,
+                    'grenze' => $grenze,
+                ]);
+
+                break;
+            }
+
             $themen = $this->collect($konto);
 
             /*
@@ -151,6 +169,14 @@ class TopicDigestService
         return User::query()
             ->whereNotNull('email_verified_at')
             ->whereIn('id', DB::table('topic_subscriptions')->distinct()->pluck('user_id'))
+            /*
+             * Wer am laengsten nichts bekommen hat, kommt zuerst. Ohne
+             * diese Reihenfolge traefe eine erreichte Versandgrenze immer
+             * dieselben Konten am Ende der Liste - sie bekaemen nie eine
+             * Zusammenfassung und wuessten nicht, warum.
+             */
+            ->orderByRaw('digest_sent_at IS NULL DESC')
+            ->orderBy('digest_sent_at')
             ->get()
             ->reject(fn (User $konto): bool => $konto->isSuspended())
             ->values();
@@ -159,5 +185,10 @@ class TopicDigestService
     private function grenze(): int
     {
         return (int) config('klatxt.digest.max_posts_per_topic', 10);
+    }
+
+    private function mailGrenze(): int
+    {
+        return (int) config('klatxt.digest.max_mails_per_run', 300);
     }
 }
