@@ -29,6 +29,42 @@ return [
      * Tippfehler. Vorgesehene Ersatzwörter sind "deutlich",
      * "unmissverständlich" und "ohne Umschweife".
      */
+    /*
+     * Die taegliche Zusammenfassung abonnierter Themen.
+     *
+     * Wie alles Sichtbare klein geschrieben, sachlich, ohne
+     * Ausrufezeichen. Kein "verpasse nichts", kein "jetzt mitreden": eine
+     * Mail, die zum Klicken ueberredet, ist Werbung, und dann waere die
+     * Einwilligung eine andere.
+     */
+    'digest' => [
+        'subject' => ':anzahl neue beiträge in deinen themen',
+        'greeting' => 'hallo,',
+        'intro' => 'seit der letzten zusammenfassung ist das hier dazugekommen.',
+
+        // Was die Grenze je Thema abschneidet. Gezaehlt und genannt - eine
+        // stille Kappung liest sich wie Vollstaendigkeit.
+        'more' => 'und :anzahl weitere in diesem thema.',
+
+        'no_votes' => 'noch keine bewertungen',
+        'manage' => 'du bekommst diese mail, weil du themen abonniert hast. welche das sind, änderst du in den einstellungen.',
+        'unsubscribe' => 'alle themen abbestellen',
+        'unsubscribed' => 'du bekommst keine zusammenfassung mehr. deine themen sind abbestellt, dein konto bleibt.',
+    ],
+
+    /*
+     * Themen im Abo - der Abschnitt in den Einstellungen.
+     */
+    'subscriptions' => [
+        'title' => 'themen im abo',
+        'body' => 'einmal am tag eine mail mit dem, was in deinen themen dazugekommen ist. gibt es nichts neues, kommt keine mail.',
+        'none' => 'du hast kein thema abonniert.',
+        'save' => 'auswahl speichern',
+        'saved' => 'gespeichert.',
+        'guest' => 'themen abonnieren geht mit einem konto.',
+        'unverified' => 'bestätige zuerst deine adresse - ohne bestätigung schickt klatxt keine mail.',
+    ],
+
     'home' => [
         'subline' => 'wir reden klatxt - deine meinung zählt',
 

@@ -54,6 +54,11 @@ return [
             'darstellung',
             'einstellungen', 'archiv', 'themen', 'hilfe',
 
+            // Der Abmeldeweg aus der Themen-Zusammenfassung (23. August 2026).
+            // Er steht bewusst auf oberster Ebene: der Link steht in einer
+            // Mail, und was dort steht, soll kurz und vorlesbar sein.
+            'abo-beenden',
+
             // Erwartete Konventionen und Infrastruktur
             'api', 'feed', 'rss', 'atom', 'sitemap', 'sitemap.xml', 'robots',
             'robots.txt', 'favicon.ico', 'assets', 'build', 'fonts', 'storage',

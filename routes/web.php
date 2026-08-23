@@ -23,6 +23,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SuspensionController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\TopicController;
+use App\Http\Controllers\TopicSubscriptionController;
 use App\Http\Controllers\VoteController;
 use App\Models\GoneSlug;
 use Illuminate\Http\Request;
@@ -81,6 +82,22 @@ Route::get('/profil/{user}', [ProfileController::class, 'show'])->name('profiles
  */
 Route::get('/einstellungen', [SettingsController::class, 'show'])->name('settings.show');
 Route::post('/einstellungen', [SettingsController::class, 'update'])->name('settings.update');
+
+/*
+ * Der Abmeldeweg aus der taeglichen Zusammenfassung.
+ *
+ * Signiert und ohne Anmeldung: der Link steht in einer Mail, und wer sie
+ * abbestellen will, hat sein Passwort in dem Moment nicht zur Hand. Die
+ * Signatur haengt am Konto - mehr als dessen eigene Abos laesst sich damit
+ * nicht beenden.
+ *
+ * GET und nicht POST, weil ein Mailprogramm nichts anderes anbietet. Die
+ * Signatur ersetzt hier den CSRF-Schutz: ohne gueltigen Schluessel kommt
+ * der Aufruf nicht durch, und raten laesst er sich nicht.
+ */
+Route::get('/abo-beenden/{user}', [TopicSubscriptionController::class, 'unsubscribe'])
+    ->middleware('signed')
+    ->name('subscriptions.unsubscribe');
 
 /*
  * Rechtstexte.
@@ -323,6 +340,9 @@ Route::middleware('auth')->group(function (): void {
      * mitzubauen - und weil ein Konto, das man nicht loeschen kann, ab dem
      * ersten Tag ein Problem ist.
      */
+    Route::post('/einstellungen/themen', [TopicSubscriptionController::class, 'update'])
+        ->name('subscriptions.update');
+
     Route::get('/konto', [AccountController::class, 'show'])->name('account.show');
     Route::get('/konto/datenexport', [AccountController::class, 'export'])
         ->middleware('throttle:6,60')

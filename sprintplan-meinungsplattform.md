@@ -165,6 +165,16 @@ geplanter Auftrag und keine Migration: beides liefe beim nächsten Deployment
 von selbst und löschte Inhalte, ohne dass jemand in dem Moment daran gedacht
 hätte. Eine unumkehrbare Löschung gehört an einen Befehl, den jemand tippt.
 
+**Themen lassen sich seit dem 23. August 2026 abonnieren.** Ein Konto hakt
+Themen an und bekommt morgens um sieben eine Mail mit dem, was dort
+dazugekommen ist - nach Strittigkeit sortiert, mit einem Abmeldelink, der
+ohne Anmeldung funktioniert. Bewusst kein Newsletter: eine Redaktion muesste
+auswaehlen, und die naheliegende Auswahl waere "die meistdiskutierten
+Beitraege der Woche", also Beliebtheit ueber Strittigkeit. Der Schalter
+dafuer stand seit jeher in `config/klatxt.php`
+(`notifications.new_in_subscribed_topic`), bis dahin ohne Code, der ihn
+gelesen haette. Die Grenzen stehen in A3.
+
 **Was jetzt offen ist, kann Code nicht erledigen** — es sind drei Konten.
 Seit dem 23. August meldet `klatxt:selfcheck` sie in der Produktion selbst,
 als offene Punkte ohne Exit-Code, damit sie nicht nur hier stehen:
