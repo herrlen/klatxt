@@ -31,6 +31,24 @@ class CanonicalUrl
             return $next($request);
         }
 
+        /*
+         * Die API bleibt aussen vor (A9).
+         *
+         * Diese Middleware loest ein SEO-Problem: mehrere Adressen fuer
+         * dasselbe Dokument. Die API liefert keine Dokumente - ihre Pfade
+         * stehen in keiner Sitemap, werden nicht indexiert, und niemand
+         * tippt sie falsch ab.
+         *
+         * Sie wuerde dort aber Schaden anrichten: ein 301 traegt einen
+         * HTML-Rumpf und keinen der vereinbarten Fehlerkoerper. Ein Client,
+         * der Weiterleitungen nicht selbst verfolgt, saehe eine Antwort, die
+         * der Vertrag nicht kennt - und einer, der sie verfolgt, verlaengert
+         * jeden Aufruf um eine Runde.
+         */
+        if ($request->is('api/*')) {
+            return $next($request);
+        }
+
         $pfad = $request->getPathInfo();
         $ziel = $this->canonicalPath($pfad);
         $host = $request->getHost();

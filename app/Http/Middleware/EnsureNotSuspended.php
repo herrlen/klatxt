@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\ApiProblem;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,22 @@ class EnsureNotSuspended
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user()?->isSuspended() === true) {
+            /*
+             * Dieselbe Sperre, andere Zustellung (A9).
+             *
+             * Die Weiterleitung auf die Erklaerungsseite ist die richtige
+             * Antwort im Browser und die falsche fuer eine App: sie kann
+             * aus einem 302 auf HTML nicht ablesen, dass das Konto gesperrt
+             * ist. Der Code sagt es ihr, und die Erklaerung selbst steht
+             * weiterhin unter /gesperrt.
+             */
+            if ($request->is('api/*')) {
+                throw ApiProblem::forbidden(
+                    'account_suspended',
+                    __('klatxt.api.account_suspended'),
+                );
+            }
+
             return redirect()->route('suspended');
         }
 

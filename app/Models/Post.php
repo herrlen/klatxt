@@ -81,6 +81,7 @@ class Post extends Model
         return PostSlug::where('slug', $value)->first()?->post;
     }
 
+    /** @return BelongsTo<Topic, $this> */
     public function topic(): BelongsTo
     {
         return $this->belongsTo(Topic::class);
