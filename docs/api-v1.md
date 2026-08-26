@@ -21,11 +21,18 @@
 Die Version wird nicht über einen Header ausgehandelt. Eine URL lässt sich
 aufrufen, protokollieren und in eine Fehlermeldung schreiben; ein Header nicht.
 
-**Nutzeroberfläche und API teilen sich alle Grenzen.** Zeichenlängen,
-Bewertungsfenster, Sortierungen und Rate Limits kommen aus
-`config/klatxt.php` — dieselben Zahlen, dieselben Regeln. Wo die API von der
-Website abweicht, steht es unten unter „Offene Entscheidungen" und ist eine
-Entscheidung, kein Versehen.
+**Web und App können dasselbe** (A9). Jede Handlung, die im Browser geht,
+geht auch hier — und umgekehrt. Eine Funktion, die es nur auf einer Seite
+gibt, wäre eine zweite Wahrheit: dieselbe Person dürfte im Browser mehr als
+in der App.
+
+Das gilt auch für die Grenzen dahinter: Zeichenlängen, Bewertungsfenster,
+Sortierungen und Rate Limits kommen aus `config/klatxt.php` — dieselben
+Zahlen, dieselben Regeln. Die API ist nie großzügiger als das Formular.
+
+`tests/Feature/ApiParitaetTest.php` hält die Zuordnung fest und fällt, wenn
+eine Web-Route ohne Gegenstück dazukommt. Was in einer App keine Entsprechung
+hat, steht dort namentlich mit Grund — siehe „Was es hier bewusst nicht gibt".
 
 ---
 
@@ -65,6 +72,8 @@ Einheitlich für **jede** Antwort mit Statuscode ≥ 400, auch für 404 und 500:
 | `account_suspended` | 403 | Konto gesperrt, Begründung unter `/gesperrt` |
 | `voting_closed` | 422 | Bewertungsfenster abgelaufen |
 | `votable_missing` | 409 | Bewertetes Objekt existiert nicht mehr |
+| `query_too_short` | 422 | Suchbegriff unter 3 Zeichen |
+| `cannot_follow_self` | 422 | Sich selbst folgen geht nicht |
 | `not_found` | 404 | Gibt es nicht — oder darf dieses Konto nicht sehen |
 | `gone` | 410 | Gab es, ist endgültig weg |
 | `method_not_allowed` | 405 | Falsche HTTP-Methode auf dieser Adresse |
@@ -73,6 +82,18 @@ Einheitlich für **jede** Antwort mit Statuscode ≥ 400, auch für 404 und 500:
 
 Drei verschiedene 403-Codes sind Absicht: für den Client sind es drei
 verschiedene Situationen mit drei verschiedenen nächsten Schritten.
+
+**Jeder dieser Codes hat einen Ausgang**, und der liegt in der API — nicht im
+Browser:
+
+| Code | Weg heraus |
+|---|---|
+| `email_unverified` | `POST /auth/email/resend` |
+| `consent_required` | `GET` und `POST /consent` |
+| `account_suspended` | Grund und Ende stehen in `GET /auth/me` unter `suspension` |
+
+Ein Fehler, dessen Lösung nur im Browser läge, wäre eine Sackgasse — und
+genau die zweite Wahrheit, die A9 ausschließt.
 
 **429 wird mit Backoff behandelt, nie mit sofortigem Retry-Loop.** Der Header
 `Retry-After` steht in der Antwort.
@@ -177,6 +198,76 @@ bleibt auf dem Tablet angemeldet. Alle Token widerruft nur die Kontolöschung.
 
 Das eigene Konto — derselbe `user`-Block wie beim Login. Die E-Mail-Adresse
 steht **nur** hier und nie in einem fremden Profil.
+
+Bei einem gesperrten Konto kommt `suspension` dazu, mit `reason` und `until`
+(`null` bei unbefristeter Sperre). Der Grund steht hier, weil die App ihn
+sonst nirgends herbekäme — im Web führt die Sperre auf `/gesperrt`, und diese
+Seite kann eine App nicht anzeigen. Ein Fehlercode ohne Begründung ist von
+Willkür nicht zu unterscheiden.
+
+### `POST /api/v1/auth/email/resend`
+
+Die Bestätigungsmail noch einmal schicken. Ohne diesen Weg wäre
+`email_unverified` eine Sackgasse: die App wüsste, dass die Adresse
+unbestätigt ist, könnte die Mail aber nicht anfordern.
+
+```json
+{ "data": { "sent": true, "email_verified": false } }
+```
+
+Bei bereits bestätigter Adresse: `sent: false`, `email_verified: true` — kein
+Fehler, nur die Auskunft über den Zustand.
+
+### `POST /api/v1/auth/password/forgot`
+
+```json
+{ "email": "jemand@example.net" }
+```
+
+**Die Antwort ist immer dieselbe**, egal ob es die Adresse gibt — sonst wird
+der Endpunkt zum Verzeichnis registrierter Adressen. Einzige Ausnahme ist die
+Drosselung: die schlägt durch, sonst läuft ein Client in eine Schleife, weil
+ihm jeder Versuch als Erfolg gemeldet wird.
+
+### `POST /api/v1/auth/password/reset`
+
+```json
+{
+  "token": "aus der mail",
+  "email": "jemand@example.net",
+  "password": "…",
+  "password_confirmation": "…"
+}
+```
+
+**Widerruft alle Token.** Wer sein Passwort zurücksetzt, tut das oft, weil ein
+fremdes Gerät Zugriff hatte; ein Token, das den Reset überlebt, wäre genau der
+Zugang, den er schließen soll.
+
+Gibt **kein** neues Token zurück — nach dem Zurücksetzen meldet man sich an.
+Ein Endpunkt, der ohne Anmeldung ein gültiges Token ausgäbe, wäre ein zweiter
+Login-Weg mit einem Geheimnis aus einer Mail.
+
+### `GET /api/v1/consent` · `POST /api/v1/consent`
+
+Erneute Zustimmung nach einer Änderung der Rechtstexte. Ohne diesen Weg wäre
+`consent_required` eine Sackgasse.
+
+```json
+{
+  "data": {
+    "outstanding": [
+      { "document": "terms", "version": "2.0", "changes": "was sich geändert hat" }
+    ]
+  }
+}
+```
+
+`changes` gehört dazu und wird nicht weggelassen: eine erneute Zustimmung ohne
+Angabe, was anders ist, ist eine Zumutung.
+
+`POST` mit `{"accepted": true}` — `accepted` ist Pflicht und muss wahr sein.
+Eine Zustimmung, die der Client stillschweigend mitschickt, wäre keine.
 
 ---
 
@@ -360,6 +451,67 @@ sich zu einer Rangliste addieren.
 Es gibt **keinen Endpunkt**, der Follower oder Gefolgte auflistet. Folgen ist
 seit dem 8. August 2026 erlaubt, eine sichtbare Followerzahl nicht.
 
+### `GET /api/v1/archive`
+
+Beiträge, deren Stand feststeht. Sortiert nach dem eingefrorenen
+Umstrittenheitswert — nach Abschluss rechnet ihn niemand mehr neu, weil keine
+Stimme mehr dazukommt. Cursor-paginiert wie `/posts`.
+
+### `GET /api/v1/search`
+
+| Parameter | |
+|---|---|
+| `q` | Suchbegriff, **mindestens 3 Zeichen** |
+
+```json
+{
+  "data": {
+    "posts": [ … ], "comments": [ … ], "topics": [ … ],
+    "people": [ { "pseudonym": "hallenbad" } ]
+  },
+  "meta": { "query": "anwohnerparken", "total": 3, "min_length": 3 }
+}
+```
+
+Unter drei Zeichen: `422` mit `query_too_short` — nicht eine leere
+Trefferliste. Der Client soll „nichts gefunden" von „so kann ich nicht
+suchen" unterscheiden können.
+
+Zu Konten steht **nur das Pseudonym** — eine Trefferliste ist kein Ort für
+Kennzahlen an einer Person. Was jemand sucht, wird nicht gespeichert und
+nicht an die Reichweitenmessung weitergegeben (A11).
+
+### `GET /api/v1/legal`
+
+Pflichtangaben nach § 5 DDG, die geltenden Fassungen und die Adressen der
+Rechtstexte. Ohne Token erreichbar: die Bedingungen muss lesen können, wer
+noch kein Konto hat — er soll ihnen ja zustimmen.
+
+```json
+{
+  "data": {
+    "operator": { "name": "…", "address": "…", "email": "…", "register": "…", "vat_id": "…" },
+    "versions": { "terms": "1.0", "privacy": "1.0" },
+    "documents": {
+      "imprint": "https://klatxt.de/impressum",
+      "privacy": "https://klatxt.de/datenschutz",
+      "terms": "https://klatxt.de/nutzungsbedingungen",
+      "guidelines": "https://klatxt.de/richtlinien",
+      "contact": "https://klatxt.de/kontakt"
+    },
+    "suspension_notice": "https://klatxt.de/gesperrt"
+  }
+}
+```
+
+**Bewusst kein Volltext.** Die Texte sind HTML mit Überschriften, Absätzen und
+Verweisen untereinander; als JSON-Zeichenkette ausgeliefert würde sie jede App
+neu formatieren — und beim nächsten Absatz anders. Die App zeigt sie unter
+ihrer Web-Adresse. Das ist derselbe Text, nicht ein zweiter.
+
+Die Anbieterkennzeichnung steht dagegen als Daten drin: sie muss **in der App
+selbst** stehen, nicht nur hinter einem Link.
+
 ---
 
 ## Schreiben
@@ -486,6 +638,49 @@ wiederholt, stimmt nicht versehentlich erneut ab.
 Eine fremde Stimme ergibt `404`, nicht `403`: sonst ließe sich durch Abzählen
 ermitteln, wie viel insgesamt abgestimmt wurde.
 
+### `PATCH /api/v1/drafts/{id}`
+
+Einen Entwurf bearbeiten. Eigener Weg neben `PATCH /posts/{slug}`, und zwar
+notgedrungen: ein Entwurf hat keinen Slug — er hat auch keine öffentliche
+Adresse, die man teilen könnte — und wäre über eine Slug-Route gar nicht
+adressierbar. Das Web macht es genauso (`/bearbeiten/{post:id}`).
+
+Felder wie bei `POST /posts`. Mit `"status": "published"` wird der Entwurf im
+selben Aufruf veröffentlicht; dann greifen die vollen Grenzen und das Thema
+ist Pflicht.
+
+### `DELETE /api/v1/posts/{slug}`
+
+Den eigenen Beitrag löschen oder zurückziehen — welcher der beiden Fälle
+eintritt, entscheidet sich am Vorhandensein von Antworten:
+
+```json
+{ "data": { "deleted": false, "withdrawn": true, "was_draft": false } }
+```
+
+**Ohne Antworten** verschwindet der Beitrag ganz — es hängt nichts daran, was
+zerfallen könnte. **Mit Antworten** bleibt der Strang stehen und nur der
+eigene Text geht: ein gelöschter Beitrag würde jede Antwort darunter sinnlos
+machen, obwohl die anderen ihre Texte behalten wollen.
+
+Der Client soll das dem Nutzer **vorher** sagen können — deshalb steht beides
+in der Antwort und nicht nur ein „ok".
+
+### `POST` · `DELETE /api/v1/profiles/{pseudonym}/follow`
+
+Folgen und Entfolgen (A3, seit dem 8. August 2026). Und zwar nur das:
+
+```json
+{ "data": { "following": true } }
+```
+
+**Keine Followerzahl, keine Listen, keine Sortierung darauf.** Eine sichtbare
+Followerzahl ist ein Punktestand, ein Folgen-Feed ist eine
+Beliebtheitssortierung — beides stellt Reichweite über Strittigkeit. Wer diese
+Grenze verschieben will, ändert A3 zuerst.
+
+Sich selbst folgen: `422` mit `cannot_follow_self`.
+
 ### `POST /api/v1/reports`
 
 Notice-and-Action nach Art. 16 DSA. **Ohne Konto möglich** — das
@@ -531,6 +726,45 @@ Angabe, mit der die meldende Person auf ihren Vorgang verweisen kann.
 ---
 
 ## Konto
+
+### `GET /api/v1/account`
+
+Die eigenen Listen — dieselben Reiter wie unter `/konto` im Web.
+
+| `?list=` | |
+|---|---|
+| `posts` (Voreinstellung) | eigene veröffentlichte Beiträge |
+| `drafts` | eigene Entwürfe |
+| `comments` | eigene Antworten |
+| `replies` | Antworten auf den eigenen Beiträgen |
+| `ratings` | selbst Bewertetes |
+
+**Entwürfe stehen nur hier.** Sie haben keinen Slug und tauchen in keiner
+öffentlichen Liste auf — ohne diesen Endpunkt wären sie über die API
+unsichtbar.
+
+Seitenweise über `?seite=`, mit `meta.page`, `meta.pages`, `meta.total`.
+
+### `GET` · `PUT /api/v1/account/topics`
+
+Themen im Abo (A3, seit dem 23. August 2026). Ein Konto hakt Themen an und
+bekommt **einmal täglich** eine Mail mit den neuen Beiträgen darin.
+
+```json
+{ "topics": ["politik", "klima"] }
+```
+
+`PUT` und nicht `POST`: der Aufruf beschreibt den Zustand vollständig, nicht
+eine Ergänzung. **Eine leere Liste beendet alle Abos.** Adressiert über Slugs,
+nicht über ids.
+
+Kein Widerspruch zum Folgen-Verbot, sondern sein Gegenstück: ein Thema gehört
+niemandem, jeder Beitrag darin löst dieselbe Mail aus, und es gibt nichts zu
+gewichten. Keine Sofortmail je Beitrag, keine Mail auf Beiträge gefolgter
+*Personen*, keine sichtbare Abonnentenzahl je Thema.
+
+Der Zeitstempel des Abos ist der Einwilligungsnachweis nach Art. 7 Abs. 1
+DSGVO und steht deshalb auch im Datenexport.
 
 ### `GET /api/v1/account/export`
 
@@ -601,6 +835,23 @@ Client sollte es nicht nachbauen.
 - **Kein Blockieren oder Stummschalten** von Konten. Apple verlangt das nach
   Guideline 1.2; die Entscheidung steht noch aus (siehe unten).
 
+Und was hier fehlt, weil es in einer App keine Entsprechung hat — nicht, weil
+es vergessen wurde:
+
+- **Formularseiten.** Die API nimmt die Daten entgegen, die ein Formular
+  sammelt; eine Seite, die Felder zeigt, hat hier nichts zu suchen.
+- **Der Darstellungsschalter.** Eine App bringt ihr eigenes Aussehen mit.
+- **Sitemap, robots.txt, Vorschaubilder, IndexNow.** Suchmaschinen lesen das
+  Web, nicht die API — die steht sogar in der robots-Sperrliste.
+- **Die Moderationsoberfläche.** Eine Oberfläche für sehr wenige Konten, am
+  Rechner benutzt. Ihr Fehlen ist eine Entscheidung, keine Lücke.
+- **Der Widerspruch gegen die Reichweitenmessung.** `TrackPageView` hängt an
+  der `web`-Gruppe; **die API wird nicht gemessen.** Ein Opt-out für eine
+  Messung, die nicht stattfindet, wäre eine erfundene Funktion.
+
+Diese Liste steht namentlich in `tests/Feature/ApiParitaetTest.php`. Eine
+Ausnahme ohne Begründung ist eine Lücke, die sich als Regel verkleidet.
+
 ---
 
 ## Offene Entscheidungen
@@ -623,22 +874,24 @@ schreiben.
 **Zu klären:** Bedeutung, Wertebereich, Nutzungsszenario. Danach eine
 Migration, eine Ergänzung in `PostResource` und eine Validierungsregel.
 
-### 2. Der Melde-Endpunkt hat kein Gegenstück im Web
+### 2. Der Meldeweg im Web ist zurück — entschieden
 
-Das Meldeformular wurde am **8. August 2026 bewusst aus dem Web entfernt**
-(`tests/Feature/MeldungTest.php` hält das ausdrücklich fest). Meldungen laufen
-seither über die Kontaktadresse und werden per `php artisan klatxt:meldung`
-erfasst.
+Das Meldeformular war am 8. August 2026 aus dem Web genommen worden;
+Meldungen liefen seither über die Kontaktadresse.
 
-`POST /api/v1/reports` führt den elektronischen Weg für Apps wieder ein. Der
-Grund: A11 nennt Notice-and-Action einen Teil des Produkts, und eine App mit
-nutzergenerierten Inhalten braucht einen Meldeweg **in der App**. Auf eine
+Es ist am **26. August 2026 zurückgekommen**, weil die API einen Meldeendpunkt
+braucht: A11 nennt Notice-and-Action einen Teil des Produkts, und eine App mit
+nutzergenerierten Inhalten braucht einen Meldeweg **in der App** — auf eine
 Mailadresse zu verweisen ist dort kein „leicht zugänglicher" Weg im Sinne von
-Art. 16 Abs. 1.
+Art. 16 Abs. 1 DSA.
 
-Damit hat die API eine Funktion, die die Website nicht hat. **Das gehört vor
-dem Ausrollen entschieden** — entweder das Web bekommt den Weg zurück, oder
-der Unterschied wird bewusst hingenommen und begründet.
+Die damalige Begründung („die Verordnung schreibt kein Formular vor") war
+richtig und ist nicht widerlegt, sondern überstimmt: sie galt für ein Web ohne
+App.
+
+**Beide Wege bestehen nebeneinander** und führen in dasselbe Verfahren: das
+Formular unter jedem Beitrag und jeder Antwort, und die Kontaktadresse für
+alle, die kein Formular benutzen wollen. Die Rechtstexte nennen jetzt beide.
 
 ### 3. Blockieren und Stummschalten
 
@@ -683,7 +936,9 @@ sichtbar. Gehört korrigiert, bevor die App den Export anbietet.
 | Basis `/api/v1/…`, Version im Pfad | ✅ |
 | Sanctum, Bearer-Token | ✅ |
 | JSON, `snake_case`, ISO 8601 UTC | ✅ |
-| Cursor-Paginierung | ✅ für Listen · ⚠️ Kommentare seitenweise, begründet |
+| Cursor-Paginierung | ✅ für Listen · ⚠️ Kommentare und eigene Listen seitenweise, begründet |
+| Web und App können dasselbe | ✅ abgesichert in `ApiParitaetTest` |
+| Jeder Fehlercode hat einen Ausgang | ✅ |
 | Einheitliches Fehlerformat | ✅ auch für 404 und 500 |
 | `DELETE /api/v1/account` löscht wirklich | ✅ |
 | Datenexport-Endpoint | ✅ |

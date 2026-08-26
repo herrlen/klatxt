@@ -217,7 +217,7 @@
              steht. --}}
         {{-- An einem entfernten Beitrag gibt es nichts mehr zu tun: nicht
              antworten, nicht bearbeiten, und melden schon gar nicht. --}}
-        @if (! $post->isRemoved() && ! $post->isWithdrawn() && ($darfAntworten || $darfBearbeiten))
+        @if (! $post->isRemoved() && ! $post->isWithdrawn() && ($darfAntworten || $darfBearbeiten || ! $post->isDraft()))
             <div class="actions">
                 @if ($darfBearbeiten)
                     <x-act-button :href="route('posts.edit', $post)">
@@ -245,6 +245,21 @@
                         </x-act-button>
                     </form>
                 @endif
+
+                {{-- Melden steht auch Gästen offen: die Pflicht aus Art. 16
+                     DSA hängt nicht daran, ob jemand hier ein Konto hat. Am
+                     Entwurf fehlt der Weg, weil ihn außer dem eigenen Konto
+                     niemand sieht.
+
+                     Vor "antworten" und nicht dahinter: der rechte Platz in
+                     der Reihe gehört der Handlung, die man ständig braucht,
+                     nicht der, die man selten braucht. --}}
+                @unless ($post->isDraft())
+                    <x-act-button variant="report"
+                                  :href="route('reports.create', ['art' => 'beitrag', 'id' => $post->id])">
+                        {{ __('klatxt.report.link') }}
+                    </x-act-button>
+                @endunless
 
                 @if ($darfAntworten)
                     <x-act-button :href="route('comments.create', $post)">antworten</x-act-button>

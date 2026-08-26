@@ -72,7 +72,8 @@
 
     <h2 class="eyebrow">wenn dir etwas auffällt</h2>
     <p class="body-text">
-        rechtswidrige inhalte meldest du an die adresse im
+        rechtswidrige inhalte meldest du über „melden" unter dem beitrag
+        oder der antwort - oder an die adresse im
         <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>.
         das ist für inhalte gedacht, die gegen geltendes recht verstoßen -
         nicht für inhalte, denen du widersprichst. für widerspruch gibt es

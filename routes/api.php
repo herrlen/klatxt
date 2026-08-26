@@ -5,10 +5,16 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
+use App\Http\Controllers\Api\V1\ConsentController;
+use App\Http\Controllers\Api\V1\FollowController;
+use App\Http\Controllers\Api\V1\LegalController;
+use App\Http\Controllers\Api\V1\PasswordController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\TopicController;
+use App\Http\Controllers\Api\V1\TopicSubscriptionController;
 use App\Http\Controllers\Api\V1\VoteController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,9 +65,42 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:login')
         ->name('auth.login');
 
+    /*
+     * Passwort vergessen.
+     *
+     * Ohne Token erreichbar - wer sein Passwort vergessen hat, hat auch
+     * keins. Dieselben Grenzen wie im Web: der Versand haengt an
+     * "throttle:mail", das Neusetzen an "throttle:login".
+     */
+    Route::post('auth/password/forgot', [PasswordController::class, 'forgot'])
+        ->middleware('throttle:mail')
+        ->name('auth.password.forgot');
+
+    Route::post('auth/password/reset', [PasswordController::class, 'reset'])
+        ->middleware('throttle:login')
+        ->name('auth.password.reset');
+
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
+
+        /*
+         * Die Bestaetigungsmail erneut anfordern. Ohne diesen Weg bliebe
+         * "email_unverified" eine Sackgasse.
+         */
+        Route::post('auth/email/resend', [AuthController::class, 'resendVerification'])
+            ->middleware('throttle:mail')
+            ->name('auth.email.resend');
+
+        /*
+         * Erneute Zustimmung nach einer Aenderung der Rechtstexte.
+         *
+         * Ausserhalb der Schreib-Gruppe, sonst fuehrte der Weg auf sich
+         * selbst: wer nicht zugestimmt hat, kaeme nicht an den Endpunkt,
+         * mit dem er zustimmt.
+         */
+        Route::get('consent', [ConsentController::class, 'show'])->name('consent.show');
+        Route::post('consent', [ConsentController::class, 'store'])->name('consent.store');
     });
 
     /*
@@ -81,7 +120,31 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('topics/{topic}/posts', [TopicController::class, 'posts'])->name('topics.posts');
 
         Route::get('profiles/{user:pseudonym}', [ProfileController::class, 'show'])->name('profiles.show');
+
+        /*
+         * Das Archiv: Beitraege mit feststehendem Stand. Eigene Adresse und
+         * kein Filter auf /posts, weil es eine andere Sortierung ist - nach
+         * dem eingefrorenen Umstritten-Wert.
+         */
+        Route::get('archive', [PostController::class, 'archive'])->name('archive');
+
+        /*
+         * Pflichtangaben nach § 5 DDG und die Adressen der Rechtstexte.
+         * Ohne Token: sie muessen erreichbar sein, bevor jemand ein Konto
+         * hat - sonst kann er den Bedingungen nicht zustimmen, die er
+         * akzeptieren soll.
+         */
+        Route::get('legal', LegalController::class)->name('legal');
     });
+
+    /*
+     * Die Suche. Eigene Grenze, wie im Web: ein Volltextlauf ueber alle
+     * Beitraege und Antworten ist die teuerste Anfrage, die diese Seite auf
+     * ein GET hin ausfuehrt.
+     */
+    Route::get('search', SearchController::class)
+        ->middleware('throttle:suche')
+        ->name('search');
 
     /*
      * Schreiben.
@@ -111,6 +174,37 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::delete('votes/{vote}', [VoteController::class, 'destroy'])
             ->middleware('throttle:stimme')
             ->name('votes.destroy');
+
+        /*
+         * Entwuerfe werden ueber ihre id angesprochen: sie haben keinen
+         * Slug, waeren ueber eine Slug-Route also gar nicht adressierbar.
+         *
+         * {post:id} ausgeschrieben, weil Post::getRouteKeyName() sonst den
+         * Slug nimmt und die Bindung bei jedem Entwurf ins Leere laeuft.
+         */
+        Route::patch('drafts/{post:id}', [PostController::class, 'updateDraft'])
+            ->middleware('throttle:beitrag')
+            ->name('drafts.update');
+
+        /*
+         * Loeschen oder Zurueckziehen. Welcher der beiden Faelle eintritt,
+         * entscheidet sich am Vorhandensein von Antworten - und steht in
+         * der Antwort, damit der Client es vorher sagen kann.
+         */
+        Route::delete('posts/{post}', [PostController::class, 'destroy'])
+            ->name('posts.destroy');
+
+        /*
+         * Folgen und Entfolgen (A3). Hinter denselben Huerden wie jede
+         * andere Handlung: wer nicht schreiben darf, folgt auch nicht.
+         */
+        Route::post('profiles/{user:pseudonym}/follow', [FollowController::class, 'store'])
+            ->middleware('throttle:stimme')
+            ->name('follows.store');
+
+        Route::delete('profiles/{user:pseudonym}/follow', [FollowController::class, 'destroy'])
+            ->middleware('throttle:stimme')
+            ->name('follows.destroy');
     });
 
     /*
@@ -130,6 +224,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
      * scheitern, weil er eine Mail nicht bestaetigt hat oder gesperrt ist.
      */
     Route::middleware('auth:sanctum')->group(function (): void {
+        /*
+         * Die eigenen Listen - Beitraege, Kommentare, erhaltene Antworten,
+         * Bewertetes und Entwuerfe. Entwuerfe stehen sonst nirgends: sie
+         * haben keinen Slug und tauchen in keiner oeffentlichen Liste auf.
+         */
+        Route::get('account', [AccountController::class, 'index'])->name('account.index');
+
+        /*
+         * Themen im Abo. Ausserhalb der Schreib-Gruppe, weil ein Abo keine
+         * Veroeffentlichung ist - und weil das Beenden auch einem
+         * gesperrten Konto offenstehen muss.
+         */
+        Route::get('account/topics', [TopicSubscriptionController::class, 'show'])
+            ->name('account.topics.show');
+        Route::put('account/topics', [TopicSubscriptionController::class, 'update'])
+            ->name('account.topics.update');
+
         Route::get('account/export', [AccountController::class, 'export'])
             ->middleware('throttle:api-export')
             ->name('account.export');

@@ -6,9 +6,12 @@ use App\Models\Comment;
 use App\Models\Topic;
 use App\Models\User;
 use App\Models\Vote;
+use App\Notifications\VerifyEmail;
 use App\Services\CommentService;
 use App\Services\PostService;
 use Database\Seeders\TopicSeeder;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -333,4 +336,125 @@ it('sperrt das schreiben ohne bestaetigte adresse, laesst aber lesen', function 
     ])
         ->assertStatus(403)
         ->assertJsonPath('error.code', 'email_unverified');
+});
+
+/*
+ * Die Endpunkte, ohne die ein App-Konto feststeckt.
+ *
+ * Jeder davon loest einen Zustand auf, den die API selbst erzeugt: sie
+ * lehnt mit einem Fehlercode ab, und ohne diesen Weg gaebe es aus dem
+ * Fehler keinen Ausgang. Ein Fehlercode ohne Ausgang ist eine Sackgasse.
+ */
+it('laesst die bestaetigungsmail ueber die api neu anfordern', function (): void {
+    Notification::fake();
+
+    $frisch = User::factory()->unverified()->create();
+
+    $this->withToken(token($frisch))
+        ->postJson('/api/v1/auth/email/resend')
+        ->assertOk()
+        ->assertJsonPath('data.sent', true);
+
+    Notification::assertSentTo($frisch, VerifyEmail::class);
+});
+
+it('sagt bei bereits bestaetigter adresse den zustand, statt noch eine mail zu schicken', function (): void {
+    Notification::fake();
+
+    $this->withToken(token($this->leser))
+        ->postJson('/api/v1/auth/email/resend')
+        ->assertOk()
+        ->assertJsonPath('data.sent', false)
+        ->assertJsonPath('data.email_verified', true);
+
+    Notification::assertNothingSent();
+});
+
+it('schickt einen reset-link, ohne zu verraten ob es das konto gibt', function (): void {
+    Notification::fake();
+
+    // Dieselbe Antwort in beiden Faellen - sonst wird der Endpunkt zum
+    // Verzeichnis registrierter Adressen.
+    $bekannt = $this->postJson('/api/v1/auth/password/forgot', [
+        'email' => $this->leser->email,
+    ])->assertOk()->json('data');
+
+    $unbekannt = $this->postJson('/api/v1/auth/password/forgot', [
+        'email' => 'gibt-es-nicht@example.org',
+    ])->assertOk()->json('data');
+
+    expect($bekannt)->toBe($unbekannt);
+});
+
+it('setzt das passwort ueber die api neu und widerruft dabei alle token', function (): void {
+    $altes = token($this->leser, 'altes-geraet');
+
+    $reset = Password::createToken($this->leser);
+
+    $this->postJson('/api/v1/auth/password/reset', [
+        'token' => $reset,
+        'email' => $this->leser->email,
+        'password' => 'ein-hinreichend-langes-neues-passwort',
+        'password_confirmation' => 'ein-hinreichend-langes-neues-passwort',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.reset', true);
+
+    // Wer sein Passwort zuruecksetzt, tut das oft, weil ein fremdes Geraet
+    // Zugriff hatte. Ein Token, das den Reset ueberlebt, waere genau der
+    // Zugang, den er schliessen soll.
+    expect(PersonalAccessToken::where('name', 'altes-geraet')->count())->toBe(0);
+
+    $this->app['auth']->forgetGuards();
+    $this->withToken($altes)->getJson('/api/v1/auth/me')->assertStatus(401);
+});
+
+it('loest consent_required ueber die api auf, statt in den browser zu schicken', function (): void {
+    // Eine neue Fassung macht die gespeicherte Zustimmung ungueltig.
+    config(['klatxt.legal.terms.version' => '2.0']);
+
+    $token = token($this->leser);
+
+    // Schreiben ist zu ...
+    $this->withToken($token)->postJson('/api/v1/posts', [
+        'title' => 'Ein Titel, der lang genug ist',
+        'body' => str_repeat('Ein Text mit genuegend Zeichen. ', 10),
+        'topic' => 'politik',
+    ])
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'consent_required');
+
+    // ... und die App erfaehrt, was offen ist ...
+    $this->withToken($token)->getJson('/api/v1/consent')
+        ->assertOk()
+        ->assertJsonPath('data.outstanding.0.document', 'terms')
+        ->assertJsonPath('data.outstanding.0.version', '2.0');
+
+    // ... und kann zustimmen.
+    $this->withToken($token)->postJson('/api/v1/consent', ['accepted' => true])
+        ->assertOk()
+        ->assertJsonPath('data.outstanding', []);
+
+    $this->withToken($token)->postJson('/api/v1/posts', [
+        'title' => 'Ein Titel, der lang genug ist',
+        'body' => str_repeat('Ein Text mit genuegend Zeichen. ', 10),
+        'topic' => 'politik',
+    ])->assertStatus(201);
+});
+
+it('nennt einem gesperrten konto den grund, statt auf eine webseite zu verweisen', function (): void {
+    $this->leser->forceFill([
+        'suspended_at' => now(),
+        'suspended_until' => now()->addDays(3),
+        'suspension_reason' => 'wiederholte beleidigungen in mehreren threads.',
+    ])->save();
+
+    $antwort = $this->withToken(token($this->leser))
+        ->getJson('/api/v1/auth/me')
+        ->assertOk();
+
+    expect($antwort->json('data.suspended'))->toBeTrue()
+        ->and($antwort->json('data.suspension.reason'))
+        ->toBe('wiederholte beleidigungen in mehreren threads.')
+        ->and($antwort->json('data.suspension.until'))->toBeString();
 });

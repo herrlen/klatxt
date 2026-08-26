@@ -16,6 +16,7 @@ use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\OgImageController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -118,6 +119,29 @@ Route::get('/nutzungsbedingungen', [LegalController::class, 'nutzungsbedingungen
     ->name('legal.terms');
 Route::get('/richtlinien', [LegalController::class, 'richtlinien'])->name('legal.guidelines');
 Route::get('/kontakt', [LegalController::class, 'kontakt'])->name('legal.kontakt');
+
+/*
+ * Meldeverfahren nach Art. 16 DSA.
+ *
+ * Ohne Anmeldung erreichbar: melden zu koennen, haengt nicht daran, ob die
+ * meldende Person hier ein Konto hat. Ein Meldeverfahren hinter einer
+ * Anmeldung ist keins.
+ *
+ * Am 8. August 2026 war dieser Weg entfernt worden - Meldungen liefen
+ * seither ueber die Kontaktadresse. Er kommt zurueck, weil die API einen
+ * Meldeendpunkt hat und Web und App dasselbe koennen muessen: eine
+ * Funktion, die es nur in der App gibt, ist genau die zweite Wahrheit, die
+ * A9 ausschliesst. Die Kontaktadresse bleibt daneben bestehen - sie steht
+ * in den Rechtstexten und nimmt Meldungen von Leuten entgegen, die kein
+ * Formular benutzen wollen.
+ *
+ * "melden" und "meldung" stehen in der Sperrliste in config/seo.php.
+ */
+Route::get('/melden/{art}/{id}', [ReportController::class, 'create'])
+    ->name('reports.create');
+Route::post('/melden/{art}/{id}', [ReportController::class, 'store'])
+    ->middleware('throttle:meldung')
+    ->name('reports.store');
 
 /*
  * Suche. Steht - wie jede Systemroute - vor der Catch-all-Route am Dateiende,
