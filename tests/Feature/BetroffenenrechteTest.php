@@ -56,6 +56,42 @@ it('gibt alle eigenen daten als json-download heraus', function (): void {
         ->and($daten['stimmen'])->toHaveCount(1);
 });
 
+it('nennt im export die richtung jeder stimme, wie sie abgegeben wurde', function (): void {
+    /*
+     * Der Export ist eine Auskunft nach Art. 15 DSGVO - er muss stimmen.
+     * Eine Zustimmung, die dort als Widerspruch steht, ist keine
+     * Ungenauigkeit, sondern eine falsche Auskunft ueber die
+     * Meinungsaeusserung der betroffenen Person.
+     *
+     * Der Fall war real: die Uebersetzung verglich gegen 'agree', die
+     * gespeicherten Werte heissen seit dem 1. August 2026 aber like und
+     * dislike (Migration stimmen_heissen_like_und_dislike). Damit wurde
+     * jede Stimme als Widerspruch ausgewiesen - auch jede Zustimmung.
+     *
+     * Der Test vorher zaehlt die Stimmen und prueft ihre Richtung nicht.
+     * Genau durch diese Luecke ist der Fehler gegangen.
+     */
+    $fremd = User::factory()->create();
+    $fremderBeitrag = app(PostService::class)->createPublished(
+        $fremd,
+        'Ein Beitrag, dem widersprochen wird und der lang genug heisst',
+        str_repeat('Ein Satz zur Sache, der die Mindestlaenge erreicht. ', 5),
+        Topic::firstWhere('name', 'Politik'),
+    );
+
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
+    app(VoteService::class)->cast($this->user, $fremderBeitrag, Vote::DISLIKE);
+
+    $stimmen = $this->actingAs($this->user)
+        ->get(route('account.export'))
+        ->json('stimmen');
+
+    $richtungen = array_column($stimmen, 'richtung', 'titel');
+
+    expect($richtungen[$this->post->title])->toBe('zustimmung')
+        ->and($richtungen[$fremderBeitrag->title])->toBe('widerspruch');
+});
+
 it('nennt im export zweck, empfaenger und speicherdauer', function (): void {
     // Art. 15 verlangt mehr als die Rohdaten - wer exportiert, soll nicht
     // zusaetzlich ein Rechtsdokument lesen muessen.
