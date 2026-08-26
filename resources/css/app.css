@@ -1788,6 +1788,26 @@ a.tally:hover {
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-md);
+
+    /* Umbruch, seit es zwei Handlungen sind (26. August 2026).
+
+       Name, "folgen" und "blockieren" brauchen zusammen mehr als 320px.
+       Ohne diese Zeile lief der Blockieren-Knopf aus dem Rand - und weil
+       hier nichts quer scrollt, war er dort nicht abgeschnitten, sondern
+       unerreichbar. Ausgerechnet der Knopf, wegen dem es die App gibt. */
+    flex-wrap: wrap;
+    row-gap: var(--space-sm);
+}
+
+/* Folgen und Blockieren stehen zusammen, rechts vom Namen.
+
+   Ohne diese Klammer verteilt das space-between der Zeile drei Kinder
+   ueber die ganze Breite - der Folgen-Knopf landete in der Mitte des
+   Kopfes. Solange es nur eine Handlung gab, fiel das nicht auf. */
+.phead__actions {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
 }
 
 .phead__name {
@@ -1801,6 +1821,26 @@ a.tally:hover {
     margin-top: 6px;
     font-size: var(--size-meta);
     letter-spacing: var(--track-meta);
+    color: var(--muted);
+}
+
+/* Der Hinweis, dass Blockieren keine Meldung ersetzt (A3, seit dem
+   26. August 2026).
+
+   Steht unter der Knopfzeile und ueber "dabei seit": naeher am Knopf als
+   an den Inhalten, denn er handelt von der Handlung, nicht vom Konto.
+
+   Groesse wie .wb__note, nicht wie .phead__meta: er ist keine Metaangabe
+   zum Konto, sondern ein Satz, der gelesen werden soll. Auf Meta-Groesse
+   stand er da, ohne aufzufallen - das ist derselbe Zustand wie vorher, nur
+   mit besserem Gewissen.
+
+   Und keine Warnfarbe: eine Ermahnung liest man beim zweiten Profil nicht
+   mehr. */
+.phead__note {
+    margin-top: 6px;
+    font-size: var(--size-secondary);
+    line-height: var(--leading-secondary);
     color: var(--muted);
 }
 
