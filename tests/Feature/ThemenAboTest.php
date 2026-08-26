@@ -269,7 +269,7 @@ it('bricht an der versandgrenze ab und bedient die wartenden zuerst', function (
      * kommt, darf es nicht immer dieselben treffen.
      */
     Notification::fake();
-    Log::spy();
+    $log = Log::spy();
     config(['klatxt.digest.max_mails_per_run' => 1]);
 
     $wartend = User::factory()->create([
@@ -295,6 +295,6 @@ it('bricht an der versandgrenze ab und bedient die wartenden zuerst', function (
     Notification::assertNotSentTo($frisch, TopicDigest::class);
 
     // Und der Abbruch steht im Log, statt still zu passieren.
-    Log::shouldHaveReceived('warning')
+    $log->shouldHaveReceived('warning')
         ->withArgs(fn (string $text): bool => str_contains($text, 'Versandgrenze'));
 });
