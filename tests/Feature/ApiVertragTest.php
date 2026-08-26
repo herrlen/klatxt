@@ -176,6 +176,44 @@ it('haelt entwuerfe vor fremden konten verborgen', function (): void {
     expect($titel)->not->toContain('Ein Gedanke, der noch nicht fertig ist');
 });
 
+/**
+ * Web und API teilen sich einen Filter (PostService::listQuery), damit die
+ * App nicht zeigt, was auf der Website ausgeblendet ist. Der Test prueft
+ * beide Listen im selben Durchgang: eine Filteraenderung, die nur eine
+ * Seite erreicht, faellt hier auf und nicht erst in der App.
+ */
+it('zeigt in der api-liste dieselben beitraege wie im web-feed', function (): void {
+    $politik = Topic::firstWhere('name', 'Politik');
+    $service = app(PostService::class);
+    $text = str_repeat('Genug Text, damit der Beitrag die Mindestlaenge erreicht. ', 3);
+
+    $zurueckgezogen = $service->createPublished($this->autor, 'Vom Autor zurueckgezogen', $text, $politik);
+    $zurueckgezogen->forceFill(['withdrawn_at' => now()])->save();
+
+    $entfernt = $service->createPublished($this->autor, 'Von der Moderation entfernt', $text, $politik);
+    $entfernt->forceFill(['removed_at' => now()])->save();
+
+    $service->saveDraft($this->autor, 'Liegt noch als Entwurf herum', $text, $politik);
+
+    // Ein abgeschlossener Beitrag bleibt seit dem 8. August 2026 in der
+    // Liste - in beiden.
+    $abgeschlossen = $service->createPublished($this->autor, 'Das Fenster ist zu, der Beitrag bleibt', $text, $politik);
+    $abgeschlossen->forceFill(['votes_close_at' => now()->subHour()])->save();
+
+    $web = $this->get('/')->assertOk();
+    $ausApi = array_column((array) $this->getJson('/api/v1/posts')->assertOk()->json('data'), 'title');
+
+    foreach ([$this->post->title, 'Das Fenster ist zu, der Beitrag bleibt'] as $sichtbar) {
+        $web->assertSee($sichtbar);
+        expect($ausApi)->toContain($sichtbar);
+    }
+
+    foreach (['Vom Autor zurueckgezogen', 'Von der Moderation entfernt', 'Liegt noch als Entwurf herum'] as $verborgen) {
+        $web->assertDontSee($verborgen);
+        expect($ausApi)->not->toContain($verborgen);
+    }
+});
+
 it('loescht das konto wirklich und widerruft dabei alle token', function (): void {
     $telefon = token($this->leser, 'telefon');
     token($this->leser, 'tablet');

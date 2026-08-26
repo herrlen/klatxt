@@ -212,36 +212,16 @@ class PostService
      * keine N+1-Abfragen ausloest; die Stimmen stehen denormalisiert am
      * Beitrag und werden nicht aggregiert.
      *
-     * TODO(entscheidung): Die Abfrage steht auch in listQuery(), von wo aus
-     * feedCursor() sie nimmt. Solange beide getrennt sind, folgt die API
-     * einer Filteraenderung hier nicht von selbst. Zusammenzulegen waere
-     * verhaltensgleich, faellt aber in den laufenden Web-Feed - deshalb
-     * nicht nebenbei, sondern als eigener Schritt.
+     * Der Filter steht in listQuery() und damit an derselben Stelle wie fuer
+     * feedCursor(): wer die Liste enger oder weiter zieht, aendert Web und
+     * API in einem Schritt. Nummeriert geblaettert wird trotzdem nur hier,
+     * die Begruendung steht an feedCursor().
      */
     public function feed(?string $sort = null, ?Topic $topic = null, int $perPage = 20): LengthAwarePaginator
     {
         $sortierung = $this->resolveSort($sort);
 
-        return Post::query()
-            ->published()
-            ->notRemoved()->notWithdrawn()
-            /*
-             * Kein Filter auf das Bewertungsfenster.
-             *
-             * Bis zum 8. August 2026 nahm "umstritten" abgeschlossene
-             * Beitraege aus der Liste. Das war die richtige Regel fuer eine
-             * volle Datenbank und die falsche fuer diese: die Liste war
-             * meistens leer, und ein Beitrag, der nach 48 Stunden
-             * verschwindet, sieht fuer die schreibende Person aus wie ein
-             * geloeschter.
-             *
-             * Beitraege bleiben jetzt stehen. Bei "umstritten" ruecken die
-             * abgeschlossenen hinter die offenen - die Sortierung heisst
-             * weiterhin nach Reibung, und Reibung, ueber die noch
-             * entschieden wird, geht vor.
-             */
-            ->with(['user:id,pseudonym', 'topic:id,name,slug'])
-            ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
+        return $this->listQuery($topic)
             ->sorted($sortierung)
             ->paginate($perPage);
     }
@@ -255,11 +235,8 @@ class PostService
      * heben, haette beides mitgerissen - fuer einen Gewinn, den nur die API
      * hat.
      *
-     * Der Preis dafuer ist eine doppelte Abfrage: hier ueber listQuery(),
-     * in feed() weiterhin inline. Das ist bewusst in Kauf genommen - feed()
-     * auf listQuery() zu heben haette den laufenden Web-Feed angefasst, und
-     * der sollte in diesem Schritt unberuehrt bleiben. Wer den Filter
-     * aendert, muss an beide Stellen; siehe das TODO an feed().
+     * Die Abfrage dahinter ist dieselbe wie im Web: beide holen sie aus
+     * listQuery(). Unterschiedlich ist nur das Blaettern.
      *
      * Warum Cursor ueberhaupt: bei OFFSET verschieben sich Eintraege
      * zwischen zwei Seiten, sobald sich die Menge aendert - und bei
@@ -303,6 +280,21 @@ class PostService
         return Post::query()
             ->published()
             ->notRemoved()->notWithdrawn()
+            /*
+             * Kein Filter auf das Bewertungsfenster.
+             *
+             * Bis zum 8. August 2026 nahm "umstritten" abgeschlossene
+             * Beitraege aus der Liste. Das war die richtige Regel fuer eine
+             * volle Datenbank und die falsche fuer diese: die Liste war
+             * meistens leer, und ein Beitrag, der nach 48 Stunden
+             * verschwindet, sieht fuer die schreibende Person aus wie ein
+             * geloeschter.
+             *
+             * Beitraege bleiben jetzt stehen. Bei "umstritten" ruecken die
+             * abgeschlossenen hinter die offenen - die Sortierung heisst
+             * weiterhin nach Reibung, und Reibung, ueber die noch
+             * entschieden wird, geht vor.
+             */
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
             ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id));
     }
