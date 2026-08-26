@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Post;
 use App\Models\User;
+use App\Models\Vote;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -117,7 +118,15 @@ class ExportUserData
                 ->orderBy('created_at')
                 ->get()
                 ->map(fn ($vote): array => [
-                    'richtung' => $vote->value === 'agree' ? 'zustimmung' : 'widerspruch',
+                    /*
+                     * Gegen die Konstante verglichen und nicht gegen ein
+                     * Literal: bis zum 26. August 2026 stand hier 'agree'.
+                     * Die Werte heissen aber seit dem 1. August 2026 like
+                     * und dislike, der Vergleich traf also nie - und jede
+                     * Stimme, auch jede Zustimmung, stand im Export als
+                     * "widerspruch". Eine falsche Auskunft nach Art. 15.
+                     */
+                    'richtung' => $vote->value === Vote::LIKE ? 'zustimmung' : 'widerspruch',
                     'auf' => $vote->votable_type === Post::class ? 'beitrag' : 'kommentar',
                     'titel' => $vote->votable?->title ?? $vote->votable?->post?->title,
                     'abgegeben_am' => $vote->created_at?->toAtomString(),

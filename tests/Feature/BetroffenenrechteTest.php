@@ -56,6 +56,28 @@ it('gibt alle eigenen daten als json-download heraus', function (): void {
         ->and($daten['stimmen'])->toHaveCount(1);
 });
 
+/**
+ * Bis zum 26. August 2026 verglich der Export die Stimmrichtung gegen
+ * 'agree'. Die Werte heissen seit dem 1. August 2026 aber like und dislike -
+ * der Vergleich traf nie, und jede Zustimmung stand im Export als
+ * "widerspruch". Art. 15 verlangt eine richtige Auskunft, nicht nur eine
+ * vollstaendige, deshalb steht die Richtung hier fest.
+ */
+it('nennt im export die richtung jeder stimme so, wie sie abgegeben wurde', function (): void {
+    $fremd = User::factory()->create(['pseudonym' => 'hallenbad']);
+    $kommentar = app(CommentService::class)->create($this->post, $fremd, 'Sehe ich anders.');
+
+    app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
+    app(VoteService::class)->cast($this->user, $kommentar, Vote::DISLIKE);
+
+    $stimmen = (array) $this->actingAs($this->user)->get(route('account.export'))->json('stimmen');
+
+    $richtung = array_column($stimmen, 'richtung', 'auf');
+
+    expect($richtung['beitrag'])->toBe('zustimmung')
+        ->and($richtung['kommentar'])->toBe('widerspruch');
+});
+
 it('nennt im export zweck, empfaenger und speicherdauer', function (): void {
     // Art. 15 verlangt mehr als die Rohdaten - wer exportiert, soll nicht
     // zusaetzlich ein Rechtsdokument lesen muessen.
