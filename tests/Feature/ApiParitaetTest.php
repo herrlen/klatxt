@@ -445,3 +445,24 @@ it('blendet blockierte antworten im api-thread aus, ohne den baum zu zerreissen'
         // Die Zahlen bleiben: blockieren aendert die Anzeige, nie den Stand.
         ->and($daten[0]['replies'][0])->toHaveKeys(['agree_count', 'dissent_count', 'controversy']);
 });
+
+it('meldet ueber die api nichts, was niemand mehr lesen kann', function (): void {
+    // Dieselbe Grenze wie im Web (MeldungTest): entfernte, zurueckgezogene
+    // und Entwurfsinhalte sind nicht meldbar - sonst waere die Meldung ein
+    // Weg, ihren Wortlaut oder ihre Existenz zu erfahren.
+    $meldung = [
+        'category' => 'harassment',
+        'reason' => 'in diesem beitrag steht eine konkrete drohung gegen eine namentlich genannte person.',
+    ];
+
+    $this->post->forceFill(['removed_at' => now()])->save();
+
+    $this->postJson('/api/v1/reports', $meldung + [
+        'reportable_type' => 'post',
+        'reportable_id' => $this->post->id,
+    ])
+        ->assertStatus(404)
+        ->assertJsonPath('error.code', 'not_found');
+
+    expect(Report::count())->toBe(0);
+});
