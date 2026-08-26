@@ -8,8 +8,10 @@ use App\Models\Post;
 use App\Models\Report;
 use App\Models\Topic;
 use App\Models\User;
+use App\Models\Vote;
 use App\Services\CommentService;
 use App\Services\PostService;
+use App\Services\VoteService;
 use Database\Seeders\TopicSeeder;
 
 /**
@@ -465,4 +467,64 @@ it('meldet ueber die api nichts, was niemand mehr lesen kann', function (): void
         ->assertJsonPath('error.code', 'not_found');
 
     expect(Report::count())->toBe(0);
+});
+
+it('gibt den wortlaut eines entfernten kommentars auch ueber die api nicht heraus', function (): void {
+    /*
+     * Die Entfernung nach Art. 16 DSA gilt fuer jeden Kanal. Der Datensatz
+     * bleibt absichtlich stehen, damit die Antworten darunter
+     * nachvollziehbar bleiben - der Text liegt also da und wird
+     * ausgeliefert, wenn ihn niemand zurueckhaelt.
+     *
+     * Das Web ersetzt ihn durch eine Notiz (ModerationTest: "ersetzt eine
+     * entfernte antwort durch eine notiz"). Die API hatte diese Schicht
+     * nicht: die Schutzmassnahme lag in der View, und die API hat keine.
+     * Eine Entfernung, die sich ueber einen zweiten Kanal rueckgaengig
+     * machen laesst, ist keine.
+     */
+    $antwort = app(CommentService::class)->create(
+        $this->post,
+        $this->autor,
+        'Der Wortlaut, den die Moderation genommen hat.',
+        null,
+        Comment::STANCE_DISSENT,
+    );
+
+    $antwort->forceFill(['removed_at' => now()])->save();
+
+    $daten = $this->getJson('/api/v1/posts/'.$this->post->slug.'/comments')
+        ->assertOk()
+        ->json('data');
+
+    expect($daten[0]['removed'])->toBeTrue()
+        ->and($daten[0]['body'])->toBeNull()
+        ->and($daten[0]['stance'])->toBeNull()
+        // Die Zahlen fallen mit: ein Stand ohne den Text, auf den er sich
+        // bezieht, ist kein Ergebnis, sondern ein Rest.
+        ->and($daten[0]['agree_count'])->toBeNull()
+        ->and($daten[0]['dissent_count'])->toBeNull();
+
+    // Und der Wortlaut steht nirgends in der Antwort.
+    $roh = $this->getJson('/api/v1/posts/'.$this->post->slug.'/comments')->getContent();
+
+    expect($roh)->not->toContain('Der Wortlaut, den die Moderation genommen hat.');
+});
+
+it('liefert die bewertungsliste aus, statt an der union-abfrage zu zerbrechen', function (): void {
+    /*
+     * ProfileService::rated() vereinigt Beitraege und Antworten in einer
+     * Abfrage und liefert rohe Zeilen, keine Models. Sie in eine
+     * Model-Resource zu geben endete in einem 500er.
+     */
+    app(VoteService::class)->cast($this->leser, $this->post, Vote::LIKE);
+
+    $daten = $this->withToken(apiToken($this->autor))
+        ->getJson('/api/v1/account?list=ratings')
+        ->assertOk()
+        ->json('data');
+
+    expect($daten)->toHaveCount(1)
+        ->and($daten[0]['type'])->toBe('post')
+        ->and($daten[0]['slug'])->toBe($this->post->slug)
+        ->and($daten[0]['agree_count'])->toBe(1);
 });

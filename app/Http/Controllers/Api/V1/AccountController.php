@@ -10,8 +10,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CommentResource;
 use App\Http\Resources\Api\V1\PostResource;
 use App\Services\ProfileService;
+use App\Support\ThreadPath;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * Betroffenenrechte ueber die API (A9, A11).
@@ -61,14 +63,21 @@ class AccountController extends Controller
         };
 
         /*
-         * Beitraege und Entwuerfe sind Beitraege, alles andere sind
-         * Antworten. Die Zuordnung steht hier und nicht in der Resource:
-         * die Resource kennt ihren Typ, nicht den Reiter.
+         * Beitraege und Entwuerfe sind Beitraege, Kommentare und erhaltene
+         * Antworten sind Antworten. Die Zuordnung steht hier und nicht in
+         * der Resource: die Resource kennt ihren Typ, nicht den Reiter.
+         *
+         * "ratings" ist der Sonderfall und braucht eine eigene Abbildung:
+         * ProfileService::rated() vereinigt Beitraege und Antworten in
+         * einer Query und liefert deshalb rohe Zeilen, keine Models. Sie in
+         * eine Model-Resource zu geben endete in einem 500er - die Resource
+         * rief Methoden auf, die es auf stdClass nicht gibt.
          */
         $daten = match ($reiter) {
             // items() und nicht getCollection(): nur die konkrete Klasse
             // kennt getCollection(), der Vertrag kennt items().
             'posts', 'drafts' => PostResource::collection($seite->items())->resolve($request),
+            'ratings' => array_map($this->bewertetes(...), $seite->items()),
             default => CommentResource::collection($seite->items())->resolve($request),
         };
 
@@ -81,6 +90,38 @@ class AccountController extends Controller
                 'total' => $seite->total(),
             ],
         ]);
+    }
+
+    /**
+     * Eine Zeile der Bewertungsliste.
+     *
+     * Beitrag und Antwort in einer Liste, deshalb eine gemeinsame Form mit
+     * einem "type"-Feld statt zweier Varianten: der Client sortiert sie
+     * ohnehin gemeinsam nach Umstrittenheit.
+     *
+     * Adressiert wird ueber den Slug des Beitrags und - bei einer Antwort -
+     * ihre Position. Das ist genau das, was ein Client braucht, um
+     * hinzuspringen; die id einer Antwort kommt mit, weil das Fragment im
+     * Web an ihr haengt.
+     *
+     * @return array<string, mixed>
+     */
+    private function bewertetes(object $zeile): array
+    {
+        $istBeitrag = $zeile->art === 'post';
+
+        return [
+            'type' => $istBeitrag ? 'post' : 'comment',
+            'id' => $istBeitrag ? null : (int) $zeile->id,
+            'slug' => $zeile->slug,
+            'title' => $istBeitrag ? $zeile->titel : $zeile->beitrag_titel,
+            'position' => $istBeitrag ? null : ThreadPath::toPosition((string) $zeile->pfad),
+            'body' => $zeile->text,
+            'agree_count' => (int) $zeile->agree_count,
+            'dissent_count' => (int) $zeile->dissent_count,
+            'controversy' => (float) $zeile->controversy,
+            'created_at' => Carbon::parse($zeile->created_at)->toAtomString(),
+        ];
     }
 
     /**

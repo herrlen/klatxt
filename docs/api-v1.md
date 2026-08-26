@@ -385,6 +385,16 @@ Der Thread **als Baum**, nicht als flache Liste:
 }
 ```
 
+**Entfernte Antworten kommen ohne Wortlaut.** Hat die Moderation eine Antwort
+nach Art. 16 DSA entfernt, steht `"removed": true`, und `body`, `stance` sowie
+alle Zähler sind `null` — der Datensatz bleibt nur deshalb stehen, damit die
+Antworten darunter nachvollziehbar bleiben. Der Client zeigt an dieser Stelle
+eine Notiz, so wie das Web es tut. Eine Entfernung, die sich über einen
+zweiten Kanal rückgängig machen ließe, wäre keine.
+
+Beim **blockierten** Kommentar ist es anders: dort fehlt nur der `body`, die
+Zahlen bleiben. Blockieren ändert die Anzeige einer Person, nie den Stand.
+
 Die Verschachtelung steht **im JSON** und wird nicht vom Client geraten. Eine
 flache Liste mit `parent_id` wäre kürzer und würde jeden Client zwingen, den
 Baum selbst zu bauen — in jeder App noch einmal, jedes Mal etwas anders.
@@ -767,11 +777,32 @@ Die eigenen Listen — dieselben Reiter wie unter `/konto` im Web.
 | `drafts` | eigene Entwürfe |
 | `comments` | eigene Antworten |
 | `replies` | Antworten auf den eigenen Beiträgen |
-| `ratings` | selbst Bewertetes |
+| `ratings` | selbst Bewertetes (eigene Form, s. u.) |
 
 **Entwürfe stehen nur hier.** Sie haben keinen Slug und tauchen in keiner
 öffentlichen Liste auf — ohne diesen Endpunkt wären sie über die API
 unsichtbar.
+
+`ratings` hat eine eigene Form, weil Beiträge und Antworten dort in einer
+Liste stehen:
+
+```json
+{
+  "type": "post",
+  "id": null,
+  "slug": "anwohnerparken-…",
+  "title": "Anwohnerparken …",
+  "position": null,
+  "body": "…",
+  "agree_count": 1,
+  "dissent_count": 0,
+  "controversy": 0,
+  "created_at": "2026-08-26T05:55:55+00:00"
+}
+```
+
+Bei `"type": "comment"` tragen `id` und `position` Werte, `title` ist der
+Titel des Beitrags, an dem die Antwort hängt.
 
 Seitenweise über `?seite=`, mit `meta.page`, `meta.pages`, `meta.total`.
 

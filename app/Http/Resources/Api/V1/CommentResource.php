@@ -26,6 +26,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class CommentResource extends JsonResource
 {
     /**
+     * Kommt der Wortlaut mit?
+     *
+     * Zwei Gruende, ihn zurueckzuhalten, mit verschiedener Reichweite: das
+     * Entfernen gilt fuer alle, die Blockade nur fuer das lesende Konto.
+     */
+    private function verborgen(): bool
+    {
+        return $this->isRemoved() || $this->getAttribute('blocked') === true;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -41,24 +52,43 @@ class CommentResource extends JsonResource
             'depth' => $this->depth,
 
             /*
-             * Vom lesenden Konto blockiert (A3). Der Text kommt dann nicht
-             * mit - der Client zeigt an dieser Stelle eine Notiz, so wie
-             * das Web es tut.
+             * Von der Moderation entfernt.
+             *
+             * Der Wortlaut kommt dann NICHT mit - fuer niemanden, auch
+             * nicht fuer angemeldete Konten. Das Web ersetzt ihn durch eine
+             * Notiz (comment.blade.php), und die API muss dasselbe tun:
+             * eine Entfernung, die sich ueber einen zweiten Kanal
+             * rueckgaengig machen laesst, ist keine.
+             *
+             * Die Zeile stand hier zuerst nicht, und das war ein Fehler
+             * derselben Sorte wie beim Meldeformular: die Schutzschicht lag
+             * im Web in der View, und die API hat keine View. Der Datensatz
+             * bleibt absichtlich stehen, damit die Antworten darunter
+             * nachvollziehbar bleiben - also liegt der Text da und wird
+             * ausgeliefert, wenn ihn niemand zurueckhaelt.
+             */
+            'removed' => $this->isRemoved(),
+
+            /*
+             * Vom lesenden Konto blockiert (A3). Der Text kommt dann
+             * ebenfalls nicht mit - der Client zeigt an dieser Stelle eine
+             * Notiz, so wie das Web es tut.
              *
              * Das Feld steht nur da, wo ein Konto angemeldet ist: fuer
              * Gaeste gibt es keine Blockade und damit auch nichts zu
              * melden.
              *
-             * Die Zahlen darunter bleiben unberuehrt. Blockieren aendert
-             * die Anzeige, nie den Stand - sonst liesse sich der
-             * Widerspruchsbalken durch Blockieren verschieben.
+             * Anders als beim Entfernen bleiben die Zahlen hier stehen.
+             * Blockieren aendert die Anzeige einer Person, nie den Stand -
+             * sonst liesse sich der Widerspruchsbalken durch Blockieren
+             * verschieben.
              */
             'blocked' => $this->when(
                 $request->user() !== null,
                 fn (): bool => (bool) $this->getAttribute('blocked'),
             ),
 
-            'body' => $this->getAttribute('blocked') === true ? null : $this->body,
+            'body' => $this->verborgen() ? null : $this->body,
 
             // Kann null sein - anonymisiert nach einer Kontoloeschung.
             'author' => $this->whenLoaded(
@@ -71,16 +101,28 @@ class CommentResource extends JsonResource
              * Die Haltung, sofern der Umschalter an ist
              * (klatxt.features.stance_selector). Ist er aus, steht hier
              * null - und nicht etwa ein geratener Wert.
+             *
+             * Bei einem entfernten Kommentar faellt sie weg: sie ist eine
+             * Aussage ueber einen Text, den es nicht mehr gibt.
              */
-            'stance' => $this->stance,
+            'stance' => $this->isRemoved() ? null : $this->stance,
 
-            'agree_count' => $this->agree_count,
-            'dissent_count' => $this->dissent_count,
-            'controversy' => $this->controversy,
+            /*
+             * Die Zahlen eines entfernten Kommentars fallen weg - das Web
+             * zeigt an seiner Stelle nur die Notiz, ohne Balken und ohne
+             * Zaehler. Ein Stand ohne den Text, auf den er sich bezieht,
+             * ist keine Auskunft, sondern ein Rest.
+             *
+             * Beim blockierten Kommentar ist es umgekehrt: dort bleiben sie
+             * (siehe oben).
+             */
+            'agree_count' => $this->isRemoved() ? null : $this->agree_count,
+            'dissent_count' => $this->isRemoved() ? null : $this->dissent_count,
+            'controversy' => $this->isRemoved() ? null : $this->controversy,
 
             // Dasselbe Fenster wie beim Beitrag, nie laenger als seines.
-            'voting_open' => ! $this->votingClosed(),
-            'votes_close_at' => $this->votes_close_at?->toAtomString(),
+            'voting_open' => $this->isRemoved() ? false : ! $this->votingClosed(),
+            'votes_close_at' => $this->isRemoved() ? null : $this->votes_close_at?->toAtomString(),
 
             'created_at' => $this->created_at?->toAtomString(),
 
