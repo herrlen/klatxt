@@ -655,7 +655,15 @@ schreiben.
 **Zu klären:** Bedeutung, Wertebereich, Nutzungsszenario. Danach eine
 Migration, eine Ergänzung in `PostResource` und eine Validierungsregel.
 
-### 2. Der Melde-Endpunkt hat kein Gegenstück im Web
+### 2. Der Melde-Endpunkt hat kein Gegenstück im Web — entschieden
+
+**Entschieden am 26. August 2026: Das Web bekommt den Meldeweg zurück.** Der
+Unterschied zwischen App und Website bleibt also nicht bestehen. Die Umsetzung
+läuft getrennt von diesem Vertrag; bis sie steht, ist der Punkt hier offen
+protokolliert und nicht erledigt.
+
+Der Stand, der zu der Entscheidung geführt hat:
+
 
 Das Meldeformular wurde am **8. August 2026 bewusst aus dem Web entfernt**
 (`tests/Feature/MeldungTest.php` hält das ausdrücklich fest). Meldungen laufen
@@ -668,9 +676,10 @@ nutzergenerierten Inhalten braucht einen Meldeweg **in der App**. Auf eine
 Mailadresse zu verweisen ist dort kein „leicht zugänglicher" Weg im Sinne von
 Art. 16 Abs. 1.
 
-Damit hat die API eine Funktion, die die Website nicht hat. **Das gehört vor
-dem Ausrollen entschieden** — entweder das Web bekommt den Weg zurück, oder
-der Unterschied wird bewusst hingenommen und begründet.
+Damit hat die API eine Funktion, die die Website nicht hat — bis das Web
+nachzieht. `tests/Feature/MeldungTest.php` hält die Abwesenheit derzeit
+ausdrücklich fest und muss dabei mitgezogen werden; die Entfernung war eine
+bewusste Entscheidung und wird jetzt bewusst zurückgenommen, nicht übersehen.
 
 ### 3. Blockieren und Stummschalten
 
