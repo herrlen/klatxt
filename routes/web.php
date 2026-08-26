@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LegalController;
@@ -287,6 +288,20 @@ Route::middleware(['auth', 'verified', 'nicht-gesperrt'])->group(function (): vo
     Route::delete('/profil/{user}/folgen', [FollowController::class, 'destroy'])
         ->middleware('throttle:stimme')
         ->name('follows.destroy');
+
+    /*
+     * Blockieren und Blockade aufheben (A3, seit dem 26. August 2026).
+     *
+     * Hinter denselben Huerden wie das Folgen. Es gibt bewusst keine Route,
+     * die Blockaden auflistet: der Zustand steht am Profil, an dem er gilt,
+     * und sonst nirgends.
+     */
+    Route::post('/profil/{user}/blockieren', [BlockController::class, 'store'])
+        ->middleware('throttle:stimme')
+        ->name('blocks.store');
+    Route::delete('/profil/{user}/blockieren', [BlockController::class, 'destroy'])
+        ->middleware('throttle:stimme')
+        ->name('blocks.destroy');
 
     Route::get('/schreiben', [PostController::class, 'create'])->name('posts.create');
     Route::post('/schreiben', [PostController::class, 'store'])

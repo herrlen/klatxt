@@ -296,6 +296,7 @@
                     :post="$post"
                     :can-reply="$darfAntworten"
                     :eigene-stimmen="$eigeneStimmen"
+                    :blockiert="$blockiert"
                 />
             @endforeach
         </section>

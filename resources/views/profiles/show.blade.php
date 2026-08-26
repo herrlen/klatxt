@@ -30,7 +30,8 @@
     <x-profile-head :user="$user"
                     :statistik="$statistik"
                     :aktiv="$reiter"
-                    :folge-ich="auth()->check() ? $folgeIch : null"/>
+                    :folge-ich="auth()->check() ? $folgeIch : null"
+                    :blockiere-ich="auth()->check() ? $blockiereIch : null"/>
 
 
     @if ($reiter === 'beitraege')

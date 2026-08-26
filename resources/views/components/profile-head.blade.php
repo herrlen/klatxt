@@ -1,4 +1,4 @@
-@props(['user', 'statistik', 'aktiv', 'eigenes' => false, 'folgeIch' => null])
+@props(['user', 'statistik', 'aktiv', 'eigenes' => false, 'folgeIch' => null, 'blockiereIch' => null])
 
 @php
     /*
@@ -67,6 +67,30 @@
 
                 <x-act-button type="submit">
                     {{ $folgeIch ? __('klatxt.follow.unfollow') : __('klatxt.follow.follow') }}
+                </x-act-button>
+            </form>
+        @endif
+
+        {{-- Blockieren (A3, seit dem 26. August 2026).
+
+             Derselbe Bauplan wie beim Folgen: ein Knopf, der die
+             Beschriftung wechselt, und weiterhin keine Zahl - weder wie oft
+             dieses Konto blockiert wurde noch wen es blockiert hat.
+
+             Die Rückfrage nennt vorher, was passiert: Beiträge werden
+             ausgeblendet, das Antworten ist zu, und das andere Konto
+             erfährt nichts. Hinterher wäre die Auskunft wertlos. --}}
+        @if ($blockiereIch !== null)
+            <form method="POST"
+                  action="{{ route($blockiereIch ? 'blocks.destroy' : 'blocks.store', $user) }}"
+                  @if (! $blockiereIch) data-confirm="{{ __('klatxt.blocked.confirm') }}" @endif>
+                @csrf
+                @if ($blockiereIch)
+                    @method('DELETE')
+                @endif
+
+                <x-act-button type="submit" variant="report">
+                    {{ $blockiereIch ? __('klatxt.blocked.undo') : __('klatxt.blocked.action') }}
                 </x-act-button>
             </form>
         @endif

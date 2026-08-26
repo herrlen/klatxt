@@ -1,4 +1,4 @@
-@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false, 'eigeneStimmen' => []])
+@props(['comment', 'canReply' => false, 'post' => null, 'deleted' => false, 'eigeneStimmen' => [], 'blockiert' => []])
 
 @php
     use App\Models\Comment;
@@ -18,6 +18,22 @@
     // dieselbe Komponente rekursiv, und ein vergessenes Attribut an einer
     // Stelle würde einen entfernten Text wieder sichtbar machen.
     $deleted = $deleted || $comment->isRemoved();
+
+    /*
+     * Ausgeblendet, weil das lesende Konto den Autor blockiert hat (A3).
+     *
+     * Bewusst wie ein entfernter Kommentar behandelt und nicht
+     * weggelassen: die Antworten darunter bleiben sichtbar und
+     * nachvollziehbar. Ein Thread, aus dem einzelne Glieder spurlos
+     * verschwinden, behauptet eine Kette, die es so nie gab.
+     *
+     * Die Zahlen des Kommentars bleiben unangetastet - sie stehen nur
+     * nicht mehr unter diesem Text. Blockieren aendert die Anzeige, nie
+     * den Stand.
+     */
+    $ausgeblendet = ! $deleted
+        && $comment->user_id !== null
+        && in_array($comment->user_id, $blockiert, true);
 
     $eigeneStimme = $eigeneStimmen[$comment->id] ?? null;
     $anker = ($post?->canonicalUrl() ?? '').'#k'.$comment->id;
@@ -89,7 +105,13 @@
             @endif
         </p>
 
-        @if ($deleted)
+        @if ($ausgeblendet)
+            {{-- Vom lesenden Konto blockiert. Kein creativeWorkStatus und
+                 kein Markup-Hinweis: der Kommentar ist nicht geloescht,
+                 sondern nur fuer diese eine Person nicht sichtbar. Fuer
+                 Crawler und fuer alle anderen steht er unveraendert da. --}}
+            <p class="deleted-note">{{ __('klatxt.blocked.comment') }}</p>
+        @elseif ($deleted)
             {{-- Ein entfernter Kommentar bleibt als Notiz stehen, damit die
                  Antworten darunter nachvollziehbar bleiben. Gesetzt wird
                  das erst von der Moderation.
@@ -129,7 +151,7 @@
             </div>
         @endif
 
-        @unless ($deleted)
+        @unless ($deleted || $ausgeblendet)
             <div class="actions">
                 {{-- Auch ohne Konto und auch ohne Antwortrecht: melden können
                      muss man jeden sichtbaren Inhalt (Art. 16 DSA). Am
@@ -158,6 +180,7 @@
             :post="$post"
             :can-reply="$canReply"
             :eigene-stimmen="$eigeneStimmen"
+            :blockiert="$blockiert"
         />
     @endforeach
 </div>
