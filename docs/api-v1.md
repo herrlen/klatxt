@@ -440,13 +440,45 @@ wird die Bewertung, nicht die Diskussion.
 
 `201` mit der Antwort samt ihrer `position`.
 
-### `POST /api/v1/votes`
+### `POST /api/v1/posts/{slug}/votes`
+
+Die Stimme am Beitrag. **Das ist der Weg für Beiträge** — nicht `POST /votes`.
 
 ```json
-{ "votable_type": "post", "votable_id": 42, "value": "dislike" }
+{ "value": "dislike" }
 ```
 
-`votable_type` ist `post` oder `comment`. `value` ist `like` oder `dislike` —
+Antwort wie bei `POST /votes` (siehe unten), einschließlich der `id` der
+Stimme für ein späteres `DELETE`.
+
+Der Grund für eine eigene Adresse ist kein Geschmack, sondern eine Lücke:
+`POST /votes` verlangt `votable_id` als Zahl, und `PostResource` liefert
+bewusst **keine** `id` — der Slug ist die Adresse des Beitrags. Ein Client,
+der nur diese API kennt, hatte den Schlüssel damit nie in der Hand und konnte
+einen Beitrag überhaupt nicht bewerten. Am Kommentar ging es, dort steht die
+`id` in der Antwort.
+
+Die `id` nachträglich in `PostResource` aufzunehmen wäre der andere Weg
+gewesen. Dagegen sprach die Begründung, die dort schon steht: eine zweite
+Kennung neben dem Slug wird früher oder später als zweite Adresse benutzt.
+
+Die Bauart ist außerdem nicht neu — `POST /api/v1/posts/{slug}/comments` hängt
+genauso am Slug.
+
+Entwurf, entfernter oder zurückgezogener Beitrag: `404`, nicht `403`. Ein
+`403` wäre die Auskunft, dass es diesen Beitrag gibt.
+
+### `POST /api/v1/votes`
+
+Für **Kommentare**. Beiträge gehen über die Adresse oben.
+
+```json
+{ "votable_type": "comment", "votable_id": 42, "value": "dislike" }
+```
+
+`votable_type` ist `post` oder `comment` — für Beiträge ist der Wert `post`
+zwar weiterhin gültig, aber praktisch unerreichbar, weil die dazugehörige `id`
+nirgends in dieser API steht. `value` ist `like` oder `dislike` —
 sichtbar heißt das „zustimmung" und „widerspruch", im Code stehen die
 englischen Werte (A2 gilt für die Oberfläche, A13 für den Code).
 

@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\ApiProblem;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StorePostVoteRequest;
 use App\Http\Requests\Api\V1\StoreVoteRequest;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Models\User;
 use App\Models\Vote;
 use App\Services\VoteService;
 use Illuminate\Http\JsonResponse;
@@ -40,13 +42,64 @@ class VoteController extends Controller
      */
     public function store(StoreVoteRequest $request): JsonResponse
     {
-        $votable = $request->votable();
-
-        $ergebnis = $this->votes->cast(
+        return $this->abstimmen(
+            $request->votable(),
             $request->user(),
-            $votable,
             $request->string('value')->value(),
         );
+    }
+
+    /**
+     * Dieselbe Stimme, am Beitrag statt am Koerper.
+     *
+     * Der Grund ist kein Geschmack, sondern eine Luecke: "votable_id" ist
+     * eine Zahl, und PostResource liefert bewusst keine id - ein Beitrag
+     * wird ueber seinen Slug adressiert. Ueber /votes konnte eine App am
+     * Beitrag also gar nicht abstimmen; sie hatte den Schluessel nie in der
+     * Hand. Am Kommentar ging es, dort steht die id in der Antwort.
+     *
+     * Die id nachtraeglich in PostResource aufzunehmen waere der andere Weg
+     * gewesen. Dagegen sprach die Begruendung, die dort schon steht: der
+     * Slug ist die Adresse des Beitrags, und eine zweite Kennung neben ihm
+     * wird frueher oder spaeter als zweite Adresse benutzt.
+     *
+     * Diese Bauart ist auch nicht neu - POST /posts/{slug}/comments haengt
+     * genauso am Slug. Eine Stimme daneben zu haengen, ist dasselbe Muster
+     * und keine Ausnahme.
+     */
+    public function storeForPost(StorePostVoteRequest $request, Post $post): JsonResponse
+    {
+        /*
+         * Dieselbe Sichtbarkeitsregel wie bei StoreVoteRequest::votable():
+         * ein Entwurf, ein entferntes oder zurueckgezogenes Objekt nimmt
+         * keine Stimmen an. Der Balken stuende sonst unter einem Text, den
+         * niemand mehr lesen kann.
+         *
+         * 404 und nicht 403 - auch beim fremden Entwurf. Ein 403 waere die
+         * Auskunft, dass es diesen Beitrag gibt.
+         */
+        if ($post->isDraft() || $post->isRemoved() || $post->isWithdrawn()) {
+            throw new NotFoundHttpException;
+        }
+
+        return $this->abstimmen(
+            $post,
+            $request->user(),
+            $request->string('value')->value(),
+        );
+    }
+
+    /**
+     * Der gemeinsame Teil beider Wege.
+     *
+     * Beide Adressen fuehren durch denselben Dienst und bauen dieselbe
+     * Antwort - sonst haette der Beitrag am Ende ein anderes Verhalten als
+     * die Antwort darunter, und das waere die zweite Wahrheit, die A9
+     * ausschliesst.
+     */
+    private function abstimmen(Post|Comment $votable, User $user, string $wert): JsonResponse
+    {
+        $ergebnis = $this->votes->cast($user, $votable, $wert);
 
         /*
          * Frisch aus der Datenbank: cast() hat die Zaehler gerade neu
@@ -56,7 +109,7 @@ class VoteController extends Controller
         $votable->refresh();
 
         $vote = $ergebnis === null ? null : Vote::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $user->id)
             ->where('votable_type', $votable->getMorphClass())
             ->where('votable_id', $votable->getKey())
             ->first();

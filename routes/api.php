@@ -104,6 +104,20 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:kommentar')
             ->name('comments.store');
 
+        /*
+         * Die Stimme am Beitrag haengt an seinem Slug - wie die Antwort
+         * eine Zeile darueber.
+         *
+         * Ueber POST /votes ist ein Beitrag fuer einen Client nicht
+         * erreichbar: das verlangt "votable_id" als Zahl, und PostResource
+         * liefert bewusst keine id. Wer nur die API kennt, hat den
+         * Schluessel nie. Am Kommentar geht es weiterhin ueber /votes, dort
+         * steht die id in der Antwort.
+         */
+        Route::post('posts/{post}/votes', [VoteController::class, 'storeForPost'])
+            ->middleware('throttle:stimme')
+            ->name('posts.votes.store');
+
         Route::post('votes', [VoteController::class, 'store'])
             ->middleware('throttle:stimme')
             ->name('votes.store');

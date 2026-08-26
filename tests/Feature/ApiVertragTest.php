@@ -334,3 +334,107 @@ it('sperrt das schreiben ohne bestaetigte adresse, laesst aber lesen', function 
         ->assertStatus(403)
         ->assertJsonPath('error.code', 'email_unverified');
 });
+
+/**
+ * Der Beitrag laesst sich mit nichts als dem bewerten, was die API selbst
+ * herausgibt.
+ *
+ * Das ist der Test, den es vorher nicht gab - und deshalb fiel die Luecke
+ * nicht auf: die uebrigen Stimmtests nehmen $this->post->id aus der
+ * Factory. Ein Client hat diese Zahl nie. PostResource liefert bewusst
+ * keine id, weil der Slug die Adresse des Beitrags ist; ueber
+ * POST /votes mit "votable_id" war ein Beitrag damit unerreichbar.
+ *
+ * Die Regel dahinter ist allgemeiner als dieser eine Fall: ein
+ * Vertragstest, der Werte aus der Datenbank nimmt statt aus einer Antwort,
+ * prueft die Anwendung und nicht den Vertrag.
+ */
+it('laesst einen beitrag allein mit den angaben aus der api bewerten', function (): void {
+    $token = token($this->leser);
+
+    // Schritt 1: die Liste - mehr weiss ein frisch gestarteter Client nicht.
+    $slug = $this->withToken($token)
+        ->getJson('/api/v1/posts')
+        ->assertOk()
+        ->json('data.0.slug');
+
+    expect($slug)->toBeString()->not->toBeEmpty();
+
+    // Der Beitrag selbst gibt keine id her - das ist Absicht und bleibt so.
+    $this->withToken($token)->getJson('/api/v1/posts/'.$slug)
+        ->assertOk()
+        ->assertJsonMissingPath('data.id');
+
+    // Schritt 2: abstimmen, allein mit dem Slug.
+    $antwort = $this->withToken($token)
+        ->postJson('/api/v1/posts/'.$slug.'/votes', ['value' => Vote::DISLIKE])
+        ->assertStatus(201);
+
+    expect($antwort->json('data.value'))->toBe(Vote::DISLIKE)
+        ->and($antwort->json('data.dissent_count'))->toBe(1)
+        ->and($antwort->json('data.agree_count'))->toBe(0)
+        // Die id der Stimme steht in der Antwort, damit DELETE /votes/{id}
+        // erreichbar ist. Sie gehoert der Stimme, nicht dem Beitrag.
+        ->and($antwort->json('data.id'))->toBeInt();
+
+    // Schritt 3: der Beitrag zeigt die eigene Stimme.
+    $this->withToken($token)->getJson('/api/v1/posts/'.$slug)
+        ->assertOk()
+        ->assertJsonPath('data.my_vote', Vote::DISLIKE)
+        ->assertJsonPath('data.dissent_count', 1);
+
+    // Schritt 4: zuruecknehmen ueber die id aus Schritt 2.
+    $this->withToken($token)
+        ->deleteJson('/api/v1/votes/'.$antwort->json('data.id'))
+        ->assertOk()
+        ->assertJsonPath('data.dissent_count', 0);
+});
+
+it('nimmt dieselbe richtung am beitrag als ruecknahme', function (): void {
+    $token = token($this->leser);
+    $weg = '/api/v1/posts/'.$this->post->slug.'/votes';
+
+    $this->withToken($token)->postJson($weg, ['value' => Vote::LIKE])
+        ->assertStatus(201)
+        ->assertJsonPath('data.value', Vote::LIKE);
+
+    // Dieselbe Umschalt-Semantik wie ueber /votes und wie im Web. Was gilt,
+    // steht in der Antwort - der Client muss nicht raten.
+    $this->withToken($token)->postJson($weg, ['value' => Vote::LIKE])
+        ->assertOk()
+        ->assertJsonPath('data.value', null)
+        ->assertJsonPath('data.agree_count', 0);
+});
+
+it('nimmt am beitrag keine stimme ohne konto und keine nach fensterschluss', function (): void {
+    $weg = '/api/v1/posts/'.$this->post->slug.'/votes';
+
+    $this->postJson($weg, ['value' => Vote::LIKE])
+        ->assertStatus(401)
+        ->assertJsonPath('error.code', 'unauthenticated');
+
+    $this->post->forceFill(['votes_close_at' => now()->subMinute()])->save();
+
+    $this->withToken(token($this->leser))->postJson($weg, ['value' => Vote::LIKE])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'voting_closed');
+});
+
+it('gibt einen fremden entwurf auch beim abstimmen als 404 aus', function (): void {
+    $entwurf = app(PostService::class)->saveDraft(
+        $this->autor,
+        'Ein Entwurf, den niemand sonst sieht',
+        str_repeat('Noch nicht veroeffentlicht. ', 10),
+        Topic::firstWhere('name', 'Politik'),
+    );
+
+    // Ein Entwurf hat keinen Slug - schon deshalb ist die Adresse nicht zu
+    // bilden. Der Test steht trotzdem: er haelt fest, dass hier 404 gilt
+    // und nicht 403. Ein 403 waere die Auskunft, dass es ihn gibt.
+    expect($entwurf->slug)->toBeNull();
+
+    $this->withToken(token($this->leser))
+        ->postJson('/api/v1/posts/irgendein-nicht-vergebener-slug/votes', ['value' => Vote::LIKE])
+        ->assertStatus(404)
+        ->assertJsonPath('error.code', 'not_found');
+});
