@@ -211,6 +211,12 @@ class PostService
      * Die Beitragsliste. Eager Loading von Konto und Thema, damit der Feed
      * keine N+1-Abfragen ausloest; die Stimmen stehen denormalisiert am
      * Beitrag und werden nicht aggregiert.
+     *
+     * TODO(entscheidung): Die Abfrage steht auch in listQuery(), von wo aus
+     * feedCursor() sie nimmt. Solange beide getrennt sind, folgt die API
+     * einer Filteraenderung hier nicht von selbst. Zusammenzulegen waere
+     * verhaltensgleich, faellt aber in den laufenden Web-Feed - deshalb
+     * nicht nebenbei, sondern als eigener Schritt.
      */
     public function feed(?string $sort = null, ?Topic $topic = null, int $perPage = 20): LengthAwarePaginator
     {
@@ -249,9 +255,11 @@ class PostService
      * heben, haette beides mitgerissen - fuer einen Gewinn, den nur die API
      * hat.
      *
-     * Doppelte Logik entsteht dabei nicht: die Abfrage selbst steht einmal
-     * in listQuery(), beide Methoden haengen nur eine andere Paginierung
-     * daran.
+     * Der Preis dafuer ist eine doppelte Abfrage: hier ueber listQuery(),
+     * in feed() weiterhin inline. Das ist bewusst in Kauf genommen - feed()
+     * auf listQuery() zu heben haette den laufenden Web-Feed angefasst, und
+     * der sollte in diesem Schritt unberuehrt bleiben. Wer den Filter
+     * aendert, muss an beide Stellen; siehe das TODO an feed().
      *
      * Warum Cursor ueberhaupt: bei OFFSET verschieben sich Eintraege
      * zwischen zwei Seiten, sobald sich die Menge aendert - und bei
