@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\BlockUser;
+use App\Exceptions\ApiProblem;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreCommentRequest;
 use App\Http\Resources\Api\V1\CommentResource;
@@ -21,6 +23,7 @@ class CommentController extends Controller
     public function __construct(
         private readonly CommentService $comments,
         private readonly VoteService $votes,
+        private readonly BlockUser $blocks,
     ) {}
 
     /**
@@ -52,6 +55,24 @@ class CommentController extends Controller
         $flach = $this->comments->forPost($post, $seite);
 
         $this->eigeneStimmenAnhaengen($request, $flach);
+
+        /*
+         * Blockierte Konten (A3): der Client bekommt zu jeder Antwort die
+         * Angabe, ob ihr Autor blockiert ist, und blendet sie aus - so wie
+         * das Web es tut. Der Text kommt nicht mit.
+         *
+         * Ausblenden statt Weglassen, aus demselben Grund wie im Web: ein
+         * Baum, aus dem einzelne Glieder spurlos verschwinden, behauptet
+         * eine Kette, die es so nie gab.
+         */
+        $blockiert = $this->blocks->blockedIds($request->user());
+
+        $flach->each(function (Comment $comment) use ($blockiert): void {
+            $comment->setAttribute(
+                'blocked',
+                $comment->user_id !== null && in_array($comment->user_id, $blockiert, true),
+            );
+        });
 
         return response()->json([
             'data' => CommentResource::collection($this->comments->nest($flach))
@@ -89,6 +110,19 @@ class CommentController extends Controller
          */
         if ($post->isDraft()) {
             throw new NotFoundHttpException;
+        }
+
+        /*
+         * Wer blockiert wurde, antwortet nicht mehr auf die Beitraege der
+         * blockierenden Person (A3). Ohne diese Sperre waere das Blockieren
+         * halb - man saehe die Person nicht mehr, sie schriebe aber weiter
+         * unter die eigenen Beitraege.
+         *
+         * 403 und nicht 404: der Beitrag ist oeffentlich und weiterhin zu
+         * lesen, nur das Antworten ist zu.
+         */
+        if (! $this->blocks->mayReplyTo($request->user(), $post->user)) {
+            throw ApiProblem::forbidden('blocked_by_author', __('klatxt.blocked.blocked_you'));
         }
 
         $parent = $request->parent($post);

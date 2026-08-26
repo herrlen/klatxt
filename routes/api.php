@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BlockController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\ConsentController;
 use App\Http\Controllers\Api\V1\FollowController;
@@ -205,6 +206,19 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::delete('profiles/{user:pseudonym}/follow', [FollowController::class, 'destroy'])
             ->middleware('throttle:stimme')
             ->name('follows.destroy');
+
+        /*
+         * Blockieren (A3, Apple Guideline 1.2). Nur setzen und aufheben -
+         * es gibt keine Liste, keine Zahl und keinen Weg herauszufinden,
+         * wer einen selbst blockiert hat.
+         */
+        Route::post('profiles/{user:pseudonym}/block', [BlockController::class, 'store'])
+            ->middleware('throttle:stimme')
+            ->name('blocks.store');
+
+        Route::delete('profiles/{user:pseudonym}/block', [BlockController::class, 'destroy'])
+            ->middleware('throttle:stimme')
+            ->name('blocks.destroy');
     });
 
     /*

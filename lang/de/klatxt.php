@@ -281,6 +281,36 @@ return [
     ],
 
     /*
+     * Blockieren (A3, seit dem 26. August 2026).
+     *
+     * Der Ton ist bewusst nüchtern und ohne Wertung über die blockierte
+     * Person: die Blockade ist eine Entscheidung des lesenden Kontos, keine
+     * Feststellung über jemanden.
+     *
+     * Und die Notiz sagt, dass etwas ausgeblendet ist, statt die Stelle
+     * kommentarlos zu übergehen. Ein Thread mit unsichtbaren Lücken ist
+     * schwerer zu lesen als einer, der seine Lücken benennt - besonders
+     * hier, wo die Antwortkette die Aussage ist.
+     */
+    'blocked' => [
+        'action' => 'blockieren',
+        'undo' => 'blockade aufheben',
+        'comment' => 'diese antwort ist ausgeblendet, weil du das konto blockiert hast.',
+        'post' => 'dieser beitrag ist ausgeblendet, weil du das konto blockiert hast.',
+        'confirm' => 'du siehst beiträge und antworten dieses kontos dann nicht mehr, und es kann nicht mehr auf deine beiträge antworten. das konto erfährt davon nichts.',
+        'blocked_you' => 'auf diesen beitrag kannst du nicht antworten.',
+        'self' => 'sich selbst kann man nicht blockieren.',
+
+        /*
+         * Der Hinweis, dass Blockieren keine Meldung ersetzt. Er steht
+         * neben dem Knopf, weil die Verwechslung sonst der Normalfall ist:
+         * beides fühlt sich an wie "damit muss ich mich nicht befassen",
+         * aber nur eines davon führt zu einer Prüfung.
+         */
+        'not_a_report' => 'geht es um rechtswidrige inhalte, melde sie - blockieren wird nicht geprüft.',
+    ],
+
+    /*
      * Meldeverfahren nach Art. 16 DSA.
      *
      * Der Ton ist hier nüchterner als sonst auf der Seite und das mit

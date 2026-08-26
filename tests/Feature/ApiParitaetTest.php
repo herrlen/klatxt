@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\BlockUser;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Report;
@@ -339,6 +340,7 @@ it('haelt zu jeder web-handlung einen api-endpunkt bereit', function (): void {
         'suche' => 'api/v1/search',
         'profil/{user}' => 'api/v1/profiles/{user}',
         'profil/{user}/folgen' => 'api/v1/profiles/{user}/follow',
+        'profil/{user}/blockieren' => 'api/v1/profiles/{user}/block',
         'konto' => 'api/v1/account',
         'konto/datenexport' => 'api/v1/account/export',
         'einstellungen/themen' => 'api/v1/account/topics',
@@ -373,4 +375,73 @@ it('haelt zu jeder web-handlung einen api-endpunkt bereit', function (): void {
     }
 
     expect($fehlend)->toBe([]);
+});
+
+it('blockiert und hebt die blockade ueber die api auf', function (): void {
+    $token = apiToken($this->leser);
+
+    $this->withToken($token)
+        ->postJson('/api/v1/profiles/hallenbad/block')
+        ->assertOk()
+        ->assertJsonPath('data.blocked', true);
+
+    // A3: keine Zahl, keine Liste - auch nicht im Profil.
+    $profil = $this->getJson('/api/v1/profiles/hallenbad')->assertOk()->json('data');
+
+    expect($profil)->not->toHaveKeys(['blocked_by', 'blocks', 'block_count'])
+        ->and($profil['stats'])->not->toHaveKeys(['blocks', 'blocked_by']);
+
+    $this->withToken($token)
+        ->deleteJson('/api/v1/profiles/hallenbad/block')
+        ->assertOk()
+        ->assertJsonPath('data.blocked', false);
+});
+
+it('nimmt dem blockierten konto das antworten ueber die api', function (): void {
+    app(BlockUser::class)->block($this->autor, $this->leser);
+
+    $this->withToken(apiToken($this->leser))
+        ->postJson('/api/v1/posts/'.$this->post->slug.'/comments', [
+            'body' => 'Ich antworte trotzdem.',
+            'stance' => Comment::STANCE_DISSENT,
+        ])
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'blocked_by_author');
+});
+
+it('blendet blockierte antworten im api-thread aus, ohne den baum zu zerreissen', function (): void {
+    $wurzel = app(CommentService::class)->create(
+        $this->post,
+        $this->leser,
+        'Eine Antwort, die stehen bleibt.',
+        null,
+        Comment::STANCE_DISSENT,
+    );
+
+    app(CommentService::class)->create(
+        $this->post,
+        $this->autor,
+        'Eine Antwort, die ausgeblendet wird.',
+        $wurzel,
+        Comment::STANCE_AGREE,
+    );
+
+    $token = apiToken($this->leser);
+
+    $this->withToken($token)->postJson('/api/v1/profiles/hallenbad/block')->assertOk();
+
+    $daten = $this->withToken($token)
+        ->getJson('/api/v1/posts/'.$this->post->slug.'/comments')
+        ->assertOk()
+        ->json('data');
+
+    // Die Kette bleibt vollstaendig - nur der Text fehlt.
+    expect($daten)->toHaveCount(1)
+        ->and($daten[0]['blocked'])->toBeFalse()
+        ->and($daten[0]['body'])->toBe('Eine Antwort, die stehen bleibt.')
+        ->and($daten[0]['replies'])->toHaveCount(1)
+        ->and($daten[0]['replies'][0]['blocked'])->toBeTrue()
+        ->and($daten[0]['replies'][0]['body'])->toBeNull()
+        // Die Zahlen bleiben: blockieren aendert die Anzeige, nie den Stand.
+        ->and($daten[0]['replies'][0])->toHaveKeys(['agree_count', 'dissent_count', 'controversy']);
 });

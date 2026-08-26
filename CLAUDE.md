@@ -53,6 +53,13 @@ Absicht. Nicht „ergänzen".
   Geparkt, nicht gestrichen: die Begründung steht im Sprintplan, die
   Grenzen in A3 der Entwicklerregeln. Er war nie implementiert; wer ihn
   vermisst, hat keine Lücke gefunden.
+- ⚠️ **Blockieren** ist seit dem 26. August 2026 zugelassen — weil Apples
+  Guideline 1.2 es verlangt und es ohne das keine iOS-App gibt. Eng
+  begrenzt: **der Widerspruchsbalken bleibt unberührt** (die Stimme eines
+  blockierten Kontos zählt weiter — sonst wäre das Signaturelement
+  manipulierbar), keine Benachrichtigung, keine Zahl, keine Liste, keine
+  Sortierung darauf. Es blendet aus, es löscht nicht. Die Grenzen stehen in
+  A3 der Entwicklerregeln.
 - ❌ Kein Profilbild, kein Avatar — auch kein Platzhalter, kein Initialen-Kreis.
   An dieser Stelle steht die **Thread-Position** als Monospace-Nummer (`1.1.2.1`).
 - ❌ Kein Karma, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.

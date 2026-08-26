@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\BlockUser;
 use App\Actions\FollowUser;
 use App\Models\User;
 use App\Services\ProfileService;
@@ -16,6 +17,7 @@ class ProfileController extends Controller
     public function __construct(
         private readonly ProfileService $profiles,
         private readonly FollowUser $folgen,
+        private readonly BlockUser $blocks,
     ) {}
 
     /**
@@ -53,6 +55,15 @@ class ProfileController extends Controller
             // "Wie viele folgen dieser Person" wird nicht abgefragt, weil
             // es nicht angezeigt werden darf (A3).
             'folgeIch' => $this->folgen->follows($request->user(), $user),
+
+            /*
+             * Blockiere ich dieses Konto? (A3)
+             *
+             * Nur der eigene Zustand - nicht, ob dieses Konto mich
+             * blockiert hat. Das waere eine Auskunft ueber eine fremde
+             * Entscheidung und wuerde das stille Blockieren aufheben.
+             */
+            'blockiereIch' => $this->blocks->blocks($request->user(), $user),
 
             // Geladen wird nur, was der gewaehlte Reiter auch zeigt.
             'posts' => $reiter === 'beitraege' ? $this->profiles->posts($user) : null,

@@ -57,6 +57,18 @@
         art. 6 abs. 1 lit. b dsgvo.
     </p>
     <p class="body-text">
+        <strong>blockieren.</strong> wenn du ein konto blockierst, wird
+        gespeichert, wer wen blockiert hat, und wann. sichtbar ist das
+        ausschließlich für dich selbst: das blockierte konto erfährt nichts
+        davon, und es gibt weder eine liste noch eine zahl. die angabe wird
+        für nichts weiter verwendet - sie löst keine benachrichtigung aus,
+        beeinflusst keine sortierung und keine empfehlung, und sie verändert
+        keine bewertung: die stimme eines blockierten kontos zählt weiter.
+        blockieren blendet für dich aus, es löscht nichts. mit der löschung
+        eines der beiden konten verschwindet die angabe vollständig.
+        rechtsgrundlage ist art. 6 abs. 1 lit. b dsgvo.
+    </p>
+    <p class="body-text">
         <strong>themen im abo.</strong> wenn du ein thema abonnierst, wird
         gespeichert, welches thema das ist und wann du das häkchen gesetzt
         hast. daraus entsteht einmal täglich eine mail mit den neuen

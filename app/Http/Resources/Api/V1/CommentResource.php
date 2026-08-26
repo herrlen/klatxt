@@ -40,7 +40,25 @@ class CommentResource extends JsonResource
             'position' => $this->position,
             'depth' => $this->depth,
 
-            'body' => $this->body,
+            /*
+             * Vom lesenden Konto blockiert (A3). Der Text kommt dann nicht
+             * mit - der Client zeigt an dieser Stelle eine Notiz, so wie
+             * das Web es tut.
+             *
+             * Das Feld steht nur da, wo ein Konto angemeldet ist: fuer
+             * Gaeste gibt es keine Blockade und damit auch nichts zu
+             * melden.
+             *
+             * Die Zahlen darunter bleiben unberuehrt. Blockieren aendert
+             * die Anzeige, nie den Stand - sonst liesse sich der
+             * Widerspruchsbalken durch Blockieren verschieben.
+             */
+            'blocked' => $this->when(
+                $request->user() !== null,
+                fn (): bool => (bool) $this->getAttribute('blocked'),
+            ),
+
+            'body' => $this->getAttribute('blocked') === true ? null : $this->body,
 
             // Kann null sein - anonymisiert nach einer Kontoloeschung.
             'author' => $this->whenLoaded(

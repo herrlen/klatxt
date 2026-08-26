@@ -59,6 +59,22 @@ class ExportUserData
                 ->all(),
 
             /*
+             * Die eigenen Blockaden - wen dieses Konto blockiert hat.
+             *
+             * Bewusst nur diese Richtung, aus demselben Grund wie beim
+             * Folgen: wer dieses Konto blockiert hat, ist eine Angabe ueber
+             * die anderen Konten (Art. 15 Abs. 4 DSGVO). Sie hier zu nennen
+             * wuerde ausserdem das stille Blockieren aufheben - jede Person
+             * koennte per Export herausfinden, wer sie blockiert hat.
+             */
+            'ich_blockiere' => DB::table('blocks')
+                ->join('users', 'blocks.blocked_id', '=', 'users.id')
+                ->where('blocks.blocker_id', $user->id)
+                ->orderBy('blocks.created_at')
+                ->pluck('users.pseudonym')
+                ->all(),
+
+            /*
              * Die abonnierten Themen samt Zeitpunkt. Der Zeitstempel ist
              * der Einwilligungsnachweis nach Art. 7 Abs. 1 DSGVO und
              * gehoert damit in die Auskunft nach Art. 15 - eine Auskunft,

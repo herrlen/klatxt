@@ -404,6 +404,17 @@ return [
         'benachrichtigung ueber bewertungen',
         'hashtags',
         'klickbare links',
+
+        /*
+         * Blockieren gehoert seit dem 26. August 2026 NICHT mehr in diese
+         * Liste - Apples Guideline 1.2 verlangt es, und ohne das gibt es
+         * keine iOS-App. Die Grenzen stehen in A3.
+         *
+         * Stummschalten steht hier: es waere dieselbe Wirkung mit einer
+         * zweiten Bedienung, und zwei Wege fuer dieselbe Sache sind einer
+         * zu viel.
+         */
+        'stummschalten',
     ],
 
     /*

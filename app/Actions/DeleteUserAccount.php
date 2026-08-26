@@ -75,6 +75,16 @@ class DeleteUserAccount
                 'topic_subscriptions_deleted' => DB::table('topic_subscriptions')
                     ->where('user_id', $user->id)
                     ->count(),
+
+                // Beide Richtungen, wie bei den Folgen: die eigenen
+                // Blockaden und die, in denen dieses Konto das blockierte
+                // ist. Sie gehen ueber cascadeOnDelete mit - ein
+                // Loeschprotokoll, das eine Datenart verschweigt, ist als
+                // Nachweis unvollstaendig.
+                'blocks_deleted' => DB::table('blocks')
+                    ->where('blocker_id', $user->id)
+                    ->orWhere('blocked_id', $user->id)
+                    ->count(),
             ];
 
             $user->votes()->delete();
@@ -85,9 +95,10 @@ class DeleteUserAccount
             Post::query()->where('user_id', $user->id)->update(['user_id' => null]);
             Comment::query()->where('user_id', $user->id)->update(['user_id' => null]);
 
-            // Einwilligungen, Folge-Beziehungen, Themen-Abos und
-            // Sitzungen haengen am Konto und gehen mit ihm (consents,
-            // follows und topic_subscriptions ueber cascadeOnDelete).
+            // Einwilligungen, Folge- und Blockade-Beziehungen, Themen-Abos
+            // und Sitzungen haengen am Konto und gehen mit ihm (consents,
+            // follows, blocks und topic_subscriptions ueber
+            // cascadeOnDelete).
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
             $user->delete();
