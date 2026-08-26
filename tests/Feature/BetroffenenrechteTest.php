@@ -79,17 +79,38 @@ it('nennt im export die richtung jeder stimme, wie sie abgegeben wurde', functio
         Topic::firstWhere('name', 'Politik'),
     );
 
+    // Auch eine Stimme auf einen Kommentar: die Uebersetzung gilt fuer
+    // beide Arten, und der Export nennt sie in derselben Liste.
+    $kommentar = app(CommentService::class)->create($fremderBeitrag, $fremd, 'Sehe ich anders.');
+
     app(VoteService::class)->cast($this->user, $this->post, Vote::LIKE);
     app(VoteService::class)->cast($this->user, $fremderBeitrag, Vote::DISLIKE);
+    app(VoteService::class)->cast($this->user, $kommentar, Vote::LIKE);
 
-    $stimmen = $this->actingAs($this->user)
+    $stimmen = (array) $this->actingAs($this->user)
         ->get(route('account.export'))
         ->json('stimmen');
 
-    $richtungen = array_column($stimmen, 'richtung', 'titel');
+    /*
+     * Nach Art getrennt und nicht ueber alles hinweg nach Titel: ein
+     * Kommentar traegt im Export den Titel seines Beitrags, und ein
+     * gemeinsamer Schluessel wuerde die beiden Eintraege uebereinander
+     * schreiben.
+     */
+    $aufBeitrag = array_column(
+        array_filter($stimmen, fn (array $stimme): bool => $stimme['auf'] === 'beitrag'),
+        'richtung',
+        'titel',
+    );
 
-    expect($richtungen[$this->post->title])->toBe('zustimmung')
-        ->and($richtungen[$fremderBeitrag->title])->toBe('widerspruch');
+    $aufKommentar = array_column(
+        array_filter($stimmen, fn (array $stimme): bool => $stimme['auf'] === 'kommentar'),
+        'richtung',
+    );
+
+    expect($aufBeitrag[$this->post->title])->toBe('zustimmung')
+        ->and($aufBeitrag[$fremderBeitrag->title])->toBe('widerspruch')
+        ->and($aufKommentar)->toBe(['zustimmung']);
 });
 
 it('nennt im export zweck, empfaenger und speicherdauer', function (): void {
