@@ -48,53 +48,87 @@
     <div class="phead__top">
         <h1 class="phead__name">{{ $user->pseudonym }}</h1>
 
-        {{-- Folgen und Entfolgen (A3, seit dem 8. August 2026).
+        {{-- Seit es zwei Handlungen sind, brauchen sie eine eigene Klammer.
+             Ohne sie verteilt das space-between der Zeile drei Kinder über
+             die ganze Breite, und "folgen" landet in der Mitte des Kopfes -
+             zwischen Name und Blockieren, als gehörte es zu keinem von
+             beiden. --}}
+        @if ($folgeIch !== null || $blockiereIch !== null)
+            <div class="phead__actions">
+                {{-- Folgen und Entfolgen (A3, seit dem 8. August 2026).
 
-             Ein Knopf, der die Beschriftung wechselt - kein zweiter Text
-             daneben. Was gilt, steht auf dem Knopf: "folgen" heisst, du
-             folgst nicht, "nicht mehr folgen" heisst, du folgst. Eine
-             zusätzliche Zeile daneben sagte dasselbe ein zweites Mal.
+                     Ein Knopf, der die Beschriftung wechselt - kein zweiter
+                     Text daneben. Was gilt, steht auf dem Knopf: "folgen"
+                     heisst, du folgst nicht, "nicht mehr folgen" heisst, du
+                     folgst. Eine zusätzliche Zeile daneben sagte dasselbe
+                     ein zweites Mal.
 
-             Und weiterhin keine Zahl - weder hier noch sonstwo. Eine
-             sichtbare Followerzahl ist ein Punktestand (A3). --}}
-        @if ($folgeIch !== null)
-            <form method="POST"
-                  action="{{ route($folgeIch ? 'follows.destroy' : 'follows.store', $user) }}">
-                @csrf
-                @if ($folgeIch)
-                    @method('DELETE')
+                     Und weiterhin keine Zahl - weder hier noch sonstwo.
+                     Eine sichtbare Followerzahl ist ein Punktestand (A3). --}}
+                @if ($folgeIch !== null)
+                    <form method="POST"
+                          action="{{ route($folgeIch ? 'follows.destroy' : 'follows.store', $user) }}">
+                        @csrf
+                        @if ($folgeIch)
+                            @method('DELETE')
+                        @endif
+
+                        <x-act-button type="submit">
+                            {{ $folgeIch ? __('klatxt.follow.unfollow') : __('klatxt.follow.follow') }}
+                        </x-act-button>
+                    </form>
                 @endif
 
-                <x-act-button type="submit">
-                    {{ $folgeIch ? __('klatxt.follow.unfollow') : __('klatxt.follow.follow') }}
-                </x-act-button>
-            </form>
-        @endif
+                {{-- Blockieren (A3, seit dem 26. August 2026).
 
-        {{-- Blockieren (A3, seit dem 26. August 2026).
+                     Derselbe Bauplan wie beim Folgen: ein Knopf, der die
+                     Beschriftung wechselt, und weiterhin keine Zahl - weder
+                     wie oft dieses Konto blockiert wurde noch wen es
+                     blockiert hat.
 
-             Derselbe Bauplan wie beim Folgen: ein Knopf, der die
-             Beschriftung wechselt, und weiterhin keine Zahl - weder wie oft
-             dieses Konto blockiert wurde noch wen es blockiert hat.
+                     Die Rückfrage nennt vorher, was passiert: Beiträge
+                     werden ausgeblendet, das Antworten ist zu, und das
+                     andere Konto erfährt nichts. Hinterher wäre die
+                     Auskunft wertlos. --}}
+                @if ($blockiereIch !== null)
+                    <form method="POST"
+                          action="{{ route($blockiereIch ? 'blocks.destroy' : 'blocks.store', $user) }}"
+                          @if (! $blockiereIch) data-confirm="{{ __('klatxt.blocked.confirm') }}" @endif>
+                        @csrf
+                        @if ($blockiereIch)
+                            @method('DELETE')
+                        @endif
 
-             Die Rückfrage nennt vorher, was passiert: Beiträge werden
-             ausgeblendet, das Antworten ist zu, und das andere Konto
-             erfährt nichts. Hinterher wäre die Auskunft wertlos. --}}
-        @if ($blockiereIch !== null)
-            <form method="POST"
-                  action="{{ route($blockiereIch ? 'blocks.destroy' : 'blocks.store', $user) }}"
-                  @if (! $blockiereIch) data-confirm="{{ __('klatxt.blocked.confirm') }}" @endif>
-                @csrf
-                @if ($blockiereIch)
-                    @method('DELETE')
+                        {{-- Keine eigene Variante: .action--report wirkt nur
+                             in der Handlungszeile eines Beitrags, wo sie den
+                             rechten Platz nicht einnimmt. Hier stünde sie
+                             als Klasse ohne Regel und behauptete einen
+                             Unterschied, den es nicht gibt. --}}
+                        <x-act-button type="submit">
+                            {{ $blockiereIch ? __('klatxt.blocked.undo') : __('klatxt.blocked.action') }}
+                        </x-act-button>
+                    </form>
                 @endif
-
-                <x-act-button type="submit" variant="report">
-                    {{ $blockiereIch ? __('klatxt.blocked.undo') : __('klatxt.blocked.action') }}
-                </x-act-button>
-            </form>
+            </div>
         @endif
     </div>
+
+    {{-- Der Hinweis gehört unter die Knopfzeile, nicht in die Rückfrage:
+         die sieht nur, wer schon entschlossen ist zu blockieren. Die
+         Verwechslung passiert davor - beides fühlt sich an wie "damit muss
+         ich mich nicht befassen", aber nur eines davon führt zu einer
+         Prüfung.
+
+         Er steht in beiden Zuständen. Nach dem Blockieren ist der Inhalt
+         aus der eigenen Sicht verschwunden, und genau dann liegt der
+         Schluss am nächsten, die Sache sei erledigt.
+
+         Kein Link: melden geht nur an einem konkreten Inhalt
+         (/melden/{art}/{id}), nicht an einem Konto. Ein Link, der auf eine
+         Auswahlseite führt, die es nicht gibt, wäre schlechter als keiner. --}}
+    @if ($blockiereIch !== null)
+        <p class="phead__note">{{ __('klatxt.blocked.not_a_report') }}</p>
+    @endif
 
     {{-- Der Monat des Beitritts, nicht der Tag. Genauer muss es nicht sein,
          und je genauer, desto besser lässt sich ein Konto wiedererkennen. --}}

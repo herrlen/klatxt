@@ -166,6 +166,36 @@ it('zeigt nirgends eine zahl und keine liste von blockaden', function (): void {
         ->not->toContain('api.v1.blocks.index');
 });
 
+it('sagt neben dem knopf, dass blockieren keine meldung ersetzt', function (): void {
+    $hinweis = __('klatxt.blocked.not_a_report');
+
+    // Am fremden Profil steht er - in beiden Zustaenden. Nach dem
+    // Blockieren ist der Inhalt aus der eigenen Sicht verschwunden, und
+    // genau dann liegt der Schluss am naechsten, die Sache sei erledigt.
+    $this->actingAs($this->leser)
+        ->get(route('profiles.show', $this->laut))
+        ->assertOk()
+        ->assertSeeText($hinweis);
+
+    app(BlockUser::class)->block($this->leser, $this->laut);
+
+    $this->actingAs($this->leser)
+        ->get(route('profiles.show', $this->laut))
+        ->assertOk()
+        ->assertSeeText($hinweis);
+
+    // Gaesten nicht: sie koennen weder blockieren noch melden, und ein
+    // Hinweis auf eine Handlung, die es fuer sie nicht gibt, ist Ballast.
+    //
+    // actingAs() haelt die Anmeldung bis zum Ende des Tests - ohne diese
+    // Zeile prueft der Gast-Fall dieselbe angemeldete Sitzung noch einmal.
+    $this->app['auth']->forgetGuards();
+
+    $this->get(route('profiles.show', $this->laut))
+        ->assertOk()
+        ->assertDontSeeText($hinweis);
+});
+
 it('laesst niemanden sich selbst blockieren', function (): void {
     expect(fn () => app(BlockUser::class)->block($this->leser, $this->leser))
         ->toThrow(InvalidArgumentException::class);
