@@ -122,6 +122,41 @@ class AppServiceProvider extends ServiceProvider
             (int) config('klatxt.reporting.per_hour')
         )->by((string) $request->ip()));
 
+        /*
+         * Die API-Grenzen (A9: pro Nutzer UND pro IP).
+         *
+         * Zwei Werte je Endpunktklasse, nicht einer: eine reine Kontogrenze
+         * liesse sich durch Abmelden umgehen, eine reine IP-Grenze bremst
+         * hinter einem Mobilfunk-NAT alle gemeinsam aus. Gaeste laufen
+         * ausschliesslich ueber die IP-Grenze - dieselbe Bauart wie bei
+         * "suche".
+         *
+         * Die schreibenden Endpunkte haengen weiter an den bestehenden
+         * Limitern (beitrag, kommentar, stimme, meldung): dieselbe Handlung
+         * darf ueber die App nicht oefter gehen als ueber das Formular.
+         * Diese hier gelten zusaetzlich fuer das, was es im Web so nicht
+         * gibt.
+         */
+        RateLimiter::for('api-lesen', fn (Request $request) => array_filter([
+            Limit::perMinute(120)->by('ip:'.$request->ip()),
+            $request->user() !== null
+                ? Limit::perMinute(240)->by('konto:'.$request->user()->id)
+                : null,
+        ]));
+
+        /*
+         * Der Datenexport ist die teuerste Antwort der API: er liest
+         * Beitraege, Kommentare, Stimmen und Einwilligungen eines Kontos
+         * am Stueck. Sechs pro Stunde wie im Web - dieselbe Zahl, damit
+         * niemand ueber die App oefter exportiert als ueber die Seite.
+         */
+        RateLimiter::for('api-export', fn (Request $request) => [
+            // Beide Grenzen gelten immer: der Endpunkt liegt hinter
+            // "auth:sanctum", ein Konto ist also da.
+            Limit::perHour(6)->by('konto:'.$request->user()->id),
+            Limit::perHour(12)->by('ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('suche', fn (Request $request) => array_filter([
             Limit::perMinute(30)->by('ip:'.$request->ip()),
             $request->user() !== null

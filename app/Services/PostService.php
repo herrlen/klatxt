@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\CursorPaginator as ConcreteCursorPaginator;
 use RuntimeException;
 
 class PostService
@@ -236,6 +238,65 @@ class PostService
             ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
             ->sorted($sortierung)
             ->paginate($perPage);
+    }
+
+    /**
+     * Dieselbe Liste wie feed(), aber cursorbasiert - fuer die API (A9).
+     *
+     * Eine eigene Methode und nicht die Umstellung von feed(): das Web
+     * blaettert nummeriert, und die Kommentarseiten aus F1 (/{slug}/seite/2)
+     * haengen an derselben Bauart. feed() global auf cursorPaginate() zu
+     * heben, haette beides mitgerissen - fuer einen Gewinn, den nur die API
+     * hat.
+     *
+     * Doppelte Logik entsteht dabei nicht: die Abfrage selbst steht einmal
+     * in listQuery(), beide Methoden haengen nur eine andere Paginierung
+     * daran.
+     *
+     * Warum Cursor ueberhaupt: bei OFFSET verschieben sich Eintraege
+     * zwischen zwei Seiten, sobald sich die Menge aendert - und bei
+     * "umstritten" aendert sie sich mit jeder Stimme. Ein Client saehe
+     * denselben Beitrag zweimal oder gar nicht.
+     *
+     * Der Rueckgabetyp ist die konkrete Klasse und nicht das Interface:
+     * nur sie kennt getCollection(), und die Aufrufer brauchen das, um die
+     * eigene Stimme an jeden Beitrag der Seite zu haengen.
+     *
+     * @return ConcreteCursorPaginator<int, Post>
+     */
+    public function feedCursor(?string $sort = null, ?Topic $topic = null, int $perPage = 20): ConcreteCursorPaginator
+    {
+        $sortierung = $this->resolveSort($sort);
+
+        /*
+         * Der Cursor braucht eine eindeutige, stabile Sortierspalte als
+         * letztes Kriterium. sorted() endet je nach Wahl auf created_at
+         * oder controversy - beide sind nicht eindeutig, und zwei Beitraege
+         * mit demselben Wert brechen die Reihenfolge zwischen zwei Seiten.
+         * Die id haengt deshalb immer hinten dran.
+         */
+        return $this->listQuery($topic)
+            ->sorted($sortierung)
+            ->orderByDesc('id')
+            ->cursorPaginate($perPage);
+    }
+
+    /**
+     * Die gemeinsame Abfrage hinter feed() und feedCursor().
+     *
+     * Entwuerfe, entfernte und zurueckgezogene Beitraege fallen hier heraus -
+     * an einer Stelle, damit die API nicht versehentlich mehr zeigt als das
+     * Web.
+     *
+     * @return Builder<Post>
+     */
+    private function listQuery(?Topic $topic = null): Builder
+    {
+        return Post::query()
+            ->published()
+            ->notRemoved()->notWithdrawn()
+            ->with(['user:id,pseudonym', 'topic:id,name,slug'])
+            ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id));
     }
 
     /**

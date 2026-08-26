@@ -533,4 +533,39 @@ return [
         'write' => 'schreiben',
     ],
 
+    /*
+     * Fehlermeldungen der API (A9).
+     *
+     * Diese Texte sind ausdruecklich NICHT der Vertrag - der ist der Code
+     * daneben ("email_unverified", "consent_required", ...). Sie duerfen
+     * sich jederzeit aendern; ein Client, der auf sie prueft, bricht beim
+     * naechsten Wortwechsel.
+     *
+     * Trotzdem stehen sie hier und nicht als Literal im Controller: sie
+     * sind nutzersichtbar, sobald eine App sie anzeigt, und damit gilt A2 -
+     * deutsch, klein, sachlich, ohne Ausrufezeichen.
+     */
+    'api' => [
+        'unauthenticated' => 'dafür brauchst du ein gültiges token.',
+        'forbidden' => 'das darfst du nicht.',
+        'not_found' => 'das gibt es hier nicht.',
+        'gone' => 'das gab es, es ist endgültig weg.',
+        'validation_failed' => 'die eingaben stimmen so nicht.',
+        'too_many_requests' => 'zu viele anfragen. versuch es später noch einmal.',
+        'server_error' => 'da ist etwas schiefgegangen. wir haben es protokolliert.',
+        'method_not_allowed' => 'diese methode geht auf dieser adresse nicht.',
+
+        'email_unverified' => 'bestätige zuerst deine adresse - dann kannst du schreiben.',
+        'consent_required' => 'die rechtstexte haben sich geändert. stimm ihnen im browser erneut zu.',
+        'account_suspended' => 'dein konto ist gesperrt. die begründung steht unter /gesperrt.',
+
+        'login_failed' => 'e-mail oder passwort stimmt nicht.',
+        'password_wrong' => 'das passwort stimmt nicht.',
+
+        'vote_not_yours' => 'das ist nicht deine stimme.',
+        'not_votable' => 'darüber lässt sich nicht abstimmen.',
+        'draft_no_comments' => 'auf einen entwurf wird nicht geantwortet.',
+        'post_not_editable' => 'diesen beitrag kannst du nicht bearbeiten.',
+    ],
+
 ];

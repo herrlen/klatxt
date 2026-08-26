@@ -98,6 +98,15 @@ return [
             '/beitrag/*/antwort',
             '/moderation',
             '/suche',
+
+            /*
+             * Die API (A9). Kein Inhalt fuer einen Index, sondern dieselben
+             * Texte ein zweites Mal in JSON - genau die Dublette, gegen die
+             * F6 sonst kanonisiert. Ein Crawler, der /api/v1/posts/{slug}
+             * neben /{slug} einliest, findet denselben Beitrag unter zwei
+             * Adressen.
+             */
+            '/api/',
             '/*?sort=',
             '/*?thema=',
             '/*?seite=',
