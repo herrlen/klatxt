@@ -1,5 +1,10 @@
 # Auftrag: API v1 (Grundlage für die iOS-App)
 
+> **Erledigt am 26. August 2026. Kein Regeldokument.** Was hier steht, war
+> ein einmaliger Arbeitsauftrag und gilt nicht als Vorgabe für spätere
+> Arbeit — verbindlich ist `docs/entwicklerregeln.md`. Das Ergebnis und die
+> offenen Entscheidungen stehen in `docs/api-v1.md`.
+
 ## Kontext
 
 klatxt hat heute keine `routes/api.php`, und in `bootstrap/app.php` ist
