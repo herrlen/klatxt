@@ -142,6 +142,25 @@ class Post extends Model
     }
 
     /**
+     * Ist der Wortlaut dieses Beitrags oeffentlich zu lesen?
+     *
+     * Drei Faelle, in denen er es nicht ist: der Entwurf war nie
+     * oeffentlich, der entfernte wurde von der Moderation genommen, und der
+     * zurueckgezogene vom Konto selbst. In allen dreien steht an seiner
+     * Stelle eine Notiz.
+     *
+     * Die Frage steht hier und nicht in den Aufrufern, weil sie an mehreren
+     * Stellen gebraucht wird und an jeder gleich beantwortet werden muss.
+     * Sie stellt sich ueberall dort, wo Text ausserhalb der Beitragsansicht
+     * gezeigt wird - im Meldeformular etwa, das den gemeldeten Auszug
+     * wiederholt.
+     */
+    public function isPubliclyReadable(): bool
+    {
+        return ! $this->isDraft() && ! $this->isRemoved() && ! $this->isWithdrawn();
+    }
+
+    /**
      * @param  Builder<Post>  $query
      * @return Builder<Post>
      */

@@ -255,3 +255,51 @@ it('beschreibt in den nutzungsbedingungen beide wege, die es wirklich gibt', fun
         // ... und die Adresse daneben.
         ->toContain('kontakt');
 });
+
+it('wiederholt im formular keinen wortlaut, den die moderation genommen hat', function (): void {
+    /*
+     * Das Meldeformular zeigt den gemeldeten Auszug, damit niemand
+     * versehentlich das Falsche meldet. Genau das macht es zur zweiten
+     * Leseansicht - und damit zu einem Weg, entfernten Text weiterhin
+     * abzurufen.
+     *
+     * Der Fall war real: bis zum 26. August 2026 prüfte resolve() nur auf
+     * Entwürfe. Ein von der Moderation entfernter Beitrag und eine
+     * entfernte Antwort waren über /melden/... im Wortlaut zu lesen, ohne
+     * Konto.
+     */
+    $post = Post::factory()->create(['body' => 'der entfernte wortlaut steht hier.']);
+    $comment = Comment::factory()->for($post)->create(['body' => 'diese antwort wurde genommen.']);
+
+    $comment->forceFill(['removed_at' => now()])->save();
+
+    $this->get(route('reports.create', ['art' => 'antwort', 'id' => $comment->id]))
+        ->assertNotFound();
+
+    $post->forceFill(['removed_at' => now()])->save();
+
+    $this->get(route('reports.create', ['art' => 'beitrag', 'id' => $post->id]))
+        ->assertNotFound();
+});
+
+it('meldet nichts, was zurueckgezogen wurde oder an einem entwurf haengt', function (): void {
+    $zurueckgezogen = Post::factory()->create(['title' => 'Ein zurueckgezogener Beitrag']);
+    $zurueckgezogen->forceFill(['withdrawn_at' => now()])->save();
+
+    $this->get(route('reports.create', ['art' => 'beitrag', 'id' => $zurueckgezogen->id]))
+        ->assertNotFound();
+
+    /*
+     * Eine Antwort unter einem Entwurf lieferte vorher einen 500er - der
+     * Auszug stand trotzdem im Fehlerdokument. Ein Fehlerpfad ohne
+     * sichtbare Rueckmeldung ist ausserdem der Fall, den E2 ausschliesst.
+     */
+    $entwurf = Post::factory()->draft()->create();
+    $daran = Comment::factory()->for($entwurf)->create(['body' => 'haengt an einem entwurf.']);
+
+    $this->get(route('reports.create', ['art' => 'antwort', 'id' => $daran->id]))
+        ->assertNotFound();
+
+    $this->post(route('reports.store', ['art' => 'antwort', 'id' => $daran->id]), meldedaten())
+        ->assertNotFound();
+});

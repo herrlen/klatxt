@@ -353,6 +353,42 @@ it('liefert den thread als baum und nicht als flache liste', function (): void {
         ->and($daten[0]['replies'][0]['replies'])->toBe([]);
 });
 
+/**
+ * Ein entfernter Kommentar bleibt im Baum stehen - die Antworten darunter
+ * muessen lesbar bleiben -, aber sein Wortlaut kommt nicht mit.
+ *
+ * Im Web haelt die Blade-Komponente ihn zurueck. Die API hat keine
+ * Komponente, also lag der Text offen: eine Entfernung, die sich ueber
+ * einen zweiten Kanal rueckgaengig machen laesst, ist keine.
+ */
+it('gibt den wortlaut eines entfernten kommentars nicht heraus', function (): void {
+    $kommentar = app(CommentService::class)->create(
+        $this->post,
+        $this->leser,
+        'Ein Satz, den die Moderation entfernt hat.',
+    );
+
+    $kommentar->forceFill(['removed_at' => now()])->save();
+
+    $daten = $this->getJson('/api/v1/posts/'.$this->post->slug.'/comments')
+        ->assertOk()
+        ->json('data');
+
+    expect($daten)->toHaveCount(1)
+        ->and($daten[0]['removed'])->toBeTrue()
+        ->and($daten[0]['body'])->toBeNull()
+        ->and($daten[0]['stance'])->toBeNull()
+        ->and($daten[0]['agree_count'])->toBeNull();
+
+    // Auch nicht fuer ein angemeldetes Konto - entfernt ist entfernt.
+    $mitKonto = $this->withToken(token($this->leser))
+        ->getJson('/api/v1/posts/'.$this->post->slug.'/comments')
+        ->assertOk()
+        ->json('data');
+
+    expect($mitKonto[0]['body'])->toBeNull();
+});
+
 it('sperrt das schreiben ohne bestaetigte adresse, laesst aber lesen', function (): void {
     $frisch = User::factory()->unverified()->create();
 
