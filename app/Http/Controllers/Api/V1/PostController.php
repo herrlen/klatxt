@@ -100,6 +100,8 @@ class PostController extends Controller
             (string) $request->input('title', ''),
             (string) $request->input('body', ''),
             $topic,
+            null,
+            $request->input('digital_source_type'),
         );
 
         if ($request->wantsToPublish()) {
@@ -141,6 +143,14 @@ class PostController extends Controller
             $request->string('title')->value(),
             $request->string('body')->value(),
             $topic,
+            /*
+             * Fehlt das Feld, bleibt die bestehende Angabe stehen - ein
+             * PATCH korrigiert, er ersetzt nicht. Steht es mit null drin,
+             * wird die Auskunft zurueckgenommen.
+             */
+            $request->has('digital_source_type')
+                ? $request->input('digital_source_type')
+                : $post->digital_source_type,
         );
 
         return $this->einzeln($request, $post, 200);

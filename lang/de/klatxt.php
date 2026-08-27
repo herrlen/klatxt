@@ -126,6 +126,35 @@ return [
         'edit_hint' => 'der beitrag ist veröffentlicht. eine änderung ist sichtbar als bearbeitung vermerkt, die adresse bleibt dieselbe.',
 
         /*
+         * Selbstauskunft zur Entstehung des Textes.
+         *
+         * Der Hinweis am Beitrag sagt "laut angabe" und nicht einfach "mit
+         * ki erzeugt": klatxt prüft nichts nach, und ein Hinweis, der wie
+         * ein Befund klingt, würde eine Prüfung behaupten, die es nicht
+         * gibt.
+         *
+         * Ohne Angabe steht nichts da - weder ein Hinweis noch ein
+         * Platzhalter.
+         */
+        'source' => [
+            'label' => 'entstehung — freiwillig',
+            'hint' => 'wer mit ki gearbeitet hat, sagt es hier selbst. niemand prüft das nach, und ohne angabe steht nichts am beitrag.',
+            'none' => 'keine angabe',
+
+            'option' => [
+                'human' => 'selbst geschrieben',
+                'ai_assisted' => 'selbst geschrieben, mit ki überarbeitet',
+                'ai_generated' => 'von einer ki erzeugt',
+            ],
+
+            'notice' => [
+                'human' => 'laut angabe der schreibenden person selbst geschrieben.',
+                'ai_assisted' => 'laut angabe der schreibenden person selbst geschrieben und mit ki überarbeitet.',
+                'ai_generated' => 'laut angabe der schreibenden person von einer ki erzeugt.',
+            ],
+        ],
+
+        /*
          * Löschen des eigenen Beitrags.
          *
          * Zwei Ausgänge, weil es zwei Sachverhalte sind: ohne Antworten

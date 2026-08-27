@@ -9,25 +9,25 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$agree_count\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$body\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Actions/ExportUserData.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dissent_count\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
@@ -38,24 +38,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$post\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$published_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$topic\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Actions/ExportUserData.php
@@ -79,12 +61,6 @@ parameters:
 			path: app/Actions/ExportUserData.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDraft\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/ExportUserData.php
-
-		-
 			message: '#^Cannot call method toAtomString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -93,13 +69,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
 			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
-			count: 2
+			count: 1
 			path: app/Actions/ExportUserData.php
 
 		-
@@ -283,12 +259,6 @@ parameters:
 			path: app/Models/User.php
 
 		-
-			message: '#^Method App\\Models\\User\:\:posts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/User.php
-
-		-
 			message: '#^Method App\\Models\\User\:\:votes\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -323,18 +293,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: app/Services/PostService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:drafts\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: app/Services/ProfileService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:published\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: app/Services/ProfileService.php
 
 		-
 			message: '#^Method App\\Services\\ProfileService\:\:comments\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, App\\Models\\Comment\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'

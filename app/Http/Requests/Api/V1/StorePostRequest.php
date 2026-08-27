@@ -54,6 +54,18 @@ class StorePostRequest extends FormRequest
                 'string',
                 Rule::exists('topics', 'slug'),
             ],
+
+            /*
+             * Die Selbstauskunft zur Entstehung des Textes.
+             *
+             * Freiwillig, und ein leeres Feld ist eine gueltige Antwort: es
+             * heisst "nicht gesagt". Die Werte kommen aus config/klatxt.php,
+             * damit Web, API und Datenbank dieselbe Liste kennen (E4).
+             */
+            'digital_source_type' => [
+                'nullable',
+                Rule::in((array) config('klatxt.digital_source.available')),
+            ],
         ];
     }
 
@@ -81,6 +93,7 @@ class StorePostRequest extends FormRequest
             'title' => 'Titel',
             'body' => 'Beitrag',
             'topic' => 'Thema',
+            'digital_source_type' => 'Entstehung',
         ];
     }
 }

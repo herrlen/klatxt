@@ -99,6 +99,9 @@ Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Ab
   Die Begründung stand von Anfang an im Sprintplan und bleibt gültig: Kennzeichnungspflicht für maschinell erzeugte Inhalte, Haftung für die generierte Aussage, und die Frage, ob klatxt damit die Neutralität als Hostingdienst aufgibt.
   **Geparkt, nicht gestrichen.** Der Gedanke bleibt im Sprintplan dokumentiert; eine Wiederaufnahme ist ein eigenes Projekt mit eigenem Rechtsrahmen und ändert zuerst diesen Absatz.
   Zum Stand: implementiert war er nie — weder Route noch Spalte noch Schalter. Sein Fehlen ist kein Rückstand.
+- ⚠️ **Selbstauskunft zur Entstehung eines Beitrags** — seit dem 27. August 2026 zugelassen, und ausdrücklich **nicht** dasselbe wie die Zeile darüber. Der Unterschied ist, wer spricht: der Faktencheck hätte klatxt über einen fremden Text urteilen lassen; hier sagt die schreibende Person selbst, wie ihr Text entstanden ist (`posts.digital_source_type`, Werte in `klatxt.digital_source.available`). Der Anlass ist Art. 50 Abs. 4 KI-VO — die Offenlegungspflicht trifft die schreibende Person, klatxt stellt nur das Feld bereit.
+  **Die Grenzen:** freiwillig, ohne Vorbelegung (kein automatisches `human` — das wäre eine Behauptung, die niemand aufgestellt hat), keine Prüfung und kein Widerspruch der Plattform, kein Score, keine Sortierung und keine Filterung darauf, keine Kennzeichnung von sich aus. Ohne Angabe steht am Beitrag nichts. Wer eine dieser Grenzen verschieben will, ändert diesen Absatz zuerst.
+  Die Angabe ist personenbezogen: Zweck und Löschfrist stehen in der Migration, sie lebt und stirbt mit dem Beitrag.
 
 Statt Avataren steht die **Thread-Position als Monospace-Nummer** (`1.1.2.1`).
 

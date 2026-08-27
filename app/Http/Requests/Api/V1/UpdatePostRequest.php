@@ -32,6 +32,19 @@ class UpdatePostRequest extends FormRequest
             'title' => ContentRules::title(),
             'body' => ContentRules::post(),
             'topic' => ['required', 'string', Rule::exists('topics', 'slug')],
+
+            /*
+             * "sometimes": ein PATCH korrigiert, er ersetzt nicht. Wer das
+             * Feld weglaesst, laesst die bestehende Angabe stehen; wer es
+             * mit null schickt, nimmt sie zurueck. Ohne diese
+             * Unterscheidung waere jede Titelkorrektur zugleich ein
+             * stilles Zuruecknehmen der Auskunft.
+             */
+            'digital_source_type' => [
+                'sometimes',
+                'nullable',
+                Rule::in((array) config('klatxt.digital_source.available')),
+            ],
         ];
     }
 
@@ -57,6 +70,7 @@ class UpdatePostRequest extends FormRequest
             'title' => 'Titel',
             'body' => 'Beitrag',
             'topic' => 'Thema',
+            'digital_source_type' => 'Entstehung',
         ];
     }
 }

@@ -23,13 +23,14 @@ class PostService
      * Legt einen Entwurf an oder aktualisiert ihn. Ein Entwurf darf
      * unvollstaendig sein - ohne Thema und unterhalb der Mindestlaenge.
      */
-    public function saveDraft(User $author, string $title, string $body, ?Topic $topic = null, ?Post $draft = null): Post
+    public function saveDraft(User $author, string $title, string $body, ?Topic $topic = null, ?Post $draft = null, ?string $digitalSourceType = null): Post
     {
         if ($draft !== null) {
             $draft->update([
                 'title' => $title,
                 'body' => $body,
                 'topic_id' => $topic?->id,
+                'digital_source_type' => $digitalSourceType,
             ]);
 
             return $draft;
@@ -40,6 +41,7 @@ class PostService
             'topic_id' => $topic?->id,
             'title' => $title,
             'body' => $body,
+            'digital_source_type' => $digitalSourceType,
             'published_at' => null,
         ]);
     }
@@ -61,18 +63,22 @@ class PostService
      * Die Stimmen: eine Korrektur setzt keine Bewertung zurueck. Wer das
      * anders will, schreibt einen neuen Beitrag.
      */
-    public function updatePublished(Post $post, string $title, string $body, Topic $topic): Post
+    public function updatePublished(Post $post, string $title, string $body, Topic $topic, ?string $digitalSourceType): Post
     {
         $post->fill([
             'title' => $title,
             'body' => $body,
             'topic_id' => $topic->id,
+            'digital_source_type' => $digitalSourceType,
         ]);
 
         // Nur wenn sich tatsaechlich etwas geaendert hat. Ein Formular, das
         // unveraendert abgeschickt wurde, ist keine Bearbeitung - und ein
         // "bearbeitet" ohne Bearbeitung ist eine falsche Angabe.
-        if ($post->isDirty(['title', 'body', 'topic_id'])) {
+        //
+        // Die Entstehungsangabe zaehlt mit: sie richtigzustellen ist eine
+        // Bearbeitung des Beitrags, auch wenn kein Wort sich aendert.
+        if ($post->isDirty(['title', 'body', 'topic_id', 'digital_source_type'])) {
             $post->forceFill(['edited_at' => now()]);
         }
 
@@ -202,9 +208,9 @@ class PostService
             ->get();
     }
 
-    public function createPublished(User $author, string $title, string $body, Topic $topic): Post
+    public function createPublished(User $author, string $title, string $body, Topic $topic, ?string $digitalSourceType = null): Post
     {
-        return $this->publish($this->saveDraft($author, $title, $body, $topic));
+        return $this->publish($this->saveDraft($author, $title, $body, $topic, null, $digitalSourceType));
     }
 
     /**
