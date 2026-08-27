@@ -42,7 +42,24 @@ class UserResource extends JsonResource
              * fehlgeschlagenen Aufruf.
              */
             'email_verified' => $this->hasVerifiedEmail(),
+
+            /*
+             * Die Sperre samt Grund und Ende.
+             *
+             * Der Grund steht hier, weil die App ihn sonst nirgends
+             * herbekaeme: im Web fuehrt die Sperre auf /gesperrt, und diese
+             * Seite kann eine App nicht anzeigen. Ein Fehlercode ohne
+             * Begruendung ist von Willkuer nicht zu unterscheiden.
+             *
+             * "suspended_until" ist null bei einer unbefristeten Sperre -
+             * das ist der Unterschied zwischen "in drei Tagen wieder" und
+             * "auf Weiteres".
+             */
             'suspended' => $this->isSuspended(),
+            'suspension' => $this->when($this->isSuspended(), fn (): array => [
+                'reason' => $this->suspension_reason,
+                'until' => $this->suspendedUntil()?->toAtomString(),
+            ]),
 
             'registered_at' => $this->created_at?->toAtomString(),
         ];

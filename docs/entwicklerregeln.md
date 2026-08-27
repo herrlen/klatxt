@@ -218,6 +218,41 @@ Flag-Zustand kommt vom Server, nicht aus dem Client-Build.
 
 **API-first ist Pflicht, von Anfang an** — auch solange nur der Web-Client existiert.
 
+**Web und App können dasselbe** (Stand 26. August 2026). Jede Handlung, die
+im Browser geht, geht auch über die API — und umgekehrt. Eine Funktion, die
+es nur auf einer Seite gibt, ist eine zweite Wahrheit: dieselbe Person dürfte
+im Browser mehr als in der App, und welche der beiden Regeln gilt, hinge
+daran, womit sie gerade zugreift.
+
+Das gilt auch für die Grenzen dahinter: Zeichenlängen, Sortierungen,
+Bewertungsfenster und Rate Limits kommen aus `config/klatxt.php` und sind auf
+beiden Wegen dieselben. Die API darf nie großzügiger sein als das Formular.
+
+Zwei Konsequenzen, die in der Praxis am ehesten übersehen werden:
+
+- **Ein Fehlercode braucht einen Ausgang.** Lehnt die API mit
+  `email_unverified`, `consent_required` oder Ähnlichem ab, muss es einen
+  Endpunkt geben, der den Zustand auflöst. Ein Fehler, dessen Lösung nur im
+  Browser liegt, ist eine Sackgasse.
+- **Was in einer App keine Entsprechung hat, ist keine Ausnahme, sondern
+  etwas anderes.** Formularseiten, Darstellungsschalter,
+  Auffindbarkeits-Infrastruktur und die Moderationsoberfläche haben in einer
+  API nichts zu suchen. Diese Fälle stehen namentlich und mit Grund in
+  `tests/Feature/ApiParitaetTest.php`; eine Ausnahme ohne Begründung ist
+  eine Lücke, die sich als Regel verkleidet.
+
+Der Test dort hält die Zuordnung fest. Wer eine Web-Route ergänzt, ohne die
+API mitzuziehen, lässt ihn fallen — und das ist sein Zweck.
+
+> **Was diese Regel gekostet hat, offen benannt:** Das Meldeformular war am
+> 8. August 2026 aus dem Web genommen worden; Meldungen liefen seither über
+> die Kontaktadresse. Weil die API einen Meldeendpunkt braucht — Art. 16
+> Abs. 1 DSA verlangt einen leicht zugänglichen elektronischen Weg, und ein
+> Verweis auf eine Mailadresse ist das in einer App nicht —, ist das Formular
+> am 26. August 2026 zurückgekommen. Die damalige Begründung („die Verordnung
+> schreibt kein Formular vor") war richtig und ist nicht widerlegt, sondern
+> überstimmt: sie galt für ein Web ohne App.
+
 - Basis: `/api/v1/…`, Versionierung im Pfad. Breaking Changes → `v2`, kein stilles Umbauen.
 - Auth: **Laravel Sanctum**, Bearer-Token für Apps, Cookie-Session fürs Web.
 - JSON, Feldnamen `snake_case`, Zeitangaben **ISO 8601 UTC**.

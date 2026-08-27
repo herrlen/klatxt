@@ -52,6 +52,20 @@ class PostController extends Controller
         );
     }
 
+    /**
+     * Das Archiv: Beitraege, deren Stand feststeht.
+     *
+     * Sortiert nach dem eingefrorenen Umstritten-Wert - nach Abschluss
+     * rechnet ihn niemand mehr neu, weil keine Stimme mehr dazukommt.
+     * Derselbe Dienst wie im Web, dieselbe Reihenfolge.
+     */
+    public function archive(Request $request): AnonymousResourceCollection
+    {
+        return PostResource::collection(
+            $this->mitEigenenStimmen($request, $this->posts->archive())
+        );
+    }
+
     public function show(Request $request, Post $post): JsonResponse
     {
         $this->pruefeSichtbarkeit($request, $post);
@@ -140,6 +154,84 @@ class PostController extends Controller
         );
 
         return $this->einzeln($request, $post, 200);
+    }
+
+    /**
+     * Einen Entwurf bearbeiten.
+     *
+     * Eigener Weg neben PATCH /posts/{slug}, und zwar notgedrungen: ein
+     * Entwurf hat keinen Slug - er hat auch keine oeffentliche Adresse, die
+     * man teilen koennte - und waere ueber eine Slug-Route gar nicht
+     * adressierbar. Das Web macht es genauso (/bearbeiten/{post:id}).
+     *
+     * Die Entwurfsregeln gelten: unvollstaendig ist erlaubt, ein Thema noch
+     * nicht Pflicht. Die vollen Grenzen greifen erst beim Veroeffentlichen.
+     */
+    public function updateDraft(StorePostRequest $request, Post $post): JsonResponse
+    {
+        $this->authorize('update', $post);
+
+        if (! $post->isDraft()) {
+            /*
+             * Ein veroeffentlichter Beitrag wird ueber seinen Slug
+             * korrigiert, nicht hier. Zwei Wege auf dieselbe Handlung
+             * waeren zwei Stellen, an denen dieselbe Regel stehen muesste.
+             */
+            throw new NotFoundHttpException;
+        }
+
+        $topic = $request->filled('topic')
+            ? Topic::firstWhere('slug', $request->string('topic')->value())
+            : null;
+
+        $this->posts->saveDraft(
+            $request->user(),
+            (string) $request->input('title', ''),
+            (string) $request->input('body', ''),
+            $topic,
+            $post,
+        );
+
+        if ($request->wantsToPublish()) {
+            $this->posts->publish($post->refresh());
+        }
+
+        return $this->einzeln($request, $post->refresh(), 200);
+    }
+
+    /**
+     * Den eigenen Beitrag loeschen oder zurueckziehen.
+     *
+     * Zwei Faelle, wie im Web (PostController::destroy):
+     *
+     * Ohne Antworten verschwindet der Beitrag ganz - es haengt nichts
+     * daran, was zerfallen koennte.
+     *
+     * Mit Antworten bleibt der Strang stehen und nur der eigene Text geht:
+     * ein geloeschter Beitrag wuerde jede Antwort darunter sinnlos machen,
+     * obwohl die anderen ihre Texte behalten wollen.
+     *
+     * Welcher Fall eintritt, steht in der Antwort - der Client soll es dem
+     * Nutzer vorher sagen koennen, nicht hinterher.
+     */
+    public function destroy(Request $request, Post $post): JsonResponse
+    {
+        $this->authorize('delete', $post);
+
+        if ($post->isDraft() || $post->comment_count === 0) {
+            $entwurf = $post->isDraft();
+            $post->delete();
+
+            return response()->json([
+                'data' => ['deleted' => true, 'withdrawn' => false, 'was_draft' => $entwurf],
+            ]);
+        }
+
+        $post->forceFill(['withdrawn_at' => now()])->save();
+
+        return response()->json([
+            'data' => ['deleted' => false, 'withdrawn' => true, 'was_draft' => false],
+        ]);
     }
 
     /**

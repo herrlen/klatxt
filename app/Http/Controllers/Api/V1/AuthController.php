@@ -111,6 +111,31 @@ class AuthController extends Controller
     }
 
     /**
+     * Die Bestaetigungsmail noch einmal schicken.
+     *
+     * Ohne diesen Weg ist "email_unverified" eine Sackgasse: die App
+     * erfaehrt, dass die Adresse unbestaetigt ist, kann die Mail aber nicht
+     * anfordern - und wer sie geloescht hat, kaeme nie zum Schreibrecht.
+     *
+     * Dieselbe Drosselung wie im Web (throttle:mail): der Versand an eine
+     * fremde Adresse ist ein Weg, sie zuzumuellen.
+     */
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            // Kein Fehler: der Client hat vielleicht nur den Zustand nicht
+            // mitbekommen. Die Antwort sagt, woran er ist.
+            return response()->json(['data' => ['sent' => false, 'email_verified' => true]]);
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['data' => ['sent' => true, 'email_verified' => false]]);
+    }
+
+    /**
      * Token anlegen und ausliefern.
      *
      * Der Klartext ist genau hier einmal zu sehen; gespeichert wird nur

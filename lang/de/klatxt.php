@@ -591,6 +591,9 @@ return [
         'login_failed' => 'e-mail oder passwort stimmt nicht.',
         'password_wrong' => 'das passwort stimmt nicht.',
 
+        'query_too_short' => 'die suche braucht mindestens :min zeichen.',
+        'cannot_follow_self' => 'sich selbst kann man nicht folgen.',
+
         'vote_not_yours' => 'das ist nicht deine stimme.',
         'not_votable' => 'darüber lässt sich nicht abstimmen.',
         'draft_no_comments' => 'auf einen entwurf wird nicht geantwortet.',
