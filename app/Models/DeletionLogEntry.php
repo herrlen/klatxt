@@ -24,6 +24,7 @@ class DeletionLogEntry extends Model
         'follows_deleted',
         'topic_subscriptions_deleted',
         'blocks_deleted',
+        'tokens_deleted',
         'deleted_at',
     ];
 

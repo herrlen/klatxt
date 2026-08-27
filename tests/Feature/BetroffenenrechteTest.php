@@ -15,6 +15,7 @@ use App\Services\VoteService;
 use Database\Seeders\TopicSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 beforeEach(function (): void {
     $this->seed(TopicSeeder::class);
@@ -186,6 +187,32 @@ it('hebt das alte pseudonym nirgends auf', function (): void {
                 ->not->toContain('seitenblick@example.org');
         }
     }
+});
+
+/**
+ * Die Zugriffstoken der App gehen mit dem Konto - auf beiden Wegen.
+ *
+ * Bis zum 27. August 2026 loeschte sie nur der API-Controller. Wer sein
+ * Konto ueber die Website loeschte, liess sie stehen: tokenable ist
+ * polymorph und hat keinen Fremdschluessel, es raeumt also niemand
+ * hinterher auf. Ein Token traegt den selbst vergebenen Geraetenamen und
+ * ist damit ein personenbezogenes Datum, das eine Loeschung ueberlebt hat.
+ */
+it('widerruft die zugriffstoken auch bei der loeschung ueber das web', function (): void {
+    $this->user->createToken('iPhone von seitenblick');
+    $this->user->createToken('altes telefon');
+
+    expect(PersonalAccessToken::count())->toBe(2);
+
+    $this->actingAs($this->user)
+        ->delete(route('account.destroy'), ['password' => 'wortwolke-mit-luft'])
+        ->assertRedirect(route('posts.index'));
+
+    expect(PersonalAccessToken::count())->toBe(0);
+
+    // Und der Nachweis nach Art. 17 nennt sie. Eine Datenart, die im
+    // Protokoll fehlt, ist im Nachweis nicht geloescht worden.
+    expect(DeletionLogEntry::sole()->tokens_deleted)->toBe(2);
 });
 
 it('zeigt anonymisierte beitraege im feed ohne pseudonym', function (): void {

@@ -1011,14 +1011,21 @@ deshalb wirkt es nur auf die Anzeige und nie auf die Zahlen.
 `?seite=` statt `?cursor=`, begründet oben beim Endpunkt. Falls das anders
 entschieden wird, ändert sich der Vertrag dieses einen Endpunkts.
 
-### 5. Token im Löschprotokoll nicht gezählt
+### 5. Token im Löschprotokoll — erledigt am 27. August 2026
 
-`DeleteUserAccount` schreibt ein Protokoll mit Zählern (anonymisierte Beiträge,
-gelöschte Stimmen, Einwilligungen, Folgen, Abos). **Widerrufene Token stehen
-nicht darin.** Eine Spalte `tokens_deleted` wäre eine Migration am
-DSGVO-Löschprotokoll und damit über den Auftrag hinaus.
+**Entschieden: der Nachweis zählt sie mit.** Ein Token trägt den selbst
+vergebenen Gerätenamen („iPhone von Len") und ist damit ein personenbezogenes
+Datum; eine Datenart, die im Protokoll fehlt, ist im Nachweis nach Art. 17
+nicht gelöscht worden. Die Spalte heißt `tokens_deleted`, Altzeilen behalten
+`0` — rückwirkend lässt sich nichts rekonstruieren.
 
-**Zu klären:** ob der Nachweis der Löschung die Token mitzählen soll.
+Beim Umsetzen fiel ein Fehler auf, der schwerer wiegt als der Zähler: die
+Token wurden **nur im API-Controller** gelöscht. Wer sein Konto über die
+Website löschte, ließ sie stehen — `tokenable` ist polymorph und hat keinen
+Fremdschlüssel, es räumt also niemand hinterher auf, und die Zeilen samt
+Gerätenamen blieben liegen. Eine Löschung, die davon abhängt, welchen Knopf
+jemand gedrückt hat, ist keine. Sie steht jetzt in `DeleteUserAccount` und
+damit auf beiden Wegen.
 
 ### 6. Ein Altbestandsfehler im Datenexport
 
