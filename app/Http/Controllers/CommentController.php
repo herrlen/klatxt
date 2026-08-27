@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\BlockUser;
 use App\Http\Requests\CommentRequest;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Services\CommentService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CommentController extends Controller
 {
-    public function __construct(private readonly CommentService $comments) {}
+    public function __construct(
+        private readonly CommentService $comments,
+        private readonly BlockUser $blocks,
+    ) {}
 
     /**
      * Antworten bekommt eine eigene Seite statt eines Formulars unter dem
@@ -22,9 +27,10 @@ class CommentController extends Controller
      * noch bedienbar, und die eigene Seite kann zeigen, worauf geantwortet
      * wird und an welcher Position die Antwort landet.
      */
-    public function create(Post $post, ?Comment $parent = null): View
+    public function create(Request $request, Post $post, ?Comment $parent = null): View
     {
         $this->pruefeZugehoerigkeit($post, $parent);
+        $this->pruefeBlockade($request, $post);
 
         return view('comments.form', [
             'post' => $post,
@@ -36,6 +42,7 @@ class CommentController extends Controller
     public function store(CommentRequest $request, Post $post, ?Comment $parent = null): RedirectResponse
     {
         $this->pruefeZugehoerigkeit($post, $parent);
+        $this->pruefeBlockade($request, $post);
 
         $comment = $this->comments->create(
             $post,
@@ -69,6 +76,23 @@ class CommentController extends Controller
 
         if ($parent !== null && ($parent->post_id !== $post->id || $parent->isRemoved())) {
             throw new NotFoundHttpException;
+        }
+    }
+
+    /**
+     * Wer blockiert wurde, antwortet nicht mehr auf die Beitraege der
+     * blockierenden Person (A3).
+     *
+     * Ohne diese Sperre waere das Blockieren halb: man saehe die Person
+     * nicht mehr, sie schriebe aber weiter unter die eigenen Beitraege.
+     *
+     * 403 und nicht 404: der Beitrag ist oeffentlich und weiterhin zu
+     * lesen - nur das Antworten ist zu. Ein 404 waere die falsche Auskunft.
+     */
+    private function pruefeBlockade(Request $request, Post $post): void
+    {
+        if (! $this->blocks->mayReplyTo($request->user(), $post->user)) {
+            abort(403, __('klatxt.blocked.blocked_you'));
         }
     }
 }

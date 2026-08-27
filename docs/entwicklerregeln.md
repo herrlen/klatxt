@@ -91,6 +91,45 @@ Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Ab
 - ⚠️ **Themen im Abo** — seit dem 23. August 2026 zugelassen: ein Konto hakt Themen an und bekommt **einmal täglich** eine Mail mit den neuen Beiträgen darin. Das ist kein Widerspruch zur Zeile darüber, sondern ihr Gegenstück: ein Thema gehört niemandem, jeder Beitrag darin löst dieselbe Mail aus, und es gibt nichts zu gewichten. Innerhalb eines Themas wird nach **Strittigkeit** sortiert, mit derselben Regel wie die Liste.
   **Die Grenzen:** keine Sofortmail je Beitrag, keine Mail auf Beiträge gefolgter *Personen* (das wäre Reichweite als Verteilkanal), keine sichtbare Abonnentenzahl je Thema, keine Sortierung und keine Empfehlung, die darauf zugreift. Schalter: `klatxt.notifications.new_in_subscribed_topic`. Wer eine dieser Grenzen verschieben will, ändert diesen Absatz zuerst.
   Die Beziehung ist ein personenbezogener Datensatz: Zweck und Löschfrist stehen in der Migration, die Datenschutzerklärung nennt sie.
+- ⚠️ **Blockieren** — seit dem 27. August 2026 zugelassen, in engen Grenzen.
+  Ein Konto kann ein anderes blockieren und die Blockade wieder aufheben.
+
+  **Anlass:** Apples Guideline 1.2 verlangt für Apps mit nutzergenerierten
+  Inhalten eine Möglichkeit, missbräuchliche Nutzer zu blockieren. Ohne sie
+  gibt es keine iOS-App. Das ist eine harte äußere Anforderung, kein
+  Produktwunsch — und sie ließ sich nicht wegverhandeln, weil das
+  Meldeverfahren allein (Art. 16 DSA) sie nicht erfüllt: Melden richtet sich
+  an uns, Blockieren an das eigene Erleben.
+
+  **Die Grenzen, und sie sind eng:**
+
+  - **Der Widerspruchsbalken bleibt unberührt.** Die Stimme eines blockierten
+    Kontos zählt weiter, in jeder Zahl und in jedem Balken. Das ist die
+    wichtigste Grenze überhaupt: könnte man durch Blockieren Stimmen aus dem
+    Balken nehmen, wäre das Signaturelement manipulierbar — und ein
+    manipulierter Balken entwertet das Einzige, was klatxt von allem anderen
+    unterscheidet.
+  - **Keine Benachrichtigung** an das blockierte Konto. Es erfährt nichts.
+  - **Keine Zahl, keine Liste** darüber, wer wen blockiert hat — auch nicht
+    für Moderierende in der Oberfläche. Eine sichtbare Blockadezahl wäre ein
+    Punktestand mit umgekehrtem Vorzeichen.
+  - **Keine Sortierung, keine Empfehlung** greift darauf zu.
+  - **Blockieren löscht nichts.** Die Beiträge und Antworten des blockierten
+    Kontos bleiben für alle anderen stehen; sie werden nur der blockierenden
+    Person nicht mehr angezeigt.
+  - **Blockieren ist keine Moderation.** Es ersetzt keine Meldung und keine
+    Entscheidung nach Art. 17 DSA — wer rechtswidrige Inhalte sieht, meldet
+    sie weiterhin.
+
+  **Der Preis, offen benannt:** klatxt bekommt damit ein Personen-Feature,
+  und die Liste darunter beginnt mit dem Satz, dass es keine geben soll. Wer
+  blockiert, sieht einen Ausschnitt der Diskussion statt der Diskussion —
+  auf einer Plattform, deren Anspruch das Aushalten von Widerspruch ist, ist
+  das die eigentliche Zumutung. Genau deshalb wirkt es nur auf die
+  Anzeige und nie auf die Zahlen: was jemand für sich ausblendet, ändert
+  nicht, was gilt.
+
+  Wer diese Grenzen verschieben will, ändert diesen Absatz zuerst.
 - ❌ **Kein Profilbild, kein Avatar** — nirgends. Auch kein generierter Platzhalter, kein Initialen-Kreis, kein Gravatar.
 - ❌ **Kein Karma**, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
 - ❌ **Keine Hashtags.**

@@ -74,6 +74,8 @@ Einheitlich für **jede** Antwort mit Statuscode ≥ 400, auch für 404 und 500:
 | `votable_missing` | 409 | Bewertetes Objekt existiert nicht mehr |
 | `query_too_short` | 422 | Suchbegriff unter 3 Zeichen |
 | `cannot_follow_self` | 422 | Sich selbst folgen geht nicht |
+| `cannot_block_self` | 422 | Sich selbst blockieren geht nicht |
+| `blocked_by_author` | 403 | Der Beitragsautor hat dieses Konto blockiert |
 | `not_found` | 404 | Gibt es nicht — oder darf dieses Konto nicht sehen |
 | `gone` | 410 | Gab es, ist endgültig weg |
 | `method_not_allowed` | 405 | Falsche HTTP-Methode auf dieser Adresse |
@@ -741,6 +743,34 @@ Grenze verschieben will, ändert A3 zuerst.
 
 Sich selbst folgen: `422` mit `cannot_follow_self`.
 
+### `POST` · `DELETE /api/v1/profiles/{pseudonym}/block`
+
+Blockieren und Blockade aufheben (A3, seit dem 26. August 2026). **Der
+Endpunkt, ohne den es keine iOS-App gibt** — Apple Guideline 1.2 verlangt ihn
+für Apps mit nutzergenerierten Inhalten.
+
+```json
+{ "data": { "blocked": true } }
+```
+
+Was das Blockieren tut: die Antworten des blockierten Kontos kommen im Thread
+mit `"blocked": true` und `"body": null`; das blockierte Konto kann nicht mehr
+auf die Beiträge des blockierenden antworten (`403`, `blocked_by_author`).
+
+**Was es ausdrücklich nicht tut** — jede Zeile ist eine Grenze aus A3:
+
+- **Der Widerspruchsbalken bleibt unberührt.** Die Stimme eines blockierten
+  Kontos zählt weiter, in jeder Zahl und in jedem Balken. Ließe sich das
+  ändern, wäre das Signaturelement durch Blockieren manipulierbar.
+- **Keine Benachrichtigung.** Das blockierte Konto erfährt nichts.
+- **Keine Zahl, keine Liste.** Es gibt keinen Endpunkt, der Blockaden auflistet,
+  und keinen Weg herauszufinden, wer einen selbst blockiert hat.
+- **Es löscht nichts.** Für alle anderen bleibt alles stehen.
+- **Es ersetzt keine Meldung.** Blockieren richtet sich an das eigene Erleben,
+  Melden an uns — nur Letzteres führt zu einer Prüfung nach Art. 16 DSA.
+
+Sich selbst blockieren: `422` mit `cannot_block_self`.
+
 ### `POST /api/v1/reports`
 
 Notice-and-Action nach Art. 16 DSA. **Ohne Konto möglich** — das
@@ -892,8 +922,9 @@ Client sollte es nicht nachbauen.
   klatxt von allem anderen unterscheidet.
 - **Keine KI-Analyse von Nutzertexten** — kein Faktencheck, kein Score, auch
   kein stiller im Hintergrund.
-- **Kein Blockieren oder Stummschalten** von Konten. Apple verlangt das nach
-  Guideline 1.2; die Entscheidung steht noch aus (siehe unten).
+- **Kein Stummschalten.** Blockieren gibt es seit dem 26. August 2026 (siehe
+  oben), Stummschalten nicht: es wäre dieselbe Wirkung mit einer zweiten
+  Bedienung, und zwei Wege für dieselbe Sache sind einer zu viel.
 
 Und was hier fehlt, weil es in einer App keine Entsprechung hat — nicht, weil
 es vergessen wurde:
@@ -960,14 +991,20 @@ App.
 Formular unter jedem Beitrag und jeder Antwort, und die Kontaktadresse für
 alle, die kein Formular benutzen wollen. Die Rechtstexte nennen jetzt beide.
 
-### 3. Blockieren und Stummschalten
+### 3. Blockieren — entschieden
 
 Apple verlangt nach Guideline 1.2 für Apps mit nutzergenerierten Inhalten eine
-Möglichkeit, missbräuchliche Nutzer zu blockieren. Das kollidiert mit der Regel
-„keine Personen-Features" aus A3.
+Möglichkeit, missbräuchliche Nutzer zu blockieren. Das kollidierte mit „keine
+Personen-Features" aus A3.
 
-**Nicht Teil dieses Auftrags** und hier nicht vorweggenommen. Die Entscheidung
-steht aus und ist ein Blocker für den App-Store-Review, nicht für die API.
+**Am 26. August 2026 zugelassen**, in engen Grenzen — A3 wurde dafür zuerst
+geändert, so wie es dort für jede Grenzverschiebung vorgeschrieben ist. Die
+Grenzen stehen oben beim Endpunkt; die wichtigste ist, dass der
+Widerspruchsbalken unberührt bleibt.
+
+Der Preis steht in A3: klatxt hat damit ein Personen-Feature, und wer
+blockiert, sieht einen Ausschnitt der Diskussion statt der Diskussion. Genau
+deshalb wirkt es nur auf die Anzeige und nie auf die Zahlen.
 
 ### 4. Kommentar-Paginierung weicht von A9 ab
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\BlockUser;
 use App\Http\Requests\PostRequest;
 use App\Models\Comment;
 use App\Models\Post;
@@ -26,6 +27,7 @@ class PostController extends Controller
         private readonly PostService $posts,
         private readonly CommentService $comments,
         private readonly VoteService $votes,
+        private readonly BlockUser $blocks,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -149,6 +151,16 @@ class PostController extends Controller
                 ->valuesFor($request->user(), Post::class, [$post->id])[$post->id] ?? null,
             'eigeneStimmen' => $this->votes
                 ->valuesFor($request->user(), Comment::class, $comments->pluck('id')->all()),
+
+            /*
+             * Die Konten, die dieses Konto blockiert hat (A3). Eine Abfrage
+             * fuer den ganzen Thread statt einer je Antwort.
+             *
+             * Sie wirkt nur auf die Anzeige: die Zaehler am Beitrag und an
+             * jedem Kommentar bleiben, wie sie sind. Wer blockiert, sieht
+             * weniger Text - nie andere Zahlen.
+             */
+            'blockiert' => $this->blocks->blockedIds($request->user()),
         ]);
     }
 
