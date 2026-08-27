@@ -91,7 +91,7 @@ Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Ab
 - ⚠️ **Themen im Abo** — seit dem 23. August 2026 zugelassen: ein Konto hakt Themen an und bekommt **einmal täglich** eine Mail mit den neuen Beiträgen darin. Das ist kein Widerspruch zur Zeile darüber, sondern ihr Gegenstück: ein Thema gehört niemandem, jeder Beitrag darin löst dieselbe Mail aus, und es gibt nichts zu gewichten. Innerhalb eines Themas wird nach **Strittigkeit** sortiert, mit derselben Regel wie die Liste.
   **Die Grenzen:** keine Sofortmail je Beitrag, keine Mail auf Beiträge gefolgter *Personen* (das wäre Reichweite als Verteilkanal), keine sichtbare Abonnentenzahl je Thema, keine Sortierung und keine Empfehlung, die darauf zugreift. Schalter: `klatxt.notifications.new_in_subscribed_topic`. Wer eine dieser Grenzen verschieben will, ändert diesen Absatz zuerst.
   Die Beziehung ist ein personenbezogener Datensatz: Zweck und Löschfrist stehen in der Migration, die Datenschutzerklärung nennt sie.
-- ⚠️ **Blockieren** — seit dem 26. August 2026 zugelassen, in engen Grenzen.
+- ⚠️ **Blockieren** — seit dem 27. August 2026 zugelassen, in engen Grenzen.
   Ein Konto kann ein anderes blockieren und die Blockade wieder aufheben.
 
   **Anlass:** Apples Guideline 1.2 verlangt für Apps mit nutzergenerierten
@@ -130,7 +130,6 @@ Diese Liste ist **kein vergessenes Backlog**. Wenn etwas davon fehlt, ist das Ab
   nicht, was gilt.
 
   Wer diese Grenzen verschieben will, ändert diesen Absatz zuerst.
-
 - ❌ **Kein Profilbild, kein Avatar** — nirgends. Auch kein generierter Platzhalter, kein Initialen-Kreis, kein Gravatar.
 - ❌ **Kein Karma**, keine Punkte, keine Ränge, keine Badges, keine Bestenlisten.
 - ❌ **Keine Hashtags.**
