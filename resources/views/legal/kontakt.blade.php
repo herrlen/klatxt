@@ -79,12 +79,17 @@
     <h2 class="eyebrow">rechtswidrige inhalte melden</h2>
     <p class="body-text">
         das ist der weg nach art. 16 der verordnung (eu) 2022/2065 (digital
-        services act). ein konto brauchst du dafür nicht. bis zum
-        8. august 2026 stand dafür ein formular unter jedem beitrag; seitdem
-        läuft es über diese adresse.
+        services act). ein konto brauchst du dafür nicht.
     </p>
     <p class="body-text">
-        damit sich eine meldung prüfen lässt, gehören drei angaben hinein:
+        am schnellsten geht es über „melden" unter dem beitrag oder der
+        antwort: dort ist die fundstelle schon eingetragen. wer lieber
+        schreibt, nimmt die adresse oben - beide wege führen in dasselbe
+        verfahren und werden gleich behandelt.
+    </p>
+    <p class="body-text">
+        damit sich eine meldung per mail prüfen lässt, gehören drei angaben
+        hinein:
     </p>
     <p class="body-text">
         <strong>die adresse des beitrags</strong> oder der antwort - die

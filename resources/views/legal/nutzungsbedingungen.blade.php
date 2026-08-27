@@ -85,13 +85,14 @@
          läuft - keine Absichtserklärung. --}}
     <h2 class="eyebrow">moderation</h2>
     <p class="body-text">
-        rechtswidrige inhalte meldest du an die adresse, die im
+        rechtswidrige inhalte meldest du über „melden" unter dem beitrag
+        oder der antwort - oder an die adresse, die im
         <a href="{{ route('legal.kontakt') }}" class="plain">kontakt</a>
         steht. das verfahren richtet sich nach art. 16 der verordnung (eu)
         2022/2065 (digital services act) und steht auch ohne konto offen.
         damit eine meldung geprüft werden kann, braucht sie die adresse des
         beitrags oder der antwort und eine begründung, was daran
-        rechtswidrig ist.
+        rechtswidrig ist. beim formular ist die fundstelle schon eingetragen.
     </p>
     <p class="body-text">
         du bekommst eine eingangsbestätigung mit einer vorgangsnummer und
