@@ -26,6 +26,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class CommentResource extends JsonResource
 {
     /**
+     * Kommt der Wortlaut mit?
+     *
+     * Zwei Gruende, ihn zurueckzuhalten, mit verschiedener Reichweite: das
+     * Entfernen gilt fuer alle, die Blockade nur fuer das lesende Konto.
+     */
+    private function verborgen(): bool
+    {
+        return $this->isRemoved() || $this->getAttribute('blocked') === true;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -58,7 +69,26 @@ class CommentResource extends JsonResource
              */
             'removed' => $this->isRemoved(),
 
-            'body' => $this->isRemoved() ? null : $this->body,
+            /*
+             * Vom lesenden Konto blockiert (A3). Der Text kommt dann
+             * ebenfalls nicht mit - der Client zeigt an dieser Stelle eine
+             * Notiz, so wie das Web es tut.
+             *
+             * Das Feld steht nur da, wo ein Konto angemeldet ist: fuer
+             * Gaeste gibt es keine Blockade und damit auch nichts zu
+             * melden.
+             *
+             * Anders als beim Entfernen bleiben die Zahlen hier stehen.
+             * Blockieren aendert die Anzeige einer Person, nie den Stand -
+             * sonst liesse sich der Widerspruchsbalken durch Blockieren
+             * verschieben.
+             */
+            'blocked' => $this->when(
+                $request->user() !== null,
+                fn (): bool => (bool) $this->getAttribute('blocked'),
+            ),
+
+            'body' => $this->verborgen() ? null : $this->body,
 
             // Kann null sein - anonymisiert nach einer Kontoloeschung.
             'author' => $this->whenLoaded(
@@ -82,6 +112,9 @@ class CommentResource extends JsonResource
              * zeigt an seiner Stelle nur die Notiz, ohne Balken und ohne
              * Zaehler. Ein Stand ohne den Text, auf den er sich bezieht,
              * ist keine Auskunft, sondern ein Rest.
+             *
+             * Beim blockierten Kommentar ist es umgekehrt: dort bleiben sie
+             * (siehe oben).
              */
             'agree_count' => $this->isRemoved() ? null : $this->agree_count,
             'dissent_count' => $this->isRemoved() ? null : $this->dissent_count,
