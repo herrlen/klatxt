@@ -67,9 +67,19 @@ class ReportController extends Controller
             throw new NotFoundHttpException;
         }
 
-        // Ein Entwurf ist nicht oeffentlich - was niemand sehen kann, kann
-        // auch niemand melden.
-        if ($inhalt instanceof Post && $inhalt->isDraft()) {
+        /*
+         * Was niemand lesen kann, kann auch niemand melden.
+         *
+         * Das deckt drei Faelle ab, und der zweite ist der, an dem das
+         * Formular sonst undicht waere: ein Entwurf war nie oeffentlich,
+         * ein entfernter oder zurueckgezogener Inhalt ist es nicht mehr -
+         * und dieses Formular wiederholt den gemeldeten Wortlaut. Ohne
+         * diese Pruefung liesse sich der Text, den die Moderation gerade
+         * genommen hat, ueber /melden/... weiterhin abrufen, ohne Konto.
+         *
+         * 404 und nicht 403: dass es diese id gab, geht niemanden an.
+         */
+        if (! $inhalt->isPubliclyReadable()) {
             throw new NotFoundHttpException;
         }
 

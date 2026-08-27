@@ -83,15 +83,14 @@ class StoreReportRequest extends FormRequest
         }
 
         /*
-         * Ein Entwurf ist nicht oeffentlich und kann niemanden verletzen -
-         * eine Meldung darauf waere ein Weg, herauszufinden, ob es ihn
-         * gibt.
+         * Was niemand lesen kann, kann auch niemand melden - dieselbe
+         * Pruefung wie im Web (ReportController::resolve).
+         *
+         * Ein Entwurf war nie oeffentlich, ein entfernter oder
+         * zurueckgezogener Inhalt ist es nicht mehr. Eine Meldung darauf
+         * waere ausserdem ein Weg herauszufinden, ob es ihn gibt.
          */
-        if ($objekt instanceof Post && $objekt->isDraft()) {
-            throw new NotFoundHttpException;
-        }
-
-        if ($objekt instanceof Comment && $objekt->post?->isDraft() === true) {
+        if (! $objekt->isPubliclyReadable()) {
             throw new NotFoundHttpException;
         }
 

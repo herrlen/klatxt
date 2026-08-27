@@ -53,6 +53,20 @@ class Comment extends Model
      * Der Kommentar bleibt als Notiz stehen: die Antworten darunter
      * gehoeren anderen und wuerden sonst im Nichts haengen.
      */
+    /**
+     * Ist der Wortlaut dieser Antwort oeffentlich zu lesen?
+     *
+     * Zwei Bedingungen: sie selbst darf nicht entfernt sein, und der
+     * Beitrag, an dem sie haengt, muss lesbar sein. Der zweite Teil ist
+     * der leicht zu uebersehende - eine Antwort unter einem entfernten
+     * Beitrag ist mit ihm verschwunden, auch wenn an ihr selbst nichts
+     * steht.
+     */
+    public function isPubliclyReadable(): bool
+    {
+        return ! $this->isRemoved() && $this->post?->isPubliclyReadable() === true;
+    }
+
     public function isRemoved(): bool
     {
         return $this->removed_at !== null;

@@ -40,7 +40,25 @@ class CommentResource extends JsonResource
             'position' => $this->position,
             'depth' => $this->depth,
 
-            'body' => $this->body,
+            /*
+             * Von der Moderation entfernt.
+             *
+             * Der Wortlaut kommt dann NICHT mit - fuer niemanden, auch
+             * nicht fuer angemeldete Konten. Das Web ersetzt ihn durch eine
+             * Notiz (comment.blade.php), und die API muss dasselbe tun:
+             * eine Entfernung, die sich ueber einen zweiten Kanal
+             * rueckgaengig machen laesst, ist keine.
+             *
+             * Die Zeile stand hier zuerst nicht, und das war ein Fehler
+             * derselben Sorte wie beim Meldeformular: die Schutzschicht lag
+             * im Web in der View, und die API hat keine View. Der Datensatz
+             * bleibt absichtlich stehen, damit die Antworten darunter
+             * nachvollziehbar bleiben - also liegt der Text da und wird
+             * ausgeliefert, wenn ihn niemand zurueckhaelt.
+             */
+            'removed' => $this->isRemoved(),
+
+            'body' => $this->isRemoved() ? null : $this->body,
 
             // Kann null sein - anonymisiert nach einer Kontoloeschung.
             'author' => $this->whenLoaded(
@@ -53,16 +71,25 @@ class CommentResource extends JsonResource
              * Die Haltung, sofern der Umschalter an ist
              * (klatxt.features.stance_selector). Ist er aus, steht hier
              * null - und nicht etwa ein geratener Wert.
+             *
+             * Bei einem entfernten Kommentar faellt sie weg: sie ist eine
+             * Aussage ueber einen Text, den es nicht mehr gibt.
              */
-            'stance' => $this->stance,
+            'stance' => $this->isRemoved() ? null : $this->stance,
 
-            'agree_count' => $this->agree_count,
-            'dissent_count' => $this->dissent_count,
-            'controversy' => $this->controversy,
+            /*
+             * Die Zahlen eines entfernten Kommentars fallen weg - das Web
+             * zeigt an seiner Stelle nur die Notiz, ohne Balken und ohne
+             * Zaehler. Ein Stand ohne den Text, auf den er sich bezieht,
+             * ist keine Auskunft, sondern ein Rest.
+             */
+            'agree_count' => $this->isRemoved() ? null : $this->agree_count,
+            'dissent_count' => $this->isRemoved() ? null : $this->dissent_count,
+            'controversy' => $this->isRemoved() ? null : $this->controversy,
 
             // Dasselbe Fenster wie beim Beitrag, nie laenger als seines.
-            'voting_open' => ! $this->votingClosed(),
-            'votes_close_at' => $this->votes_close_at?->toAtomString(),
+            'voting_open' => $this->isRemoved() ? false : ! $this->votingClosed(),
+            'votes_close_at' => $this->isRemoved() ? null : $this->votes_close_at?->toAtomString(),
 
             'created_at' => $this->created_at?->toAtomString(),
 
