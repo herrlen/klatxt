@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Double-Opt-in ueber MustVerifyEmail: ohne bestaetigte Adresse gibt es
@@ -28,8 +29,13 @@ use Illuminate\Notifications\Notifiable;
  */
 class User extends Authenticatable implements MustVerifyEmailContract
 {
+    /*
+     * HasApiTokens: die Bearer-Token der Apps (A9). Es gibt keine zweite
+     * Kontoart fuer die API - dasselbe Konto, dasselbe Passwort, nur ein
+     * anderer Weg hinein.
+     */
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Kein Feld fuer Profilbild oder Avatar, kein Punktestand, kein Karma -

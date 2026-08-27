@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\CursorPaginator as ConcreteCursorPaginator;
 use RuntimeException;
 
 class PostService
@@ -209,11 +211,72 @@ class PostService
      * Die Beitragsliste. Eager Loading von Konto und Thema, damit der Feed
      * keine N+1-Abfragen ausloest; die Stimmen stehen denormalisiert am
      * Beitrag und werden nicht aggregiert.
+     *
+     * Der Filter steht in listQuery() und damit an derselben Stelle wie fuer
+     * feedCursor(): wer die Liste enger oder weiter zieht, aendert Web und
+     * API in einem Schritt. Nummeriert geblaettert wird trotzdem nur hier,
+     * die Begruendung steht an feedCursor().
      */
     public function feed(?string $sort = null, ?Topic $topic = null, int $perPage = 20): LengthAwarePaginator
     {
         $sortierung = $this->resolveSort($sort);
 
+        return $this->listQuery($topic)
+            ->sorted($sortierung)
+            ->paginate($perPage);
+    }
+
+    /**
+     * Dieselbe Liste wie feed(), aber cursorbasiert - fuer die API (A9).
+     *
+     * Eine eigene Methode und nicht die Umstellung von feed(): das Web
+     * blaettert nummeriert, und die Kommentarseiten aus F1 (/{slug}/seite/2)
+     * haengen an derselben Bauart. feed() global auf cursorPaginate() zu
+     * heben, haette beides mitgerissen - fuer einen Gewinn, den nur die API
+     * hat.
+     *
+     * Die Abfrage dahinter ist dieselbe wie im Web: beide holen sie aus
+     * listQuery(). Unterschiedlich ist nur das Blaettern.
+     *
+     * Warum Cursor ueberhaupt: bei OFFSET verschieben sich Eintraege
+     * zwischen zwei Seiten, sobald sich die Menge aendert - und bei
+     * "umstritten" aendert sie sich mit jeder Stimme. Ein Client saehe
+     * denselben Beitrag zweimal oder gar nicht.
+     *
+     * Der Rueckgabetyp ist die konkrete Klasse und nicht das Interface:
+     * nur sie kennt getCollection(), und die Aufrufer brauchen das, um die
+     * eigene Stimme an jeden Beitrag der Seite zu haengen.
+     *
+     * @return ConcreteCursorPaginator<int, Post>
+     */
+    public function feedCursor(?string $sort = null, ?Topic $topic = null, int $perPage = 20): ConcreteCursorPaginator
+    {
+        $sortierung = $this->resolveSort($sort);
+
+        /*
+         * Der Cursor braucht eine eindeutige, stabile Sortierspalte als
+         * letztes Kriterium. sorted() endet je nach Wahl auf created_at
+         * oder controversy - beide sind nicht eindeutig, und zwei Beitraege
+         * mit demselben Wert brechen die Reihenfolge zwischen zwei Seiten.
+         * Die id haengt deshalb immer hinten dran.
+         */
+        return $this->listQuery($topic)
+            ->sorted($sortierung)
+            ->orderByDesc('id')
+            ->cursorPaginate($perPage);
+    }
+
+    /**
+     * Die gemeinsame Abfrage hinter feed() und feedCursor().
+     *
+     * Entwuerfe, entfernte und zurueckgezogene Beitraege fallen hier heraus -
+     * an einer Stelle, damit die API nicht versehentlich mehr zeigt als das
+     * Web.
+     *
+     * @return Builder<Post>
+     */
+    private function listQuery(?Topic $topic = null): Builder
+    {
         return Post::query()
             ->published()
             ->notRemoved()->notWithdrawn()
@@ -233,9 +296,7 @@ class PostService
              * entschieden wird, geht vor.
              */
             ->with(['user:id,pseudonym', 'topic:id,name,slug'])
-            ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id))
-            ->sorted($sortierung)
-            ->paginate($perPage);
+            ->when($topic !== null, fn ($query) => $query->where('topic_id', $topic->id));
     }
 
     /**

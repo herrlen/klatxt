@@ -79,6 +79,48 @@ class VoteService
     }
 
     /**
+     * Nimmt eine abgegebene Stimme zurueck (API: DELETE /votes/{id}).
+     *
+     * cast() kann das auch - dieselbe Richtung noch einmal zu waehlen
+     * entfernt die Stimme. Fuer das Web ist das richtig: dort ist der Pfeil
+     * ein Umschalter, und es gibt nur einen Knopf.
+     *
+     * Ueber die API waere es die falsche Bauart. Ein DELETE, das intern
+     * "waehle dasselbe noch einmal" bedeutet, ist nicht idempotent: wer ihn
+     * zweimal schickt - nach einem Verbindungsabbruch etwa - hat beim
+     * zweiten Mal wieder abgestimmt. Genau das darf ein DELETE nicht.
+     *
+     * Deshalb hier ausdruecklich: entfernen, wenn da; sonst nichts tun.
+     *
+     * Das Bewertungsfenster gilt auch fuer die Ruecknahme, aus demselben
+     * Grund wie in cast(): nach Ablauf steht der Stand fest, und "fest"
+     * heisst auch, dass eine bereits abgegebene Stimme nicht mehr
+     * verschwindet.
+     */
+    public function withdraw(User $user, Vote $vote): void
+    {
+        if ($vote->user_id !== $user->id) {
+            throw new InvalidArgumentException('Diese Stimme gehoert einem anderen Konto.');
+        }
+
+        $votable = $vote->votable;
+
+        if ($votable instanceof Post || $votable instanceof Comment) {
+            if ($votable->votingClosed()) {
+                throw new VotingClosed;
+            }
+        }
+
+        DB::transaction(function () use ($vote, $votable): void {
+            $vote->delete();
+
+            if ($votable !== null) {
+                $this->refreshCounts($votable);
+            }
+        });
+    }
+
+    /**
      * Zaehlt die Stimmen neu aus und schreibt sie samt Umstritten-Wert
      * zurueck. Bewusst neu gezaehlt statt hoch- und runtergezaehlt: beim
      * Richtungswechsel muessten sonst zwei Zaehler gleichzeitig stimmen.
