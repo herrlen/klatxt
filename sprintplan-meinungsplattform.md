@@ -44,12 +44,18 @@ diagnostiziert.
    Beliebtheitssortierung ist, ist als dokumentierte Lockerung in A1
    vermerkt: zulässig als Option, nie als Standard.
 
-2. **API-first.** A9: „API-first ist Pflicht, von Anfang an", inklusive
-   `/api/v1/…`, Sanctum-Token und `DELETE /api/v1/account`. Der Sprintplan
-   führt „öffentliche API" unter *Bewusst nicht im MVP*. Es gibt heute keine
-   `routes/api.php`. Solange keine App gebaut wird, kostet die API Zeit ohne
-   Nutzen — aber die Regel sagt etwas anderes, und ein nachträglich
-   aufgesetzter API-Vertrag wird teuer. Entscheiden, nicht aussitzen.
+   **Seit dem 8. August 2026 gilt das so nicht mehr:** `neu` ist zurück und
+   ist die Voreinstellung, `umstritten` bleibt wählbar und steht im Wähler an
+   erster Stelle. Das ist die fünfte dokumentierte Lockerung in A1.
+   Verbindlich steht sie dort, nicht hier.
+
+2. ~~**API-first.**~~ **Entschieden und gebaut, 26./27. August 2026.** Die
+   Regel hat sich gegen den Sprintplan durchgesetzt, nicht umgekehrt: es gibt
+   `routes/api.php` mit 36 Endpunkten unter `/api/v1/`, Sanctum-Token und
+   `DELETE /api/v1/account`. Der Satz „ein nachträglich aufgesetzter
+   API-Vertrag wird teuer" hat sich bestätigt — die Arbeit hat vier Fehler
+   zutage gefördert, die im Web nicht sichtbar waren. Einzelheiten unter
+   *Stand 27. August 2026*.
 
 3. **Trainings-Crawler.** Siehe `docs/drittdienste.md`. Gesetzt ist derzeit
    „gesperrt", weil sich diese Richtung später öffnen lässt und die umgekehrte
@@ -62,10 +68,13 @@ diagnostiziert.
    Migration von den Produktionsdaten fern —, aber die Namen laufen damit
    auseinander. Wer das auflöst, schreibt eine eigene Migration.
 
-5. **Cursor-Paginierung.** A9 verlangt sie, `PostService::feed()` nutzt
-   `paginate()` und damit OFFSET. Der Auftrag vom 2. August nahm an, das sei
-   bereits erledigt — ist es nicht. Der Wechsel kostet die nummerierten
-   Seiten und berührt die geplante `/{slug}/seite/2`-Paginierung aus F1.
+5. ~~**Cursor-Paginierung.**~~ **Entschieden am 26. August 2026.** Nicht
+   global umgestellt, sondern getrennt: `feedCursor()` blättert für die API
+   mit `?cursor=`, `feed()` behält die nummerierten Seiten für das Web, an
+   denen auch `/{slug}/seite/2` aus F1 hängt. Die Abfrage dahinter teilen
+   sich beide über `PostService::listQuery()` — vorher stand sie doppelt, und
+   eine Filteränderung hätte nur eine Seite erreicht. Ein Test liest Web-Feed
+   und API-Liste im selben Durchgang.
 
 6. **Lighthouse CI und die übrigen Gates aus E8.** Larastan Level 6 läuft
    seit dem 2. August. Lighthouse CI braucht eine erreichbare URL und einen
@@ -196,6 +205,97 @@ als offene Punkte ohne Exit-Code, damit sie nicht nur hier stehen:
 3. **IndexNow-Schlüssel** erzeugen (`php artisan klatxt:indexnow-schluessel`)
    und in die Server-`.env` legen. Ohne ihn ist die Funktion gebaut, aber
    still.
+
+---
+
+## Stand 27. August 2026
+
+Was seit dem 23. August passiert ist. Der Abschnitt darüber bleibt stehen — er
+beschreibt einen Zustand, den es gab.
+
+**klatxt hat eine API.** 36 Endpunkte unter `/api/v1/`, Version im Pfad,
+Sanctum mit Bearer-Token, ein einheitliches Fehlerformat auch für 404 und 500,
+Rate Limits je Konto und je IP. `DELETE /api/v1/account` löscht wirklich,
+`GET /api/v1/account/export` liefert die Auskunft nach Art. 15 und 20.
+[`docs/api-v1.md`](docs/api-v1.md) beschreibt jeden Endpunkt mit Beispiel und
+ist die Vorlage, gegen die eine App gebaut wird.
+
+Damit ist Punkt 2 des Regelabgleichs erledigt, und zwar zugunsten von A9: der
+Sprintplan führte „öffentliche API" unter *Bewusst nicht im MVP*, die Regel
+verlangte sie ab Tag 1. Gebaut ist keine öffentliche API, sondern die
+Grundlage für eine App — derselbe Vertrag, ein anderer Zweck.
+
+**Web und App können dasselbe.** Jede Handlung, die im Browser geht, geht auch
+über die API. `tests/Feature/ApiParitaetTest.php` bildet jede Webroute auf
+ihren Endpunkt ab und fällt, sobald eine ohne die andere auftaucht; was in
+einer App keine Entsprechung hat, steht dort namentlich mit Grund. Die Regel
+dazu steht in A9 und in `CLAUDE.md`, samt dem Satz, der die drei schlimmsten
+Lücken beschrieben hat: **ein Fehlercode braucht einen Ausgang.** Wer sein
+Passwort vergessen hatte, kam ohne Browser nicht mehr ins Konto.
+
+**Der Meldeweg ist zurück im Web.** Am 8. August war das Formular entfernt
+worden, Meldungen liefen über die Kontaktadresse. Entschieden wurde die
+Rückkehr am 26. August, auf `main` liegt sie seit dem 27. — weil die API einen
+Meldeendpunkt braucht (Art. 16 Abs. 1 DSA
+verlangt einen leicht zugänglichen elektronischen Weg, und ein Verweis auf ein
+Postfach ist in einer App keiner). Die damalige Begründung ist nicht widerlegt,
+sondern überstimmt: sie galt für ein Web ohne App. Beide Wege führen in
+dasselbe Verfahren.
+
+**Blockieren ist zugelassen, in engen Grenzen.** Apples Guideline 1.2 verlangt
+es für Apps mit nutzergenerierten Inhalten; ohne das gibt es keine iOS-App.
+Der Widerspruchsbalken bleibt unberührt — die Stimme eines blockierten Kontos
+zählt weiter, in jeder Zahl. Keine Benachrichtigung, keine Zahl, keine Liste,
+keine Sortierung darauf; es blendet aus, es löscht nicht, und es ersetzt keine
+Meldung. Der Preis steht offen in A3: klatxt bekommt damit ein
+Personen-Feature, und die Liste darunter beginnt mit dem Satz, dass es keine
+geben soll.
+
+**Ein Beitrag kann sagen, wie er entstanden ist.** `digital_source_type` ist
+eine Selbstauskunft der schreibenden Person — freiwillig, nie vorbelegt, ohne
+Prüfung durch die Plattform. Anlass ist Art. 50 Abs. 4 KI-VO; die
+Offenlegungspflicht trifft die schreibende Person, klatxt stellt das Feld
+bereit. Das ist **nicht** der KI-Faktencheck weiter unten: der hätte klatxt
+über einen fremden Text urteilen lassen, hier sagt jemand etwas über den
+eigenen. Die Abgrenzung steht als eigener Absatz in A3.
+
+**Vier Fehler, die scharf waren, sind geschlossen:**
+
+- Der Datenexport wies **jede** Stimme als „widerspruch" aus — auch jede
+  Zustimmung. Der Vergleich lief gegen `'agree'`, die Werte heißen seit dem
+  1. August `like` und `dislike`. Eine falsche Auskunft nach Art. 15, keine
+  unvollständige.
+- `GET /api/v1/posts/{slug}/comments` gab den Wortlaut entfernter Kommentare
+  heraus, an jeden, ohne Token. Damit war jede Entfernung von jedem rückgängig
+  zu machen, der einen öffentlichen Slug kannte.
+- Das Meldeformular gab zurück, was die Moderation genommen hatte — es
+  wiederholt die Fundstelle und war damit eine zweite Leseansicht.
+- Die Kontolöschung **über die Website** ließ die App-Token stehen. `tokenable`
+  ist polymorph und hat keinen Fremdschlüssel, also räumt niemand hinterher
+  auf: personenbezogene Gerätenamen haben eine Löschung überlebt.
+
+Drei davon haben dieselbe Bauart: **die Schutzschicht lag im Web in einer
+Blade-View, und die API hat keine View.** Wer den nächsten Endpunkt baut,
+sucht zuerst danach.
+
+**Die Suite zählt 591 Tests** (2.864 Assertions). Pint, Larastan Level 6 und
+der Kontrast-Check laufen in der CI bei jedem Push.
+
+**Was offen ist, kann Code weiterhin nicht erledigen** — es sind dieselben drei
+Konten wie am 23. August: Uptime-Dienst, Search Console und Bing, IndexNow-
+Schlüssel. Dazu kommt ein `npm run build`, um den mitgelieferten CSS-Stand
+gegenzuprüfen; auf der Arbeitsmaschine fehlt `npm` im `PATH`.
+
+**Der nächste große Schritt ist die App selbst.** Der Vertrag steht, und er
+deckt ab, was Apple verlangt — Blockieren nach Guideline 1.2 und die
+In-App-Kontolöschung nach 5.1.1. Das ist ein eigenes Projekt mit eigenem Repo,
+kein Sprint hier.
+
+**Offen im Regelabgleich bleibt Punkt 4:** die Zählspalten heißen
+`agree_count` und `dissent_count`, die gespeicherten Werte `like` und
+`dislike`. Das war eine bewusste Entscheidung — sie hält die Migration von den
+Produktionsdaten fern —, und sie kostet weiterhin eine Übersetzung an jeder
+Stelle, die beides sieht. Genau dort steckte der Fehler im Datenexport.
 
 ---
 
@@ -730,6 +830,16 @@ Punkt für Punkt, Diffs zeigen.
 ## Bewusst nicht im MVP
 
 Bild- und Dateiuploads · Direktnachrichten · personalisierter Feed · Volltextsuche · Benachrichtigungen per E-Mail · Mobile App · Login über Drittanbieter · öffentliche API · KI-Faktencheck der Kommentare
+
+> **Nachtrag (27. August 2026):** Drei Einträge dieser Zeile stimmen nicht mehr.
+> **Volltextsuche** gibt es seit Sprint 7, **Benachrichtigungen per E-Mail** seit
+> dem 23. August als Themen-Abo (einmal täglich, nach Strittigkeit sortiert, kein
+> Newsletter), und die **API** steht seit dem 27. August — nicht als öffentliche,
+> sondern als Grundlage für die App. Die **Mobile App** selbst ist weiterhin
+> nicht gebaut; sie ist jetzt der nächste Schritt und ein eigenes Projekt.
+> Bilduploads, Direktnachrichten, personalisierter Feed und Drittanbieter-Login
+> bleiben draußen — die letzten beiden nicht als Rückstand, sondern nach A1
+> und A3.
 
 Der KI-Faktencheck, über den du am Anfang gesprochen hast, gehört bewusst nach dem MVP. Automatisiert generierte Gegendarstellungen auf einer Meinungsplattform werfen eigene Fragen auf — Kennzeichnungspflicht, Haftung für die generierte Aussage, und die Frage, ob du damit die Neutralität als Hostingdienst aufgibst. Das ist ein eigenes Projekt mit eigenem Rechtsrahmen, kein Feature in Sprint 4.
 
