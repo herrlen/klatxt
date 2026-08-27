@@ -107,6 +107,15 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->isSuspended() ? $this->suspended_until : null;
     }
 
+    /**
+     * Der Generic steht hier und nicht als Baseline-Eintrag: ohne ihn ist
+     * jeder Beitrag aus dieser Beziehung fuer die statische Analyse ein
+     * blankes Model, und jeder Spaltenzugriff darauf ein Fehlalarm, den
+     * dann jemand unterdruecken muss. Drei Zeilen PHPDoc sind ehrlicher -
+     * dieselbe Ueberlegung wie am Post-Modell.
+     *
+     * @return HasMany<Post, $this>
+     */
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

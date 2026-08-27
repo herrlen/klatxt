@@ -220,6 +220,7 @@ Entwürfe, entfernte und zurückgezogene Beiträge stehen in keiner Liste.
     "body": "Wer zwoelf Quadratmeter oeffentliche Flaeche mietet, …",
     "author": { "pseudonym": "hallenbad" },
     "topic": { "name": "Politik", "slug": "politik" },
+    "digital_source_type": null,
     "agree_count": 0,
     "dissent_count": 0,
     "comment_count": 2,
@@ -236,6 +237,18 @@ Entwürfe, entfernte und zurückgezogene Beiträge stehen in keiner Liste.
 **`author` kann `null` sein.** Nach einer Kontolöschung bleibt der Beitrag
 anonym stehen. Der Client muss diesen Fall können — es gibt bewusst keinen
 Platzhalternamen.
+
+**`digital_source_type` ist eine Angabe der schreibenden Person, kein Befund
+der Plattform.** klatxt prüft nichts nach und kennzeichnet nichts von sich
+aus. Werte: `human`, `ai_assisted`, `ai_generated` — oder `null`.
+
+`null` heißt **„nicht gesagt"** und nicht „selbst geschrieben". Ein Client, der
+daraus `human` macht, erfindet eine Aussage. Bei `null` gehört an den Beitrag
+nichts, auch kein Platzhalter. Ist ein Wert gesetzt, zeigt der Client ihn als
+das an, was er ist: eine Angabe der schreibenden Person.
+
+Der Anlass ist Art. 50 Abs. 4 KI-VO. Die Offenlegungspflicht trifft die
+schreibende Person, nicht die Plattform; die API trägt die Angabe nur weiter.
 
 **`agree_count`, `dissent_count` und `controversy`** kommen aus
 denormalisierten Spalten, nie aus einem `COUNT` (A10).
@@ -375,6 +388,7 @@ Rechtstexten. Jede dieser Hürden hat ihren eigenen Fehlercode.
   "title": "Anwohnerparken zu subventionieren ist Umverteilung nach oben",
   "body": "Wer zwoelf Quadratmeter oeffentliche Flaeche mietet, …",
   "topic": "politik",
+  "digital_source_type": null,
   "status": "published"
 }
 ```
@@ -386,6 +400,12 @@ Rechtstexten. Jede dieser Hürden hat ihren eigenen Fehlercode.
 | `title` | 15–120 Zeichen |
 | `body` | 200–5000 Zeichen |
 | `topic` | Slug aus `/topics`, Pflicht beim Veröffentlichen |
+| `digital_source_type` | `human`, `ai_assisted`, `ai_generated` oder `null` — freiwillig |
+
+**`digital_source_type` wird nie vorbelegt.** Wer das Feld wegläßt, hat nichts
+gesagt, und der Server macht daraus kein `human`. Ein Client, der beim
+Schreiben eine Vorauswahl trifft, legt der schreibenden Person eine Aussage in
+den Mund.
 
 Gezählt wird über `mb_strlen`, nicht in Bytes. Die Zahlen stehen in
 `config/klatxt.php` und gelten identisch in Datenbank, Server-Validierung und
@@ -400,9 +420,17 @@ bekommt **keinen Slug** und ist über die API nicht abrufbar — er hat keine
 
 ### `PATCH /api/v1/posts/{slug}`
 
-Nur den eigenen Beitrag. Alle drei Felder sind Pflicht, mit den vollen
-Grenzen — ein veröffentlichter Beitrag fällt nicht auf Entwurfsniveau zurück,
-nur weil er bearbeitet wird.
+Nur den eigenen Beitrag. `title`, `body` und `topic` sind Pflicht, mit den
+vollen Grenzen — ein veröffentlichter Beitrag fällt nicht auf Entwurfsniveau
+zurück, nur weil er bearbeitet wird.
+
+**`digital_source_type` ist hier optional und verhält sich anders als die
+drei:** fehlt das Feld, bleibt die bestehende Angabe stehen; steht es mit
+`null` da, wird sie zurückgenommen. Ein `PATCH` korrigiert, er ersetzt nicht —
+ohne diese Unterscheidung wäre jede Titelkorrektur zugleich ein stilles
+Zurücknehmen der Auskunft. Eine geänderte Angabe setzt `edited_at`, auch wenn
+sich am Text kein Wort ändert: die Auskunft richtigzustellen ist eine
+Bearbeitung.
 
 **Der Slug ändert sich nie**, auch nicht bei einer Titeländerung. Nach der
 Veröffentlichung ist er unveränderlich (F3): sonst bräche jede geteilte URL —
@@ -640,20 +668,27 @@ Client sollte es nicht nachbauen.
 Diese Punkte sind beim Bau der API aufgefallen und **nicht** eigenmächtig
 entschieden worden.
 
-### 1. `digital_source_type` — nicht gebaut
+### 1. `digital_source_type` — erledigt am 27. August 2026
 
-Der Auftrag verlangte, dieses Feld im Post-Endpunkt zu akzeptieren und zu
-persistieren. **Die Spalte existiert nirgends** — nicht in einer Migration,
-nicht im Modell, nicht in der Konfiguration, nicht in der Dokumentation.
+Beim Bau der API gab es die Spalte nirgends, und sie wurde bewusst nicht
+angelegt: A11 verlangt für jedes Feld ein benanntes Nutzungsszenario, und jede
+Spalte mit Personenbezug braucht in der Migration einen Kommentar mit Zweck und
+Löschfrist. Ohne Festlegung, was das Feld bedeutet und welche Werte es kennt,
+ließ sich weder das eine noch das andere schreiben.
 
-Sie wurde bewusst **nicht** angelegt. A11 verlangt für jedes Feld ein benanntes
-Nutzungsszenario, und jede Spalte mit Personenbezug braucht in der Migration
-einen Kommentar mit Zweck und Löschfrist. Ohne eine Festlegung, was das Feld
-bedeutet und welche Werte es kennt, ließe sich weder das eine noch das andere
-schreiben.
+**Entschieden und gebaut:** eine **Selbstauskunft der schreibenden Person**,
+freiwillig, ohne Vorbelegung, ohne Prüfung durch die Plattform. Werte `human`,
+`ai_assisted`, `ai_generated` aus `klatxt.digital_source.available`, `null`
+heißt „nicht gesagt". Anlass ist Art. 50 Abs. 4 KI-VO; die Pflicht trifft die
+schreibende Person, klatxt stellt das Feld bereit.
 
-**Zu klären:** Bedeutung, Wertebereich, Nutzungsszenario. Danach eine
-Migration, eine Ergänzung in `PostResource` und eine Validierungsregel.
+Das ist **nicht** der KI-Faktencheck aus A3: der hätte klatxt über einen
+fremden Text urteilen lassen. Hier sagt jemand selbst etwas über den eigenen,
+und niemand widerspricht. Die Abgrenzung steht als eigener Absatz in A3 und in
+`CLAUDE.md`.
+
+Web und App zeigen dasselbe Feld — sonst hätte die App wieder eine Funktion,
+die die Website nicht hat.
 
 ### 2. Der Melde-Endpunkt hat kein Gegenstück im Web — entschieden
 

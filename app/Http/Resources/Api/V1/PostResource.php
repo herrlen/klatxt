@@ -72,6 +72,24 @@ class PostResource extends JsonResource
              * "zustimmung" und "widerspruch", im Code steht Englisch (A2,
              * A13).
              */
+            /*
+             * Die Selbstauskunft, wie der Text entstanden ist - oder null,
+             * wenn nichts gesagt wurde.
+             *
+             * Eine Angabe der schreibenden Person, kein Befund: klatxt
+             * prueft nichts nach und kennzeichnet nichts von sich aus. Ein
+             * Client zeigt den Wert an, wenn er gesetzt ist, und erfindet
+             * bei null nichts - "nicht gesagt" ist nicht dasselbe wie
+             * "selbst geschrieben".
+             *
+             * Warum es das Feld ueberhaupt gibt: Art. 50 Abs. 4 KI-VO
+             * verlangt die Offenlegung von KI-erzeugtem Text zu
+             * Angelegenheiten von oeffentlichem Interesse. Die Pflicht
+             * trifft die schreibende Person, nicht die Plattform; die API
+             * traegt die Angabe nur weiter.
+             */
+            'digital_source_type' => $this->digital_source_type,
+
             'agree_count' => $this->agree_count,
             'dissent_count' => $this->dissent_count,
             'comment_count' => $this->comment_count,

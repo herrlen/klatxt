@@ -11,6 +11,8 @@
     // Veroeffentlichung zurueck.
     $veroeffentlicht = $bearbeitet && ! $post->isDraft();
 
+    $quellen = (array) config('klatxt.digital_source.available');
+
     $ueberschrift = match (true) {
         $veroeffentlicht => 'beitrag bearbeiten',
         $bearbeitet => 'entwurf',
@@ -122,6 +124,42 @@
                 <span class="field__error">{{ $message }}</span>
             @enderror
         </fieldset>
+
+        {{-- Selbstauskunft zur Entstehung. Freiwillig, und "keine angabe"
+             steht als erste Möglichkeit oben: sie ist der Ausgangszustand,
+             und ein vorbelegtes "selbst geschrieben" wäre eine Behauptung,
+             die niemand aufgestellt hat.
+
+             Ein <select> und keine Radiobuttons wie beim Thema: die Angabe
+             ist die seltene Ausnahme, nicht der Regelfall, und vier Zeilen
+             Auswahl unter dem Textfeld nähmen dem Thema den Platz. --}}
+        <div class="field write">
+            <label class="field__label" for="digital_source_type">
+                {{ __('klatxt.post.source.label') }}
+            </label>
+
+            <span class="field__hint" id="digital_source_type-hint">
+                {{ __('klatxt.post.source.hint') }}
+            </span>
+
+            <select class="field__input"
+                    id="digital_source_type"
+                    name="digital_source_type"
+                    aria-describedby="digital_source_type-hint">
+                <option value="">{{ __('klatxt.post.source.none') }}</option>
+
+                @foreach ($quellen as $quelle)
+                    <option value="{{ $quelle }}"
+                            @selected(old('digital_source_type', $post?->digital_source_type) === $quelle)>
+                        {{ __('klatxt.post.source.option.'.$quelle) }}
+                    </option>
+                @endforeach
+            </select>
+
+            @error('digital_source_type')
+                <span class="field__error">{{ $message }}</span>
+            @enderror
+        </div>
 
         <p class="empty-note">
             @if ($veroeffentlicht)

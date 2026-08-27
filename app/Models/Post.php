@@ -37,7 +37,7 @@ class Post extends Model
     /** @use HasFactory<PostFactory> */
     use HasAuthor, HasFactory, HasVotingWindow;
 
-    protected $fillable = ['user_id', 'topic_id', 'title', 'slug', 'body', 'published_at'];
+    protected $fillable = ['user_id', 'topic_id', 'title', 'slug', 'body', 'digital_source_type', 'published_at'];
 
     protected function casts(): array
     {

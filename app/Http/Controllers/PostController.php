@@ -228,6 +228,7 @@ class PostController extends Controller
                 (string) $request->input('title', ''),
                 (string) $request->input('body', ''),
                 $topic,
+                $request->input('digital_source_type'),
             );
 
             return redirect()
@@ -241,6 +242,7 @@ class PostController extends Controller
             (string) $request->input('body', ''),
             $topic,
             $draft,
+            $request->input('digital_source_type'),
         );
 
         if (! $request->wantsToPublish()) {

@@ -94,6 +94,10 @@ class ExportUserData
                     'text' => $post->body,
                     'thema' => $post->topic?->name,
                     'status' => $post->isDraft() ? 'entwurf' : 'veroeffentlicht',
+                    // Die eigene Angabe zur Entstehung gehoert zur Auskunft:
+                    // sie stammt von der betroffenen Person und haengt an
+                    // ihrem Beitrag. null heisst, dass nichts gesagt wurde.
+                    'entstehung' => $post->digital_source_type,
                     'veroeffentlicht_am' => $post->published_at?->toAtomString(),
                     'erstellt_am' => $post->created_at?->toAtomString(),
                     'zustimmung' => $post->agree_count,

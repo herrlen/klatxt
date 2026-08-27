@@ -184,6 +184,43 @@ return [
     ],
 
     /*
+     * Selbstauskunft zur Entstehung des Textes.
+     *
+     * Eine Angabe der schreibenden Person, keine Pruefung: klatxt sieht
+     * einem Text nicht an, wie er entstanden ist, und behauptet das auch
+     * nicht. Das ist ausdruecklich NICHT der KI-Faktencheck, der am
+     * 9. August 2026 aus dem Projekt genommen wurde - der haette Inhalte
+     * maschinell bewertet. Hier sagt jemand selbst etwas ueber den eigenen
+     * Text, und niemand widerspricht ihm.
+     *
+     * Der Grund fuer das Feld ist Art. 50 Abs. 4 KI-VO: wer einen mit KI
+     * erzeugten Text zu einer Angelegenheit von oeffentlichem Interesse
+     * veroeffentlicht, muss das offenlegen. Auf einer Meinungsplattform ist
+     * das der Regelfall und nicht die Ausnahme. Die Pflicht trifft die
+     * schreibende Person; klatxt stellt nur das Feld bereit, ueber das sie
+     * ihr nachkommen kann.
+     *
+     * Freiwillig, und ohne Angabe steht nichts am Beitrag. Ein automatisch
+     * gesetztes 'human' waere eine Behauptung, die niemand aufgestellt hat -
+     * dieselbe Sorte erfundene Angabe wie ein aufgefuellter Zaehler.
+     *
+     * Die Werte sind an IPTC DigitalSourceType angelehnt, aber kurz
+     * gespeichert statt als lange URI. Die Spalte ist bewusst ein String
+     * und kein ENUM: die Liste steht hier, und ein neuer Wert soll keine
+     * Migration brauchen. Server-Validierung ist die Wahrheit (E4).
+     */
+    'digital_source' => [
+        'available' => [
+            // selbst geschrieben
+            'human',
+            // selbst geschrieben, mit KI ueberarbeitet
+            'ai_assisted',
+            // von einer KI erzeugt
+            'ai_generated',
+        ],
+    ],
+
+    /*
      * Konto und Registrierung.
      */
     'account' => [

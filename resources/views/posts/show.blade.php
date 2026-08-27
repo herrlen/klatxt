@@ -209,6 +209,23 @@
             <p class="deleted-note">{{ __('klatxt.post.withdrawn_note') }}</p>
         @else
             <x-body-text :text="$post->body" itemprop="text"/>
+
+            {{-- Die Selbstauskunft, wie der Text entstanden ist. Unter dem
+                 Text und nicht darüber: sie gehört zu ihm, ersetzt ihn aber
+                 nicht, und niemand soll erst an einem Etikett vorbei.
+
+                 Ohne Angabe steht hier nichts - weder ein Hinweis noch ein
+                 Platzhalter. "Nicht gesagt" ist nicht dasselbe wie "selbst
+                 geschrieben", und die Oberfläche behauptet keins von beidem.
+
+                 An einem entfernten oder zurückgezogenen Beitrag fehlt der
+                 Hinweis mit dem Text: eine Angabe zur Entstehung eines
+                 Textes, den es nicht mehr gibt, sagt nichts. --}}
+            @if ($post->digital_source_type !== null)
+                <p class="meta" style="margin-top: var(--space-sm)">
+                    {{ __('klatxt.post.source.notice.'.$post->digital_source_type) }}
+                </p>
+            @endif
         @endif
 
         {{-- Antworten steht allen offen, bearbeiten nur dem eigenen Konto.

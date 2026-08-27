@@ -301,7 +301,7 @@ it('gibt kein feld aus, das nicht im vertrag steht', function (): void {
     $daten = $this->getJson('/api/v1/posts/'.$this->post->slug)->assertOk()->json('data');
 
     expect(array_keys($daten))->toEqualCanonicalizing([
-        'slug', 'title', 'body', 'author', 'topic',
+        'slug', 'title', 'body', 'author', 'topic', 'digital_source_type',
         'agree_count', 'dissent_count', 'comment_count', 'controversy',
         'voting_open', 'votes_close_at', 'published_at', 'edited_at',
     ]);
