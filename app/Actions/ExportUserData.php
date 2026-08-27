@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Post;
 use App\Models\User;
+use App\Models\Vote;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -117,7 +118,17 @@ class ExportUserData
                 ->orderBy('created_at')
                 ->get()
                 ->map(fn ($vote): array => [
-                    'richtung' => $vote->value === 'agree' ? 'zustimmung' : 'widerspruch',
+                    /*
+                     * Gegen die Konstante vergleichen, nicht gegen ein
+                     * Literal: die gespeicherten Werte hiessen bis zum
+                     * 1. August 2026 agree und dissent und heissen seither
+                     * like und dislike. Ein Vergleich gegen 'agree' hat die
+                     * Umbenennung ueberlebt und jede Zustimmung als
+                     * Widerspruch ausgewiesen - eine falsche Auskunft nach
+                     * Art. 15 DSGVO ueber die Meinungsaeusserung der
+                     * betroffenen Person.
+                     */
+                    'richtung' => $vote->value === Vote::LIKE ? 'zustimmung' : 'widerspruch',
                     'auf' => $vote->votable_type === Post::class ? 'beitrag' : 'kommentar',
                     'titel' => $vote->votable?->title ?? $vote->votable?->post?->title,
                     'abgegeben_am' => $vote->created_at?->toAtomString(),
