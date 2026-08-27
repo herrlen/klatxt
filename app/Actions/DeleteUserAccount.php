@@ -59,6 +59,21 @@ class DeleteUserAccount
                 'votes_deleted' => $user->votes()->count(),
                 'consents_deleted' => $user->consents()->count(),
 
+                /*
+                 * Die Zugriffstoken der App.
+                 *
+                 * Sie haengen polymorph am Konto und haben deshalb keinen
+                 * Fremdschluessel, der sie mitnehmen koennte - sie muessen
+                 * ausdruecklich geloescht werden, und das geschieht ein
+                 * paar Zeilen weiter unten.
+                 *
+                 * Gezaehlt gehoeren sie, weil ein Token den Geraetenamen
+                 * traegt, den jemand selbst vergeben hat ("iPhone von
+                 * Len"). Das ist ein personenbezogenes Datum, und der
+                 * Nachweis nach Art. 17 soll sagen, was geloescht wurde.
+                 */
+                'tokens_deleted' => $user->tokens()->count(),
+
                 // Beide Richtungen: die eigenen Abos und die Beziehungen,
                 // in denen dieses Konto das gefolgte ist. Sie verschwinden
                 // ueber cascadeOnDelete mit der Zeile, gezaehlt werden sie
@@ -78,6 +93,22 @@ class DeleteUserAccount
             ];
 
             $user->votes()->delete();
+
+            /*
+             * Die Token hier und nicht im API-Controller.
+             *
+             * Dort standen sie bis zum 27. August 2026, und damit galten
+             * sie nur fuer den einen Weg: wer sein Konto ueber die Website
+             * loeschte, liess seine App-Token stehen. tokenable ist
+             * polymorph und hat keinen Fremdschluessel, es raeumt also
+             * auch niemand hinterher auf - die Zeilen samt Geraetenamen
+             * blieben liegen.
+             *
+             * Eine Loeschung, die davon abhaengt, welchen Knopf jemand
+             * gedrueckt hat, ist keine. Sie steht deshalb an der Stelle,
+             * die beide Wege gemeinsam haben.
+             */
+            $user->tokens()->delete();
 
             // Nicht ueber die Beziehung, sondern direkt: ein Massenupdate
             // ohne Model-Events. Die Texte sollen unveraendert bleiben,

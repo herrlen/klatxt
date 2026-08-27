@@ -116,22 +116,18 @@ class AccountController extends Controller
         $user = $request->user();
 
         /*
-         * Erst alle Token widerrufen, dann loeschen - nicht andersherum.
+         * Die Token widerruft DeleteUserAccount, nicht dieser Controller.
          *
-         * Der Grund ist derselbe wie beim Auth::logout() im Web-Controller,
-         * nur eine Ebene tiefer: die Token haengen ueber tokenable am Konto,
-         * und eine Loeschung ueber die Beziehung nach dem delete() liefe ins
-         * Leere. Ausgeschrieben statt der Fremdschluesselregel ueberlassen,
-         * damit im Loeschweg sichtbar steht, dass die Zugaenge zuerst
-         * sterben.
+         * Bis zum 27. August 2026 standen sie hier - und galten damit nur
+         * fuer diesen einen Weg. Wer sein Konto ueber die Website loeschte,
+         * liess seine App-Token stehen. Jetzt liegen sie an der Stelle, die
+         * beide Wege gemeinsam haben, und werden dort auch gezaehlt.
          *
-         * Alle, nicht nur das benutzte: hier meldet sich niemand ab,
-         * hier verschwindet ein Konto. Ein Token, das ein geloeschtes Konto
+         * Alle, nicht nur das benutzte: hier meldet sich niemand ab, hier
+         * verschwindet ein Konto. Ein Token, das ein geloeschtes Konto
          * ueberlebt, waere ein Zugang ins Nichts - und im schlechteren Fall
          * ein Zugang zu einem spaeter neu vergebenen Schluessel.
          */
-        $user->tokens()->delete();
-
         $reference = $delete($user);
 
         return response()->json([

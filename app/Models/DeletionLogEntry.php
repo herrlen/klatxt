@@ -21,6 +21,7 @@ class DeletionLogEntry extends Model
         'comments_anonymised',
         'votes_deleted',
         'consents_deleted',
+        'tokens_deleted',
         'deleted_at',
     ];
 
