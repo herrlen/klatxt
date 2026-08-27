@@ -7,6 +7,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\DeleteUserAccount;
 use App\Actions\ExportUserData;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\CommentResource;
+use App\Http\Resources\Api\V1\PostResource;
+use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +27,62 @@ use Illuminate\Http\Request;
  */
 class AccountController extends Controller
 {
+    public function __construct(private readonly ProfileService $profiles) {}
+
+    /**
+     * Die eigenen Listen - dieselben Reiter wie unter /konto im Web.
+     *
+     * Ein Endpunkt mit Parameter statt fuenf Adressen: es ist eine Ansicht
+     * mit einem Umschalter, und fuenf Adressen fuer eine Ansicht waeren
+     * fuenf Stellen, an denen dieselbe Regel stehen muesste.
+     *
+     * Entwuerfe stehen ausdruecklich mit drin. Sie sind der einzige Inhalt,
+     * den ein Konto hat und ueber die API sonst nirgends sehen koennte:
+     * ein Entwurf hat keinen Slug und taucht in keiner Liste auf.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $reiter = match ($request->query('list')) {
+            'comments' => 'comments',
+            'replies' => 'replies',
+            'ratings' => 'ratings',
+            'drafts' => 'drafts',
+            default => 'posts',
+        };
+
+        $seite = match ($reiter) {
+            'comments' => $this->profiles->comments($user),
+            'replies' => $this->profiles->repliesReceived($user),
+            'ratings' => $this->profiles->rated($user),
+            'drafts' => $this->profiles->drafts($user),
+            default => $this->profiles->posts($user),
+        };
+
+        /*
+         * Beitraege und Entwuerfe sind Beitraege, alles andere sind
+         * Antworten. Die Zuordnung steht hier und nicht in der Resource:
+         * die Resource kennt ihren Typ, nicht den Reiter.
+         */
+        $daten = match ($reiter) {
+            // items() und nicht getCollection(): nur die konkrete Klasse
+            // kennt getCollection(), der Vertrag kennt items().
+            'posts', 'drafts' => PostResource::collection($seite->items())->resolve($request),
+            default => CommentResource::collection($seite->items())->resolve($request),
+        };
+
+        return response()->json([
+            'data' => $daten,
+            'meta' => [
+                'list' => $reiter,
+                'page' => $seite->currentPage(),
+                'pages' => $seite->lastPage(),
+                'total' => $seite->total(),
+            ],
+        ]);
+    }
+
     /**
      * Auskunft und Datenuebertragbarkeit (Art. 15 und 20 DSGVO).
      *

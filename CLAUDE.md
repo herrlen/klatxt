@@ -64,6 +64,24 @@ Absicht. Nicht „ergänzen".
   Aktivität, kein „142 Leute diskutieren gerade". Ein manipulierter Balken
   entwertet das einzige Element, das klatxt von allem anderen unterscheidet.
 
+## Web und App können dasselbe
+
+Jede Handlung, die im Browser geht, geht auch über `/api/v1/` — und
+umgekehrt. Eine Funktion, die es nur auf einer Seite gibt, ist eine zweite
+Wahrheit. Die Grenzen dahinter (Längen, Sortierungen, Bewertungsfenster,
+Limits) kommen aus `config/klatxt.php` und gelten auf beiden Wegen
+identisch; die API ist nie großzügiger als das Formular.
+
+Wer eine Web-Route ergänzt, zieht die API mit — `tests/Feature/ApiParitaetTest.php`
+hält die Zuordnung fest und fällt sonst. Was in einer App keine Entsprechung
+hat (Formularseiten, Darstellung, Sitemap und Co., Moderationsoberfläche),
+steht dort namentlich mit Grund.
+
+Und: **ein Fehlercode braucht einen Ausgang.** Lehnt die API mit
+`email_unverified` oder `consent_required` ab, gibt es einen Endpunkt, der
+das auflöst. Sonst sitzt die App fest. Die Einzelheiten stehen in A9 der
+Entwicklerregeln und in `docs/api-v1.md`.
+
 ## Sprache
 
 - Der Name ist **immer klein**: `klatxt`. Nie „Klatxt", nie „KLATXT".
