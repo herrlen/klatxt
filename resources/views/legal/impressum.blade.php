@@ -12,10 +12,10 @@
     statt eine Adresse zu zeigen, die niemand geprüft hat. Ein Impressum mit
     Platzhaltern ist nicht unvollständig, sondern falsch.
 
-    TODO(entscheidung): Erklärung zur Verbraucherschlichtung nach § 36 VSBG.
-    Ob eine Teilnahmepflicht besteht, hängt daran, ob klatxt als Unternehmer
-    betrieben wird und wie viele Beschäftigte es gibt - das ist keine
-    technische Frage und wird hier nicht geraten.
+    Die Sätze zur Streitbeilegung (§ 36 VSBG) sind der Wortlaut des
+    Betreibers und stehen deshalb hier und nicht in der Konfiguration.
+    Die Adresse der OS-Plattform ist roher Text, nicht anklickbar - wie
+    jede Adresse bei klatxt.
 --}}
 <x-legal-page title="impressum"
               description="Anbieterkennzeichnung nach § 5 DDG für klatxt.">
@@ -30,7 +30,7 @@
         </div>
     @endunless
 
-    <h2 class="eyebrow">anbieter</h2>
+    <h2 class="eyebrow">angaben gemäß § 5 ddg</h2>
     @if (($betreiber['name'] ?? '') !== '')
         <p class="body-text">{{ $betreiber['name'] }}</p>
     @endif
@@ -39,6 +39,9 @@
              gäbe es sonst ein {!! !!} auf einem Wert von außen. --}}
         <p class="body-text legal__address">{{ $betreiber['address'] }}</p>
     @endif
+    @if (($betreiber['representative'] ?? '') !== '')
+        <p class="body-text">Vertretungsberechtigte Geschäftsführerin: {{ $betreiber['representative'] }}</p>
+    @endif
 
     @if (($betreiber['email'] ?? '') !== '')
         <h2 class="eyebrow">kontakt</h2>
@@ -46,15 +49,31 @@
         <p class="body-text">{{ $betreiber['email'] }}</p>
     @endif
 
-    @if (($betreiber['register'] ?? '') !== '')
-        <h2 class="eyebrow">registereintrag</h2>
-        <p class="body-text">{{ $betreiber['register'] }}</p>
+    @if (($betreiber['register_number'] ?? '') !== '')
+        <h2 class="eyebrow">eintragung im handelsregister</h2>
+        @if (($betreiber['register_court'] ?? '') !== '')
+            <p class="body-text">Registergericht: {{ $betreiber['register_court'] }}</p>
+        @endif
+        <p class="body-text">Registernummer: {{ $betreiber['register_number'] }}</p>
     @endif
 
     @if (($betreiber['vat_id'] ?? '') !== '')
         <h2 class="eyebrow">umsatzsteuer-identifikationsnummer</h2>
+        <p class="body-text">Umsatzsteuer-Identifikationsnummer gemäß § 27 a Umsatzsteuergesetz:</p>
         <p class="body-text">{{ $betreiber['vat_id'] }}</p>
     @endif
+
+    <h2 class="eyebrow">eu-streitschlichtung</h2>
+    <p class="body-text">
+        Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung
+        (OS) bereit: https://ec.europa.eu/consumers/odr/.
+    </p>
+
+    <h2 class="eyebrow">verbraucherstreitbeilegung / universalschlichtungsstelle</h2>
+    <p class="body-text">
+        Zur Teilnahme an einem Streitbeilegungsverfahren vor einer
+        Verbraucherschlichtungsstelle sind wir nicht verpflichtet und nicht bereit.
+    </p>
 
     <h2 class="eyebrow">verantwortlich für den inhalt</h2>
     <p class="body-text">

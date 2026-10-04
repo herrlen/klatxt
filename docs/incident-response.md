@@ -12,7 +12,7 @@ wer zuständig ist, wohin gemeldet wird und welche Spuren es überhaupt gibt.
 
 ## Wer
 
-**Verantwortlicher:** Len Messerschmidt e.K., Norderreihe 21, 22767 Hamburg.
+**Verantwortlicher:** Studio Luy UG (haftungsbeschränkt), Norderreihe 21, 22767 Hamburg, vertreten durch die Geschäftsführerin Keren Suh.
 
 **Meldet und entscheidet:** der Betreiber selbst. Ein Einzelunternehmen hat
 keine zweite Instanz, an die etwas eskaliert werden könnte.

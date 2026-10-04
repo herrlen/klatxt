@@ -296,7 +296,9 @@ return [
          *   name     - Name samt Rechtsformzusatz
          *   address  - ladungsfaehige Anschrift, kein Postfach
          *   email    - unmittelbarer Kontakt
-         *   register - Registergericht und Registernummer (§ 5 Abs. 1 Nr. 4)
+         *   representative - Vertretungsberechtigte (§ 5 Abs. 1 Nr. 1)
+         *   register_court, register_number - Registergericht und
+         *            Registernummer (§ 5 Abs. 1 Nr. 4)
          *   vat_id   - USt-IdNr. nach § 27a UStG, sofern vorhanden
          *
          * Was hier bewusst NICHT steht: die Steuernummer. § 5 DDG verlangt
@@ -307,20 +309,22 @@ return [
          * einzige Pflicht zu erfuellen.
          */
         'operator' => [
-            'name' => env('KLATXT_OPERATOR_NAME', 'Len Messerschmidt e.K.'),
+            'name' => env('KLATXT_OPERATOR_NAME', 'Studio Luy UG (haftungsbeschränkt)'),
             'address' => env('KLATXT_OPERATOR_ADDRESS', "Norderreihe 21\n22767 Hamburg"),
             'email' => env('KLATXT_OPERATOR_EMAIL', 'hello@klatxt.de'),
 
-            /*
-             * TODO(entscheidung): Das Registergericht ist aus der Anschrift
-             * abgeleitet - Hamburg, also Amtsgericht Hamburg. Genannt wurde
-             * nur "HRA 131627". Bitte einmal gegen den Registerauszug
-             * pruefen; eine falsche Gerichtsangabe ist ein Fehler in einer
-             * Pflichtangabe.
-             */
-            'register' => env('KLATXT_OPERATOR_REGISTER', 'Amtsgericht Hamburg, HRA 131627'),
+            // Eine UG handelt durch ihre Geschaeftsfuehrung (§ 5 Abs. 1
+            // Nr. 1 DDG). Hier steht nur der Name; die Bezeichnung der
+            // Funktion steht im Impressum.
+            'representative' => env('KLATXT_OPERATOR_REPRESENTATIVE', 'Keren Suh'),
 
-            'vat_id' => env('KLATXT_OPERATOR_VAT_ID', 'DE349346603'),
+            // Gericht und Nummer getrennt, weil das Impressum sie in zwei
+            // Zeilen nennt. Die API fuehrt sie weiter als ein Feld
+            // `register` und setzt es daraus zusammen.
+            'register_court' => env('KLATXT_OPERATOR_REGISTER_COURT', 'Amtsgericht Hamburg'),
+            'register_number' => env('KLATXT_OPERATOR_REGISTER_NUMBER', 'HRB 195975'),
+
+            'vat_id' => env('KLATXT_OPERATOR_VAT_ID', 'DE459298622'),
         ],
     ],
 

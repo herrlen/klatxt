@@ -230,7 +230,7 @@ it('setzt die themen-abos ueber slugs und beendet sie mit einer leeren liste', f
 it('nennt die pflichtangaben nach paragraf 5 ddg und die adressen der rechtstexte', function (): void {
     $daten = $this->getJson('/api/v1/legal')->assertOk()->json('data');
 
-    expect($daten['operator'])->toHaveKeys(['name', 'address', 'email', 'register', 'vat_id'])
+    expect($daten['operator'])->toHaveKeys(['name', 'address', 'email', 'representative', 'register', 'vat_id'])
         ->and($daten['versions'])->toHaveKeys(['terms', 'privacy'])
         ->and($daten['documents'])->toHaveKeys(['imprint', 'privacy', 'terms', 'guidelines', 'contact']);
 

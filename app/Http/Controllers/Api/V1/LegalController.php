@@ -32,6 +32,12 @@ class LegalController extends Controller
         /** @var array<string, string> $betreiber */
         $betreiber = (array) config('klatxt.legal.operator');
 
+        // Seit v1 ein Feld: Gericht und Nummer, durch Komma getrennt.
+        $register = implode(', ', array_filter([
+            $betreiber['register_court'] ?? '',
+            $betreiber['register_number'] ?? '',
+        ], fn (string $teil): bool => $teil !== ''));
+
         return response()->json([
             'data' => [
                 /*
@@ -43,7 +49,8 @@ class LegalController extends Controller
                     'name' => $betreiber['name'] ?? '',
                     'address' => $betreiber['address'] ?? '',
                     'email' => $betreiber['email'] ?? '',
-                    'register' => $betreiber['register'] ?? '',
+                    'representative' => $betreiber['representative'] ?? '',
+                    'register' => $register,
                     'vat_id' => $betreiber['vat_id'] ?? '',
                 ],
 

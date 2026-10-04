@@ -505,7 +505,7 @@ noch kein Konto hat — er soll ihnen ja zustimmen.
 ```json
 {
   "data": {
-    "operator": { "name": "…", "address": "…", "email": "…", "register": "…", "vat_id": "…" },
+    "operator": { "name": "…", "address": "…", "email": "…", "representative": "…", "register": "…", "vat_id": "…" },
     "versions": { "terms": "1.0", "privacy": "1.0" },
     "documents": {
       "imprint": "https://klatxt.de/impressum",
@@ -525,7 +525,9 @@ neu formatieren — und beim nächsten Absatz anders. Die App zeigt sie unter
 ihrer Web-Adresse. Das ist derselbe Text, nicht ein zweiter.
 
 Die Anbieterkennzeichnung steht dagegen als Daten drin: sie muss **in der App
-selbst** stehen, nicht nur hinter einem Link.
+selbst** stehen, nicht nur hinter einem Link. `representative` ist der Name
+der vertretungsberechtigten Geschäftsführerin, `register` nennt
+Registergericht und Registernummer durch Komma getrennt.
 
 ---
 
