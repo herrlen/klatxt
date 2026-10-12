@@ -14,8 +14,8 @@
 
     Die Sätze zur Streitbeilegung (§ 36 VSBG) sind der Wortlaut des
     Betreibers und stehen deshalb hier und nicht in der Konfiguration.
-    Die Adresse der OS-Plattform ist roher Text, nicht anklickbar - wie
-    jede Adresse bei klatxt.
+    Kein Hinweis auf die OS-Plattform: sie ist seit dem 20.07.2025
+    eingestellt.
 --}}
 <x-legal-page title="impressum"
               description="Anbieterkennzeichnung nach § 5 DDG für klatxt.">
@@ -40,7 +40,7 @@
         <p class="body-text legal__address">{{ $betreiber['address'] }}</p>
     @endif
     @if (($betreiber['representative'] ?? '') !== '')
-        <p class="body-text">Vertretungsberechtigte Geschäftsführerin: {{ $betreiber['representative'] }}</p>
+        <p class="body-text">Inhaber: {{ $betreiber['representative'] }}</p>
     @endif
 
     @if (($betreiber['email'] ?? '') !== '')
@@ -59,20 +59,19 @@
 
     @if (($betreiber['vat_id'] ?? '') !== '')
         <h2 class="eyebrow">umsatzsteuer-identifikationsnummer</h2>
-        <p class="body-text">Umsatzsteuer-Identifikationsnummer gemäß § 27 a Umsatzsteuergesetz:</p>
-        <p class="body-text">{{ $betreiber['vat_id'] }}</p>
+        <p class="body-text">USt-IdNr. gemäß § 27a UStG: {{ $betreiber['vat_id'] }}</p>
     @endif
 
-    <h2 class="eyebrow">eu-streitschlichtung</h2>
-    <p class="body-text">
-        Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung
-        (OS) bereit: https://ec.europa.eu/consumers/odr/.
-    </p>
+    @if (($betreiber['representative'] ?? '') !== '')
+        <h2 class="eyebrow">verantwortlich nach § 18 abs. 2 mstv</h2>
+        <p class="body-text">{{ $betreiber['representative'] }}, Anschrift wie oben</p>
+    @endif
 
     <h2 class="eyebrow">verbraucherstreitbeilegung / universalschlichtungsstelle</h2>
     <p class="body-text">
-        Zur Teilnahme an einem Streitbeilegungsverfahren vor einer
-        Verbraucherschlichtungsstelle sind wir nicht verpflichtet und nicht bereit.
+        Wir sind nicht verpflichtet und nicht bereit, an einem
+        Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle
+        teilzunehmen.
     </p>
 
     <h2 class="eyebrow">verantwortlich für den inhalt</h2>

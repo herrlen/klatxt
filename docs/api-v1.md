@@ -526,7 +526,7 @@ ihrer Web-Adresse. Das ist derselbe Text, nicht ein zweiter.
 
 Die Anbieterkennzeichnung steht dagegen als Daten drin: sie muss **in der App
 selbst** stehen, nicht nur hinter einem Link. `representative` ist der Name
-der vertretungsberechtigten Geschäftsführerin, `register` nennt
+des Inhabers (zugleich verantwortlich nach § 18 Abs. 2 MStV), `register` nennt
 Registergericht und Registernummer durch Komma getrennt.
 
 ---

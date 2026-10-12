@@ -80,7 +80,7 @@ it('behauptet kein impressum, das es nicht gibt', function (): void {
         'email' => 'post@example.org',
         'representative' => 'Beispielperson',
         'register_court' => 'Amtsgericht Beispielstadt',
-        'register_number' => 'HRB 1',
+        'register_number' => 'HRA 1',
         'vat_id' => '',
     ]]);
 
@@ -88,11 +88,15 @@ it('behauptet kein impressum, das es nicht gibt', function (): void {
 
     expect($html)->toContain('Beispielbetreiber')
         ->and($html)->toContain('post@example.org')
-        ->and($html)->toContain('Vertretungsberechtigte Geschäftsführerin: Beispielperson')
+        ->and($html)->toContain('Inhaber: Beispielperson')
+        ->and($html)->toContain('Beispielperson, Anschrift wie oben')
         ->and($html)->toContain('Registergericht: Amtsgericht Beispielstadt')
-        ->and($html)->toContain('Registernummer: HRB 1')
+        ->and($html)->toContain('Registernummer: HRA 1')
         ->and($html)->toContain('nicht verpflichtet und nicht bereit')
         ->and($html)->not->toContain('angaben fehlen')
+
+        // Die OS-Plattform ist seit dem 20.07.2025 eingestellt.
+        ->and($html)->not->toContain('consumers/odr')
 
         // Keine leere Ueberschrift ueber einer Angabe, die es nicht gibt.
         ->and($html)->not->toContain('umsatzsteuer-identifikationsnummer');
