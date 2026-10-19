@@ -44,7 +44,7 @@ trotzdem, damit die Liste vollständig ist.
 | **Anwendung** | Matomo 5.12.0, On-Premise |
 | **Betreiber** | wir selbst — **kein Dritter erhält Daten**, kein Auftragsverarbeitungsvertrag nötig, weil keine Auftragsverarbeitung stattfindet |
 | **Zweck** | Reichweitenmessung: welche Seiten aufgerufen werden, über welchen Kanal |
-| **Verarbeitete Daten** | aufgerufene Adresse, verweisende Seite, User-Agent, Spracheinstellung, Zeitpunkt, IP-Adresse mit drei von vier Bytes auf null gesetzt |
+| **Verarbeitete Daten** | aufgerufene Adresse, verweisende Seite, User-Agent, Spracheinstellung, Zeitpunkt, IP-Adresse gekürzt, bevor sie den Server verlässt: bei IPv4 zwei von vier Bytes auf null (`198.51.0.0`), bei IPv6 bleiben die ersten 48 Bit — seit 19. Oktober 2026, vorher drei Bytes bzw. /64. Gezählt werden nur Navigationen eines Browsers (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`) auf `klatxt.de` |
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. f DSGVO — **TODO(entscheidung):** ob § 25 Abs. 1 TDDDG greift, ist offen, siehe `docs/matomo-betrieb.md` |
 | **Serverstandort** | Deutschland, derselbe Mittwald-Server — **kein Drittlandtransfer**. Aber ein **anderes Projekt** (`p-mdg6ae`) als klatxt, mit eigener Datenbank und eigenem Zugriffs- und Sicherungsbereich; Einzelheiten in `docs/matomo-betrieb.md` |
 | **Cookies** | keine. Gezählt wird serverseitig; der Browser spricht nie mit Matomo |

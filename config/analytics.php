@@ -17,7 +17,7 @@ declare(strict_types=1);
  * zweiten Host, keine zusaetzliche CSP-Quelle, und es funktioniert ohne
  * JavaScript. A11 nennt genau diesen Weg als bevorzugten.
  *
- * Der Preis steht in docs/matomo-betrieb.md: ohne Cookie und mit auf drei
+ * Der Preis steht in docs/matomo-betrieb.md: ohne Cookie und mit auf zwei
  * Bytes gekuerzter IP unterscheidet Matomo Erst- und Folgeaufrufe nur noch
  * grob. Das ist eine bewusst gewaehlte Ungenauigkeit, keine uebersehene.
  */
@@ -53,13 +53,28 @@ return [
 
         /*
          * Wie viele Bytes der IP-Adresse geleert werden, bevor sie das Haus
-         * verlaesst. Drei von vier - aus 203.0.113.42 wird 203.0.0.0.
+         * verlaesst. Zwei von vier - aus 198.51.100.42 wird 198.51.0.0.
+         *
+         * Bis Oktober 2026 waren es drei. Matomo hat die Herkunft dann aus
+         * dem einen verbliebenen Byte geraten, und die Laenderstatistik war
+         * wertlos. Zwei Bytes reichen fuer das Land und ungefaehr fuer den
+         * Anbieter, nicht fuer einen Anschluss.
          *
          * Matomo kann das auch selbst (ip_address_mask_length), aber dann
          * haette es die vollstaendige Adresse einmal in der Hand gehabt. Wir
-         * kuerzen vorher; die Einstellung in Matomo wird zusaetzlich gesetzt.
+         * kuerzen vorher; die Einstellung in Matomo wird zusaetzlich gesetzt
+         * - und zwar auf denselben Wert, sonst kuerzt Matomo auf drei Bytes
+         * nach und die Herkunft ist wieder geraten (docs/matomo-betrieb.md).
          */
-        'ip_mask_bytes' => 3,
+        'ip_mask_bytes' => 2,
+
+        /*
+         * Bei IPv6 bleiben so viele fuehrende Bits stehen. 48 ist die
+         * uebliche Zuteilung an einen Standort; bis Oktober 2026 waren es 64,
+         * und /64 ist das Netz eines einzelnen Anschlusses - genauer, als
+         * eine Reichweitenmessung es braucht.
+         */
+        'ipv6_prefix_bits' => 48,
     ],
 
     /*

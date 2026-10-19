@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Jobs\LogCrawlerVisit;
 use App\Jobs\SendMatomoPageView;
 use App\Support\AnalyticsOptOut;
+use App\Support\CanonicalHost;
 use App\Support\Crawler;
 use Closure;
 use Illuminate\Http\Request;
@@ -34,6 +35,24 @@ use Symfony\Component\HttpFoundation\Response;
  * - Bots. F8 verlangt, sie getrennt auszuwerten; im Nutzer-Reporting haben
  *   sie nichts verloren. Die getrennte Auswertung laeuft ueber die
  *   Server-Logfiles (F9) und nicht ueber Matomo.
+ * - Alles, was keine Navigation eines Browsers ist (seit Oktober 2026).
+ *   Gezaehlt wird nur, wenn Sec-Fetch-Mode "navigate" und Sec-Fetch-Dest
+ *   "document" lauten. Diese Kopfzeilen setzt der Browser selbst, Seiten-
+ *   skripte koennen sie nicht veraendern; Chrome/Edge schicken sie seit
+ *   Version 76, Firefox seit 90, Safari seit 16.4. Ein Monitor, ein
+ *   Skript mit curl oder ein einfacher Scraper schickt sie nicht. Im
+ *   Oktober 2026 kamen rund 99 Prozent der gezaehlten Aufrufe von genau so
+ *   einem Client: "Chrome 112 auf Linux", alle 30 Sekunden "/", ohne
+ *   Referrer - am User-Agent nicht zu erkennen, an den fehlenden
+ *   Kopfzeilen schon. Der Preis: sehr alte Browser zaehlen nicht mehr.
+ *   Vorabladen (Sec-Purpose: prefetch/prerender) zaehlt ebenfalls nicht -
+ *   eine Seite, die vielleicht nie jemand ansieht, ist kein Aufruf.
+ * - Fremde Hosts. Gezaehlt wird nur, was ueber den Host aus APP_URL kam.
+ *   mittwalds p-dlpp78.project.space ist kein Ort, an dem jemand liest;
+ *   CanonicalUrl leitet ihn ohnehin auf klatxt.de um.
+ *
+ * Das Crawler-Log oben bleibt davon unberuehrt: es greift vor diesen
+ * Bedingungen und sieht auch die Aufrufe ohne Sec-Fetch-Kopfzeilen.
  */
 class TrackPageView
 {
@@ -106,7 +125,32 @@ class TrackPageView
             && $request->isMethod('GET')
             && $response->isSuccessful()
             && str_contains((string) $response->headers->get('Content-Type'), 'text/html')
+            && CanonicalHost::matches($request)
+            && $this->browserNavigation($request)
             && ! $this->istBot((string) $request->userAgent());
+    }
+
+    /**
+     * Hat ein Browser hier eine Seite aufgerufen?
+     *
+     * Gross- und Kleinschreibung zaehlen nicht: die Werte sind laut
+     * Fetch Metadata klein, aber ein Proxy, der sie anfasst, soll keinen
+     * echten Aufruf verschlucken.
+     */
+    private function browserNavigation(Request $request): bool
+    {
+        $modus = mb_strtolower(trim((string) $request->headers->get('Sec-Fetch-Mode')));
+        $ziel = mb_strtolower(trim((string) $request->headers->get('Sec-Fetch-Dest')));
+
+        if ($modus !== 'navigate' || $ziel !== 'document') {
+            return false;
+        }
+
+        // Vorabladen. Chrome sagt es in Sec-Purpose, aeltere Fassungen in
+        // Purpose; beide tragen "prefetch" (auch beim Prerendern).
+        $zweck = mb_strtolower((string) $request->headers->get('Sec-Purpose', (string) $request->headers->get('Purpose')));
+
+        return ! str_contains($zweck, 'prefetch');
     }
 
     private function istBot(string $userAgent): bool
@@ -162,9 +206,15 @@ class TrackPageView
     /**
      * Kuerzt die IP, bevor sie irgendwohin geht.
      *
-     * Drei von vier Bytes bei IPv4, entsprechend viel bei IPv6. Damit bleibt
-     * eine grobe Herkunft erkennbar und sonst nichts - genau die Genauigkeit,
-     * die eine Reichweitenmessung braucht.
+     * Zwei von vier Bytes bei IPv4 (aus 198.51.100.42 wird 198.51.0.0), bei
+     * IPv6 bleiben die ersten 48 Bit. Damit bleibt eine grobe Herkunft
+     * erkennbar - etwa das Land - und sonst nichts.
+     *
+     * Bis Oktober 2026 waren es drei Bytes. Das war zu viel: Matomo hat aus
+     * 94.0.0.0 ein Land geraten, und die Laenderstatistik war Unsinn. Bei
+     * IPv6 vorher /64 - das ist das Netz eines einzelnen Anschlusses. /48
+     * ist die uebliche Zuteilung an einen ganzen Standort und liegt damit
+     * naeher an dem, was /16 bei IPv4 offenlegt.
      *
      * Nicht ueber IpHash: der erzeugt ein Pseudonym fuer die
      * Missbrauchserkennung. Matomo braucht etwas, das wie eine Adresse
@@ -185,11 +235,20 @@ class TrackPageView
         }
 
         if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-            // Die ersten vier Gruppen reichen fuer die Herkunft; der Rest
-            // identifiziert den Anschluss.
-            $gruppen = explode(':', (string) inet_ntop((string) inet_pton($ip)));
+            // Bitweise und nicht ueber die Gruppen der Textform: die ist
+            // nach "::" verkuerzt, und das dritte Element waere dann nicht
+            // die dritte Gruppe.
+            $bits = (int) config('analytics.matomo.ipv6_prefix_bits');
+            $roh = (string) inet_pton($ip);
+            $gekuerzt = '';
 
-            return implode(':', array_slice($gruppen, 0, 4)).'::';
+            for ($i = 0; $i < 16; $i++) {
+                $behalten = max(0, min(8, $bits - $i * 8));
+                $maske = $behalten === 0 ? 0 : (0xFF << (8 - $behalten)) & 0xFF;
+                $gekuerzt .= chr(ord($roh[$i]) & $maske);
+            }
+
+            return (string) inet_ntop($gekuerzt);
         }
 
         // Keine erkennbare Adresse - dann eben keine. Lieber ein Aufruf ohne

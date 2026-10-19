@@ -95,7 +95,7 @@ return [
         'measurement' => 'reichweitenmessung',
         'measurement_body' => 'klatxt zählt seitenaufrufe auf einem eigenen '
             .'server. dabei wird kein cookie gesetzt, nichts an dritte '
-            .'weitergegeben und deine adresse um drei viertel gekürzt, bevor '
+            .'weitergegeben und deine adresse um die hälfte gekürzt, bevor '
             .'sie gespeichert wird. wenn du auch das nicht willst, schalte es '
             .'hier ab.',
         'measurement_is_on' => 'zählung ist eingeschaltet',

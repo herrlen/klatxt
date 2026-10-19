@@ -58,8 +58,8 @@ widerlegt:
 - funktioniert ohne JavaScript
 - A11 nennt genau diesen Weg als bevorzugten
 
-**Der Preis, offen benannt:** ohne Cookie und mit auf drei Bytes gekürzter IP
-bildet Matomo den Besucherschlüssel aus IP-Rest, User-Agent und Sprache. Die
+**Der Preis, offen benannt:** ohne Cookie und mit auf zwei Bytes gekürzter IP
+(bis 19. Oktober 2026: drei Bytes) bildet Matomo den Besucherschlüssel aus IP-Rest, User-Agent und Sprache. Die
 Unterscheidung von Erst- und Folgeaufrufen ist damit **grob** — zwei Personen
 im selben Netz mit demselben Browser sehen für Matomo gleich aus. Für die
 Kennzahlen aus F9 (welche Threads Einstiege bekommen, über welchen Kanal)
@@ -214,7 +214,7 @@ Vier Aufrufe über die Live-Seite, danach über die Reporting-API gegengelesen:
 
 | Zusage | Ergebnis |
 |---|---|
-| IP um drei Bytes gekürzt | `94.0.0.0` — gekürzt, wie zugesagt |
+| IP um drei Bytes gekürzt (damaliger Stand, seit 19. Oktober 2026 zwei) | `94.0.0.0` — gekürzt, wie zugesagt |
 | kein Suchbegriff | aufgezeichnet wurde `https://klatxt.de/suche`, ohne `?q=`. `Actions.getSiteSearchKeywords` liefert **0** Einträge |
 | kein Skript im Browser | `matomo.js`, `_paq` und `analytics.klatxt.de` kommen im ausgelieferten HTML **nicht** vor |
 | CSP ohne externe Quelle | keine `https://`-Quelle im Header |
@@ -233,6 +233,143 @@ Offensichtliche. Genau deshalb verlangt F8 die getrennte Auswertung über die
 Server-Logfiles: was sich als Browser ausgibt, ist über den User-Agent nicht
 zu widerlegen.
 
+## Bot-Filter, Host und IP-Kürzung (19. Oktober 2026)
+
+### Was die Daten gezeigt haben
+
+Auswertung der Matomo-Rohdaten, Oktober 2026:
+
+- **Rund 99 % aller Seitenaufrufe** (etwa 56.000 von 57.000) kamen von
+  **einem** automatisierten Client: User-Agent „Chrome 112 auf Linux", etwa
+  alle 30 Sekunden, immer `/`, ohne Referrer — abwechselnd auf `klatxt.de`
+  und auf mittwalds Standard-Host `p-dlpp78.project.space`.
+- Die **Länderstatistik war wertlos.** klatxt hat die IP auf ein Byte
+  gekürzt (`cip=94.0.0.0`), und Matomo hat aus diesem einen Byte ein Land
+  geraten.
+
+Der User-Agent-Filter in `TrackPageView` konnte den Client nicht erkennen:
+„Chrome 112" enthält keines der Muster, und das ist kein Mangel der Liste —
+ein User-Agent ist frei wählbar (F8).
+
+### A. Nur Navigationen eines Browsers
+
+Gezählt wird seither nur, wenn **beide** Kopfzeilen stimmen (Groß- und
+Kleinschreibung egal):
+
+| Kopfzeile | Wert |
+|---|---|
+| `Sec-Fetch-Mode` | `navigate` |
+| `Sec-Fetch-Dest` | `document` |
+
+zusätzlich zu den bestehenden Regeln (GET, HTML, 2xx, kein DNT, kein
+Widerspruch, kein Bot-Muster im User-Agent). Außerdem nicht gezählt wird
+Vorabladen: `Sec-Purpose` bzw. `Purpose` mit `prefetch` (Chrome schickt das
+auch beim Prerendern) — eine Seite, die vielleicht nie jemand ansieht, ist
+kein Aufruf.
+
+**Warum das trägt:** Fetch-Metadaten setzt der Browser selbst; ein
+Seitenskript kann sie weder setzen noch fälschen. Alle verbreiteten Browser
+schicken sie — Chrome und Edge seit Version 76, Firefox seit 90, Safari seit
+16.4. Monitore, `curl`-Skripte und einfache Scraper schicken sie nicht, auch
+wenn sie sich als Chrome ausgeben. Ein vollständig ferngesteuerter echter
+Browser (Headless-Chrome mit unauffälligem User-Agent) kommt weiterhin durch;
+dafür bleibt Matomos eigene Bot-Erkennung und die Logfile-Auswertung (F8/F9).
+
+**Der Preis:** sehr alte Browser (Safari vor 16.4, also iOS 16.3 und älter;
+Chrome vor 76; Firefox vor 90) werden nicht mehr gezählt. Bewusst
+hingenommen: eine Statistik, die zu 99 % aus einem Skript besteht, ist
+schlechter als eine, der ein kleiner Rand fehlt.
+
+**Das Crawler-Log bleibt unberührt.** `LogCrawlerVisit` steht in
+`TrackPageView::terminate()` vor allen Zählbedingungen und greift weiterhin,
+wenn `Crawler::claimed()` den User-Agent erkennt — mit oder ohne
+Sec-Fetch-Kopfzeilen.
+
+### B. Nur der kanonische Host
+
+Gezählt wird nur, wenn der Host der Anfrage dem Host aus `APP_URL` gleicht
+(`App\Support\CanonicalHost`). Ein eigener Konfigurationswert dafür
+existiert bewusst nicht — `APP_URL` **ist** der kanonische Host.
+
+Zusätzlich leitet `CanonicalUrl` (globale Middleware, ganz vorn) jeden
+fremden Host per **301** auf `https://klatxt.de` + Pfad + Query um — etwa
+`p-dlpp78.project.space` oder `www.klatxt.de`, falls es je bis zur App
+durchkommt. Host und Schreibweise werden in **einer** Weiterleitung
+zusammengeführt, nicht in zweien.
+
+Gesteuert über `config/seo.php` → `canonical_host`:
+
+| | |
+|---|---|
+| `redirect` | `KLATXT_CANONICAL_REDIRECT`, Standard: an, wenn `APP_ENV=production` |
+| `except` | `up`, `api/*`, `.well-known/*` |
+
+Ausgenommen, und warum:
+
+- **`/up`** — der Gesundheitsprüfpunkt. Eine Sonde auf
+  `p-dlpp78.project.space/up` will wissen, ob diese App lebt.
+- **`/api/*`** — A9 kennt keine Weiterleitung; `CanonicalUrl` lässt die API
+  ohnehin ganz durch.
+- **`/.well-known/*`** — Zertifikats- und Betreiberprüfungen, die den
+  angefragten Namen selbst bestätigen müssen.
+- **Alles außer GET/HEAD** — galt schon vorher: ein 301 auf ein POST
+  verschluckt das Formular.
+
+**Was auf `p-dlpp78.project.space` sonst noch hängt — geprüft:** nichts, was
+eine Weiterleitung bricht. Die drei Cronjobs (`scheduler.sh`, `queue.sh`,
+`matomo-archive.sh`) laufen als Shell-Skripte, nicht als URL-Aufrufe; die
+Archivierung spricht `analytics.klatxt.de` an. `klatxt:erreichbarkeit` fragt
+`APP_URL` ab. Webhooks gibt es keine. Einzig `deploy.sh` nannte den Host am
+Ende als Adresse — dort steht jetzt `https://klatxt.de`.
+
+> **Voraussetzung:** In der Server-`.env` muss `APP_URL=https://klatxt.de`
+> stehen. Stünde dort `https://p-dlpp78.project.space`, leitete die App
+> `klatxt.de` auf den Standard-Host um. `deploy.sh` prüft das deshalb vor
+> dem Push und bricht sonst ab.
+
+### C. IP-Kürzung: zwei Bytes, IPv6 /48
+
+| | vorher | seit 19. Oktober 2026 |
+|---|---|---|
+| IPv4 | drei Bytes auf null (`94.0.0.0`) | zwei Bytes auf null (`198.51.0.0`) |
+| IPv6 | erste 64 Bit | erste 48 Bit |
+
+**IPv4:** zwei Bytes reichen für das Land und grob für den Anbieter, nicht
+für einen Anschluss. Mit einem Byte hat Matomo geraten.
+
+**IPv6:** /64 ist das Netz eines einzelnen Anschlusses — das war genauer,
+als eine Reichweitenmessung es braucht, und genauer als das, was bei IPv4
+übrig blieb. /48 ist die übliche Zuteilung an einen Standort. Die Kürzung
+rechnet jetzt bitweise; die alte Fassung zählte die Gruppen der verkürzten
+Textform und lieferte bei Adressen wie `2001:db8::1` ein falsches Präfix.
+
+Werte in `config/analytics.php` (`ip_mask_bytes`, `ipv6_prefix_bits`).
+Datenschutzerklärung und der Text unter `/einstellungen` sind angepasst.
+
+> **TODO(entscheidung):** Fassung der Datenschutzerklärung. Sie steht noch
+> auf 1.0; ob die Änderung 1.1 mit Re-Consent auslöst, steht als
+> Entscheidung in `config/klatxt.php` (`legal.privacy`).
+
+### Schritte in Matomo selbst — nicht im Repo, nach dem Deployment
+
+Die Menüpfade sind sinngemäß angegeben und nicht an der Instanz
+nachgeprüft; maßgeblich ist der Wert, nicht der Weg dorthin.
+
+1. **`ip_address_mask_length` auf `2`** (Administration → Privatsphäre →
+   Daten anonymisieren → „Anonymisiere Besucher-IP": 2 Bytes). Bleibt es bei
+   3, kürzt Matomo nach, und gespeichert wird wieder `x.0.0.0`.
+2. **„Auch die anonymisierte IP für die Anreicherung verwenden"** prüfen:
+   steht es auf „ja" und die Maske auf 3, rät Matomo das Land weiterhin aus
+   einem Byte.
+3. **Geolocation-Anbieter prüfen** (Administration → System →
+   Geolokalisierung). Steht dort „Standard (aus der Sprache raten)", kommt
+   das Land aus `Accept-Language` — und klatxt sendet nur `de` oder `en`.
+   Dann hilft keine IP-Kürzung; es braucht die DB-IP-/GeoIP-Datenbank.
+4. **Die alten Daten bleiben, wie sie sind.** Die bis 19. Oktober 2026
+   gezählten Aufrufe enthalten den Skript-Client; Vergleiche über diesen
+   Stichtag hinweg sind nicht aussagekräftig. Eine Anmerkung in Matomo
+   (Annotation) zu diesem Datum hält das fest.
+
 ## Serverkonfiguration
 
 Alle Werte gehören in `matomo/config/config.ini.php`.
@@ -242,7 +379,7 @@ Alle Werte gehören in `matomo/config/config.ini.php`.
 | `force_ssl` | `1` | |
 | `browser_archiving_disabled_when_cron_archiving` | `1` | ohne das rechnet Matomo bei jedem Dashboard-Aufruf neu |
 | `enable_fingerprinting_across_websites` | `0` | kein Wiedererkennen über Websites hinweg |
-| `ip_address_mask_length` | `3` | zweite Sicherung; klatxt kürzt bereits vor dem Senden |
+| `ip_address_mask_length` | `2` | zweite Sicherung; klatxt kürzt bereits vor dem Senden. **Muss zum Wert in `config/analytics.php` passen** — steht hier `3`, kürzt Matomo das zweite Byte nach, und die Herkunft ist wieder geraten. Bis 19. Oktober 2026 war es `3`; die Umstellung ist ein Schritt in der Matomo-Oberfläche, siehe „Bot-Filter, Host und IP-Kürzung“ |
 | `enable_do_not_track` | `1` | die Middleware wertet DNT ohnehin aus |
 | `delete_logs_enable` | `1` | |
 | `delete_logs_older_than` | `180` (Tage) | Rohdaten ein halbes Jahr, aggregierte Berichte bleiben |
@@ -379,6 +516,7 @@ Deshalb verbindlich:
 | Cronjob `core:archive` | offen, Anlageweg ungeklärt |
 | Rechtsgrundlage cookiefreies Tracking | siehe unten |
 | Zuständigkeit für Updates | nicht festgelegt |
+| `ip_address_mask_length` auf 2, Geolocation-Anbieter | **offen** — nach dem Deployment der Änderung vom 19. Oktober 2026, siehe „Bot-Filter, Host und IP-Kürzung" |
 
 ## Rechtsgrundlage — ausdrücklich nicht entschieden
 
