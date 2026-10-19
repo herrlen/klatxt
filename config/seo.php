@@ -332,4 +332,42 @@ return [
         'google' => env('KLATXT_VERIFY_GOOGLE'),
         'bing' => env('KLATXT_VERIFY_BING'),
     ],
+
+    /*
+     * Ein Host je Seite (Oktober 2026).
+     *
+     * Der kanonische Host ist der aus APP_URL - kein eigener Wert, siehe
+     * App\Support\CanonicalHost. Jeder andere Name, unter dem die App
+     * antwortet (mittwalds p-dlpp78.project.space, www.klatxt.de, falls es
+     * je bis zur App durchkommt), wird per 301 dorthin umgeleitet. Sonst
+     * stehen dieselben Thesen unter einem zweiten Namen im Index, samt
+     * eigener Sitemap.
+     *
+     * Standardmaessig nur in der Produktion. Lokal laeuft die App unter
+     * localhost, 127.0.0.1 oder einem .test-Namen, und eine Umleitung von
+     * dem einen auf den anderen hilft dort niemandem.
+     */
+    'canonical_host' => [
+        'redirect' => (bool) env('KLATXT_CANONICAL_REDIRECT', env('APP_ENV', 'production') === 'production'),
+
+        /*
+         * Pfade, die auf jedem Host unveraendert antworten.
+         *
+         * up            - der Gesundheitspruefpunkt. Eine Sonde, die
+         *                 p-dlpp78.project.space/up abfragt, will wissen, ob
+         *                 genau diese App lebt - nicht, ob klatxt.de es tut.
+         * api/*         - der API-Vertrag (A9) kennt keine Weiterleitung;
+         *                 ein 301 mit HTML-Rumpf ist kein vereinbarter
+         *                 Fehlerkoerper. CanonicalUrl nimmt die API ohnehin
+         *                 ganz aus.
+         * .well-known/* - Zertifikatspruefungen und aehnliche
+         *                 Betreiberabfragen, die den angefragten Namen selbst
+         *                 bestaetigen muessen.
+         *
+         * Cronjobs stehen hier nicht: sie laufen als Shell-Skripte (bin/),
+         * nicht als URL-Aufrufe. Die Matomo-Archivierung spricht
+         * analytics.klatxt.de an, nicht diese App.
+         */
+        'except' => ['up', 'api/*', '.well-known/*'],
+    ],
 ];

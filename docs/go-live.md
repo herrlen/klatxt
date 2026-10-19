@@ -31,7 +31,9 @@ zerlegt. Die beantwortet man nicht in dem Moment, in dem es passiert.
 2. **Uncommittete Änderungen abweisen.** Ein Deployment aus einem unsauberen
    Arbeitsverzeichnis lässt sich hinterher nicht rekonstruieren.
 3. **Server-`.env` prüfen** (`KLATXT_IP_PEPPER`, `APP_KEY`). Lieber hier
-   scheitern als bei der ersten Registrierung.
+   scheitern als bei der ersten Registrierung. Seit Oktober 2026 außerdem
+   `APP_URL=https://klatxt.de`: die App leitet jeden anderen Host dorthin um,
+   ein falscher Wert leitete `klatxt.de` weg.
 4. **Nach GitHub pushen**, dann zieht der Server per `git reset --hard`.
 5. **`composer install --no-dev`.**
 6. **Datenbank sichern** — vor den Migrationen, nicht danach. Das ist die

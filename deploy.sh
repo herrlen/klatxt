@@ -52,6 +52,18 @@ for KEY in KLATXT_IP_PEPPER APP_KEY; do
   fi
 done
 
+# Seit Oktober 2026 leitet die App jeden fremden Host auf den Host aus
+# APP_URL um (CanonicalUrl). Stuende dort der mittwald-Standard-Host,
+# leitete klatxt.de auf p-dlpp78.project.space um. Geprueft wird nur, ob
+# die Zeile passt - ausgegeben wird nichts aus der .env.
+echo "==> APP_URL pruefen"
+# .? statt einer Zeichenklasse fuer die Anfuehrungszeichen: die Zeile geht
+# durch zwei Shells, und ein Anfuehrungszeichen darin bricht die zweite.
+if ! ssh_cmd "grep -qE '^APP_URL=.?https://klatxt\.de/?.?$' $REMOTE_DIR/.env"; then
+  echo "    Abbruch: APP_URL in der Server-.env ist nicht https://klatxt.de." >&2
+  exit 1
+fi
+
 echo "==> Nach GitHub pushen"
 git push origin "$BRANCH"
 
@@ -116,4 +128,4 @@ ssh_cmd "test -f /tmp/cachetool.phar || curl -sL -o /tmp/cachetool.phar \
   https://github.com/gordalina/cachetool/releases/latest/download/cachetool.phar; \
   php /tmp/cachetool.phar opcache:reset --fcgi=127.0.0.1:9000 >/dev/null 2>&1 || true"
 
-echo "==> Fertig: https://p-dlpp78.project.space"
+echo "==> Fertig: https://klatxt.de"
