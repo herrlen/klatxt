@@ -261,17 +261,15 @@ return [
          * inhaltlichen Aenderung, die bestehende Verarbeitungen betrifft,
          * gehoert die Fassung hochgezaehlt.
          *
-         * TODO(entscheidung): Am 19. Oktober 2026 hat sich der Absatz zur
-         * Reichweitenmessung geaendert - die IP wird um zwei statt drei
-         * Bytes gekuerzt (IPv6 /48 statt /64), und es steht dabei, was
-         * nicht gezaehlt wird. Das ist genau so eine Aenderung. Die Fassung
-         * steht trotzdem noch auf 1.0, weil das Hochzaehlen jedes Konto zur
-         * erneuten Zustimmung zwingt und die Messung nicht auf einer
-         * Zustimmung beruht (Art. 6 Abs. 1 lit. f, Widerspruch unter
-         * /einstellungen). Ob 1.1 mit Re-Consent oder 1.0 bleibt, ist
-         * offen und gehoert vor dem Deployment entschieden.
+         * 1.1 seit dem 19. Oktober 2026: Der Absatz zur Reichweitenmessung
+         * hat sich geaendert - die IP wird um zwei statt drei Bytes gekuerzt
+         * (IPv6 /48 statt /64), und es steht dabei, was nicht gezaehlt
+         * wird. Das ist genau so eine Aenderung, also hochgezaehlt, mit
+         * erneuter Zustimmung. Entschieden von Len am selben Tag; zu dem
+         * Zeitpunkt gab es nach dem Entfernen der Demo-Konten nur noch ein
+         * echtes Konto.
          */
-        'privacy' => ['version' => '1.0'],
+        'privacy' => ['version' => '1.1'],
 
         /*
          * Was sich mit der aktuellen Fassung geaendert hat.
@@ -286,11 +284,12 @@ return [
          * eine Erklaerung. Bleibt der Eintrag leer, steht auf der Seite
          * nur, dass sich die Fassung geaendert hat.
          *
-         * TODO(entscheidung): Bei der naechsten Fassungsaenderung ausfuellen.
+         * Bei jeder Fassungsaenderung neu schreiben, sonst erklaert der
+         * Satz eine Aenderung, die laengst nicht mehr die letzte ist.
          */
         'changes' => [
             'terms' => null,
-            'privacy' => null,
+            'privacy' => 'die reichweitenmessung kürzt deine ip-adresse jetzt stärker (um zwei statt drei bytes, bei ipv6 auf /48), und es steht dabei, was nicht gezählt wird: kein vorladen, keine hintergrundabrufe, nur seiten auf klatxt.de.',
         ],
 
         /*
