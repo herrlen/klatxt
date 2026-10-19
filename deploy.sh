@@ -123,9 +123,15 @@ printf(\"    themen=%d beitraege=%d kommentare=%d stimmen=%d konten=%d\n\",
 # opcache.validate_timestamps=0: FPM liest geaenderte Dateien sonst nicht neu.
 # In dieser Umgebung wird der FPM-Master zwar haeufig erneuert, verlassen
 # wir uns aber nicht darauf.
+#
+# cachetool fest auf 9.2.1: „latest“ (10.x) verlangt PHP >= 8.4, der Server
+# laeuft auf 8.3. Bis 2026-10-19 scheiterte der Reset deshalb bei jedem Deploy,
+# und das „|| true“ verschwieg es - FPM lieferte weiter den alten Code aus.
+# Jetzt bricht ein Fehlschlag laut ab.
 echo "==> OPcache zuruecksetzen"
-ssh_cmd "test -f /tmp/cachetool.phar || curl -sL -o /tmp/cachetool.phar \
-  https://github.com/gordalina/cachetool/releases/latest/download/cachetool.phar; \
-  php /tmp/cachetool.phar opcache:reset --fcgi=127.0.0.1:9000 >/dev/null 2>&1 || true"
+ssh_cmd "test -f /tmp/cachetool-9.2.1.phar || curl -fsSL -o /tmp/cachetool-9.2.1.phar \
+  https://github.com/gordalina/cachetool/releases/download/9.2.1/cachetool.phar; \
+  php /tmp/cachetool-9.2.1.phar opcache:reset --fcgi=127.0.0.1:9000" \
+  || { echo "FEHLER: OPcache-Reset fehlgeschlagen – FPM liefert womoeglich noch den alten Code aus" >&2; exit 1; }
 
 echo "==> Fertig: https://klatxt.de"
