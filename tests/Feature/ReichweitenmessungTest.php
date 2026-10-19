@@ -31,13 +31,28 @@ function messungAn(): void
 }
 
 /**
- * Ein gewoehnlicher Browser - sonst greift die Bot-Erkennung.
+ * Ein gewoehnlicher Browser, der eine Seite aufruft - sonst greifen die
+ * Bot-Erkennung oder der Navigationsfilter.
  *
  * @return array<string, string>
  */
 function alsLeser(): array
 {
-    return ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'];
+    return [
+        'User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',
+        'Sec-Fetch-Mode' => 'navigate',
+        'Sec-Fetch-Dest' => 'document',
+    ];
+}
+
+/**
+ * Liest die Werte aus einem eingereihten Job.
+ *
+ * @return array<string, mixed>
+ */
+function jobDaten(SendMatomoPageView $job): array
+{
+    return (array) (fn () => get_object_vars($this))->call($job);
 }
 
 it('reiht den seitenaufruf ein, statt ihn synchron zu senden', function (): void {
@@ -290,3 +305,120 @@ it('laesst sortier- und seitenparameter weg', function (): void {
         return true;
     });
 });
+
+it('zaehlt nur navigationen eines browsers', function (): void {
+    // Oktober 2026: rund 99 Prozent der Zaehlung kamen von einem Client mit
+    // unauffaelligem User-Agent ("Chrome 112 auf Linux"), alle 30 Sekunden,
+    // ohne Referrer. Am User-Agent war er nicht zu erkennen - an den
+    // fehlenden Sec-Fetch-Kopfzeilen schon.
+    Queue::fake();
+    messungAn();
+
+    $browser = alsLeser()['User-Agent'];
+
+    // Kopfzeilen je Aufruf und nicht ueber withHeaders: die bleiben fuer
+    // alle folgenden Aufrufe stehen und wuerden sich hier addieren.
+
+    // Ganz ohne Fetch-Metadaten: Monitor, Skript, einfacher Scraper.
+    $this->get('/', ['User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36'])
+        ->assertOk();
+
+    // Nur eine der beiden Kopfzeilen.
+    $this->get('/', ['User-Agent' => $browser, 'Sec-Fetch-Mode' => 'navigate']);
+    $this->get('/', ['User-Agent' => $browser, 'Sec-Fetch-Dest' => 'document']);
+
+    // Ein Abruf aus einem Skript oder ein eingebetteter Rahmen ist kein
+    // Seitenaufruf.
+    $this->get('/', ['User-Agent' => $browser, 'Sec-Fetch-Mode' => 'cors', 'Sec-Fetch-Dest' => 'empty']);
+    $this->get('/', ['User-Agent' => $browser, 'Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'iframe']);
+
+    // Vorabgeladen ist nicht gelesen.
+    $this->get('/', alsLeser() + ['Sec-Purpose' => 'prefetch;prerender']);
+    $this->get('/', alsLeser() + ['Purpose' => 'prefetch']);
+
+    Queue::assertNotPushed(SendMatomoPageView::class);
+
+    // Und die Gegenprobe: derselbe Aufruf mit beiden Kopfzeilen zaehlt.
+    $this->get('/', alsLeser())->assertOk();
+
+    Queue::assertPushed(SendMatomoPageView::class, 1);
+});
+
+it('liest die fetch-metadaten ohne ruecksicht auf schreibweise', function (): void {
+    Queue::fake();
+    messungAn();
+
+    $this->withHeaders([
+        'User-Agent' => alsLeser()['User-Agent'],
+        'Sec-Fetch-Mode' => 'Navigate',
+        'Sec-Fetch-Dest' => 'DOCUMENT',
+    ])->get('/')->assertOk();
+
+    Queue::assertPushed(SendMatomoPageView::class, 1);
+});
+
+it('protokolliert crawler auch ohne fetch-metadaten', function (): void {
+    // Das Crawler-Log (F8/F9) steht vor jeder Bedingung der Zaehlung und
+    // braucht keine Sec-Fetch-Kopfzeilen - Crawler schicken sie nicht.
+    Queue::fake();
+    messungAn();
+
+    $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'])
+        ->get('/');
+
+    Queue::assertPushed(LogCrawlerVisit::class, 1);
+    Queue::assertNotPushed(SendMatomoPageView::class);
+});
+
+it('zaehlt nur auf dem kanonischen host', function (): void {
+    // mittwalds p-dlpp78.project.space ist kein Ort, an dem jemand liest.
+    // Hier ohne Umleitung, damit die Seite tatsaechlich ausgeliefert wird
+    // und nur die Zaehlung geprueft ist.
+    Queue::fake();
+    messungAn();
+    config(['app.url' => 'https://klatxt.de', 'seo.canonical_host.redirect' => false]);
+
+    $this->withHeaders(alsLeser())->get('https://p-dlpp78.project.space/')->assertOk();
+    $this->withHeaders(alsLeser())->get('https://www.klatxt.de/');
+
+    Queue::assertNotPushed(SendMatomoPageView::class);
+
+    $this->withHeaders(alsLeser())->get('https://klatxt.de/')->assertOk();
+
+    Queue::assertPushed(SendMatomoPageView::class, 1);
+});
+
+it('kuerzt ipv4 um zwei bytes', function (): void {
+    // Zwei Bytes bleiben stehen: genug fuer das Land, zu wenig fuer einen
+    // Anschluss. Mit nur einem Byte hat Matomo die Herkunft geraten.
+    Queue::fake();
+    messungAn();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.42'])
+        ->withHeaders(alsLeser())
+        ->get('/')
+        ->assertOk();
+
+    Queue::assertPushed(function (SendMatomoPageView $job): bool {
+        return jobDaten($job)['maskedIp'] === '198.51.0.0';
+    });
+});
+
+it('kuerzt ipv6 auf die ersten 48 bit', function (string $adresse, string $gekuerzt): void {
+    Queue::fake();
+    messungAn();
+
+    $this->withServerVariables(['REMOTE_ADDR' => $adresse])
+        ->withHeaders(alsLeser())
+        ->get('/')
+        ->assertOk();
+
+    Queue::assertPushed(function (SendMatomoPageView $job) use ($gekuerzt): bool {
+        return jobDaten($job)['maskedIp'] === $gekuerzt;
+    });
+})->with([
+    'ausgeschrieben' => ['2001:0db8:abcd:0012:3456:789a:bcde:f012', '2001:db8:abcd::'],
+    // Die verkuerzte Textform ist der Grund, warum bitweise gekuerzt wird:
+    // ueber die Gruppen gezaehlt waere hier "2001:db8::1" die dritte Gruppe.
+    'verkuerzt' => ['2001:db8::1', '2001:db8::'],
+]);

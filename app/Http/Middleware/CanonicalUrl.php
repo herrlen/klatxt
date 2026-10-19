@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\CanonicalHost;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,9 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Eine Adresse je Seite.
  *
  * Es gibt genau eine kanonische Form: kleingeschrieben, ohne abschliessenden
- * Schraegstrich, ohne www. Alles andere wird per 301 zusammengefuehrt statt
- * per Canonical-Angabe geduldet - ein Canonical ist ein Hinweis, eine
- * Weiterleitung ist eine Tatsache.
+ * Schraegstrich, ohne www - und seit Oktober 2026 auf dem Host aus APP_URL.
+ * Fremde Hosts wie mittwalds p-dlpp78.project.space werden mit umgeleitet,
+ * ausser auf den Pfaden in seo.canonical_host.except. Alles andere wird per
+ * 301 zusammengefuehrt statt per Canonical-Angabe geduldet - ein Canonical
+ * ist ein Hinweis, eine Weiterleitung ist eine Tatsache.
  *
  * Das ist bei klatxt kein Feinschliff: weil Beitraege direkt hinter der Domain
  * liegen, ist /Warum-Wir-Streiten eine plausible Falschschreibung einer real
@@ -52,15 +55,25 @@ class CanonicalUrl
         $pfad = $request->getPathInfo();
         $ziel = $this->canonicalPath($pfad);
         $host = $request->getHost();
+        $fremderHost = $this->fremderHost($request);
 
-        if ($ziel === $pfad && ! str_starts_with($host, 'www.')) {
+        if ($ziel === $pfad && ! $fremderHost && ! str_starts_with($host, 'www.')) {
             return $next($request);
         }
 
-        $url = $request->getSchemeAndHttpHost().$ziel;
+        /*
+         * Host und Pfad in einem Schritt. Zwei Weiterleitungen hintereinander
+         * (erst der Host, dann der Schraegstrich) kosten einen Umlauf mehr,
+         * und Crawler folgen Ketten nur begrenzt weit.
+         */
+        if ($fremderHost) {
+            $url = CanonicalHost::root().$ziel;
+        } else {
+            $url = $request->getSchemeAndHttpHost().$ziel;
 
-        if (str_starts_with($host, 'www.')) {
-            $url = str_replace('://www.', '://', $url);
+            if (str_starts_with($host, 'www.')) {
+                $url = str_replace('://www.', '://', $url);
+            }
         }
 
         if ($request->getQueryString() !== null) {
@@ -68,6 +81,22 @@ class CanonicalUrl
         }
 
         return redirect($url, 301);
+    }
+
+    /**
+     * Kam die Anfrage ueber einen anderen Namen als den kanonischen?
+     *
+     * Nur wenn die Umleitung eingeschaltet ist (seo.canonical_host.redirect)
+     * und der Pfad nicht ausgenommen ist. Die Ausnahmen stehen mit Grund in
+     * config/seo.php.
+     */
+    private function fremderHost(Request $request): bool
+    {
+        if (! CanonicalHost::enforced() || CanonicalHost::matches($request)) {
+            return false;
+        }
+
+        return ! $request->is(...(array) config('seo.canonical_host.except'));
     }
 
     /**

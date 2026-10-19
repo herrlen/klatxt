@@ -123,9 +123,19 @@
         <p class="body-text">
             <strong>was gespeichert wird.</strong> die aufgerufene adresse,
             die verweisende seite, browser- und gerätekennung, spracheinstellung,
-            zeitpunkt - und deine ip-adresse, von der die letzten drei viertel
-            vorher auf null gesetzt werden. aus 203.0.113.42 wird 203.0.0.0,
-            bevor der wert den server verlässt.
+            zeitpunkt - und deine ip-adresse, deren hintere hälfte vorher auf
+            null gesetzt wird. aus 198.51.100.42 wird 198.51.0.0, bevor der
+            wert den server verlässt; bei ipv6 bleiben die ersten 48 bit
+            stehen. das reicht, um das land grob zu bestimmen, aber nicht,
+            um deinen anschluss zu erkennen.
+        </p>
+        <p class="body-text">
+            <strong>was nicht gezählt wird.</strong> abrufe von
+            suchmaschinen, überwachungsdiensten und skripten, seiten, die der
+            browser nur vorab lädt, und aufrufe unter einer anderen adresse
+            als klatxt.de. gezählt wird nur, was ein browser selbst als
+            seitenaufruf kennzeichnet - sehr alte browser, die das nicht tun,
+            zählen deshalb nicht mit.
         </p>
         <p class="body-text">
             <strong>was nicht gespeichert wird.</strong> keine verknüpfung mit

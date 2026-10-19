@@ -260,6 +260,16 @@ return [
          * auf einen Text, der einen Absatz mehr hat. Bei der naechsten
          * inhaltlichen Aenderung, die bestehende Verarbeitungen betrifft,
          * gehoert die Fassung hochgezaehlt.
+         *
+         * TODO(entscheidung): Am 19. Oktober 2026 hat sich der Absatz zur
+         * Reichweitenmessung geaendert - die IP wird um zwei statt drei
+         * Bytes gekuerzt (IPv6 /48 statt /64), und es steht dabei, was
+         * nicht gezaehlt wird. Das ist genau so eine Aenderung. Die Fassung
+         * steht trotzdem noch auf 1.0, weil das Hochzaehlen jedes Konto zur
+         * erneuten Zustimmung zwingt und die Messung nicht auf einer
+         * Zustimmung beruht (Art. 6 Abs. 1 lit. f, Widerspruch unter
+         * /einstellungen). Ob 1.1 mit Re-Consent oder 1.0 bleibt, ist
+         * offen und gehoert vor dem Deployment entschieden.
          */
         'privacy' => ['version' => '1.0'],
 
