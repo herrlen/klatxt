@@ -169,7 +169,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // In der Produktion ohne Zutun secure: ein vergessenes
+    // SESSION_SECURE_COOKIE soll das Sitzungscookie nicht still auch ueber
+    // http mitschicken. Lokal (http) bleibt es aus, sonst kaeme es nie an.
+    'secure' => (bool) env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------
