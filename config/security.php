@@ -96,6 +96,10 @@ return [
         'X-Content-Type-Options' => 'nosniff',
         'Referrer-Policy' => 'strict-origin-when-cross-origin',
         'X-Frame-Options' => 'DENY',
+
+        // klatxt braucht keine einzige Geraeteschnittstelle. Was hier zu
+        // ist, kann auch eingeschleuster Code nicht anfragen.
+        'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
     ],
 
 ];

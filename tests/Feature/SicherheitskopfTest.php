@@ -69,7 +69,8 @@ it('setzt die uebrigen schutz-header', function (): void {
 
     expect($antwort->headers->get('X-Content-Type-Options'))->toBe('nosniff')
         ->and($antwort->headers->get('Referrer-Policy'))->toBe('strict-origin-when-cross-origin')
-        ->and($antwort->headers->get('X-Frame-Options'))->toBe('DENY');
+        ->and($antwort->headers->get('X-Frame-Options'))->toBe('DENY')
+        ->and($antwort->headers->get('Permissions-Policy'))->toContain('camera=()');
 });
 
 it('haengt keine csp an eine sitemap', function (): void {
