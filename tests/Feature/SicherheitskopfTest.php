@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\Topic;
+use App\Models\User;
+use App\Services\PostService;
+use App\Support\Schema;
+use Database\Seeders\TopicSeeder;
 use Illuminate\Support\Facades\File;
 
 /*
@@ -90,4 +95,33 @@ it('haelt inline-handler aus dem markup, die die csp blockieren wuerde', functio
             );
         }
     }
+});
+
+it('laesst nutzertext im json-ld nicht aus dem skriptblock ausbrechen', function (): void {
+    // Der Graph steht roh in einem <script>-Element. Ein Titel mit
+    // "</script>" darf den Block nicht beenden - die CSP haelt zwar
+    // Skripte auf, aber kein <meta http-equiv="refresh"> dahinter.
+    $titel = 'Ein Titel </script><meta http-equiv="refresh" content="0;url=https://example.org"> & mehr';
+
+    $json = Schema::graph([['@type' => 'Thing', 'name' => $titel]]);
+
+    expect($json)->not->toContain('</script')
+        ->and($json)->not->toContain('<meta')
+        ->and(json_decode($json, true)['@graph'][0]['name'])->toBe($titel);
+});
+
+it('gibt einen boesartigen beitragstitel auf der themenseite nicht als markup aus', function (): void {
+    $this->seed(TopicSeeder::class);
+    $thema = Topic::firstWhere('name', 'Politik');
+
+    app(PostService::class)->createPublished(
+        User::factory()->create(),
+        'Wer </script><meta http-equiv="refresh" content="0"> schreibt, verliert',
+        str_repeat('Ein Text, der lang genug ist, um als Beitrag durchzugehen. ', 3),
+        $thema,
+    );
+
+    $html = (string) $this->get(route('topics.show', $thema))->getContent();
+
+    expect($html)->not->toContain('<meta http-equiv="refresh"');
 });

@@ -198,6 +198,14 @@ final class Schema
      * Schraegstriche und ä-Folgen das Dokument aufblaehen, ohne dass ein
      * Parser davon etwas haette.
      *
+     * JSON_HEX_TAG und JSON_HEX_AMP dagegen sind Pflicht: der Graph enthaelt
+     * Nutzertext (Beitragstitel) und steht roh in einem Skriptblock. Ohne
+     * sie beendet ein Titel mit "</script>" den Block, und alles dahinter
+     * ist Markup - die CSP stoppt dann zwar Skripte, aber kein
+     * <meta http-equiv="refresh"> und kein nachgebautes Formular. Mit den
+     * Flags stehen < > & als <, >, & im Dokument; jeder
+     * JSON-Parser liest denselben Wert.
+     *
      * @param  list<array<string, mixed>>  $knoten
      */
     public static function graph(array $knoten): string
@@ -205,6 +213,6 @@ final class Schema
         return (string) json_encode([
             '@context' => 'https://schema.org',
             '@graph' => array_values(array_filter($knoten)),
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     }
 }
