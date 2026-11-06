@@ -126,6 +126,16 @@ class SecuritySelfcheck extends Command
             'config/security.php traegt keine Header.',
         );
 
+        // Der Job schickt MATOMO_TOKEN_AUTH im Rumpf jeder Anfrage mit. Ueber
+        // http stuende das Token auf jeder Leitung dazwischen lesbar.
+        $matomo = (string) config('analytics.matomo.url');
+
+        $this->pruefe(
+            'Matomo wird ueber https angesprochen',
+            $matomo === '' || str_starts_with($matomo, 'https://'),
+            'MATOMO_URL beginnt nicht mit https:// - das Token ginge unverschluesselt raus.',
+        );
+
         if (! $this->option('ohne-audit')) {
             $this->pruefe(
                 'composer audit ohne Advisories',
