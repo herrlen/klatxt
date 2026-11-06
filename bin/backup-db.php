@@ -40,7 +40,18 @@ foreach ($pflicht as $schluessel) {
     }
 }
 
-@mkdir(dirname($ziel), 0755, true);
+/*
+ * Ein Dump ist eine Kopie saemtlicher Konten: E-Mail-Adressen,
+ * Passwort-Hashes, Meldungen. Er gehoert nur dem eigenen Benutzer. Mit der
+ * Standard-umask (022) laege er fuer jeden lesbar, der auf demselben Server
+ * einen Prozess hat - die Umleitung der Shell legt die Datei mit 0644 an.
+ * umask vor mkdir und exec, damit auch das Verzeichnis und die Datei der
+ * Shell-Umleitung nur 0700/0600 bekommen; chmod danach fuer den Fall, dass
+ * die Datei schon existierte.
+ */
+umask(0077);
+
+@mkdir(dirname($ziel), 0700, true);
 
 // Optionsdatei nur fuer diesen Aufruf, nur fuer den eigenen Benutzer.
 $optionen = tempnam(sys_get_temp_dir(), 'klatxt-dump-');
@@ -74,6 +85,10 @@ $befehl = sprintf(
 exec($befehl, $ausgabe, $code);
 
 unlink($optionen);
+
+if (is_file($ziel)) {
+    chmod($ziel, 0600);
+}
 
 if ($code !== 0) {
     fwrite(STDERR, "Abbruch: mysqldump ist mit Code {$code} gescheitert.\n");

@@ -97,6 +97,12 @@ ssh_cmd "cd $REMOTE_DIR && php bin/backup-db.php ../backup/klatxt-$STAMP.sql"
 echo "==> Sicherungen aelter als 30 Tage entfernen"
 ssh_cmd "find $REMOTE_DIR/../backup -maxdepth 1 -name 'klatxt-*.sql' -mtime +30 -print -delete"
 
+# Aeltere Dumps entstanden mit der Standard-umask und sind fuer andere
+# Benutzer des Servers lesbar. Idempotent: zieht Verzeichnis und Dateien bei
+# jedem Lauf auf 0700/0600 nach.
+echo "==> Sicherungen nur fuer den eigenen Benutzer lesbar"
+ssh_cmd "chmod 700 $REMOTE_DIR/../backup && find $REMOTE_DIR/../backup -maxdepth 1 -name 'klatxt-*.sql' -exec chmod 600 {} +"
+
 echo "==> Migrieren und Caches bauen"
 ssh_cmd "cd $REMOTE_DIR && \
   php artisan migrate --force && \
