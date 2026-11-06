@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\ResetUserPassword;
 use App\Http\Controllers\Controller;
 use App\Validation\AccountRules;
-use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -45,7 +45,7 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ResetUserPassword $resetUserPassword): RedirectResponse
     {
         $request->validate([
             'token' => ['required', 'string'],
@@ -55,15 +55,11 @@ class PasswordResetController extends Controller
 
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, string $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    // Ein neues Passwort entwertet "angemeldet bleiben" auf
-                    // fremden Geraeten - genau dafuer setzt man es zurueck.
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                event(new PasswordReset($user));
+            // Ein neues Passwort entwertet jeden bestehenden Zugang auf
+            // fremden Geraeten - genau dafuer setzt man es zurueck. Was
+            // alles dazugehoert, steht in ResetUserPassword.
+            function ($user, string $password) use ($resetUserPassword): void {
+                $resetUserPassword($user, $password);
             }
         );
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\ResetUserPassword;
 use App\Http\Controllers\Controller;
 use App\Validation\AccountRules;
-use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -61,7 +61,7 @@ class PasswordController extends Controller
      * Token entweder per Universal Link abfangen oder ihn eintippen lassen -
      * beides landet hier.
      */
-    public function reset(Request $request): JsonResponse
+    public function reset(Request $request, ResetUserPassword $resetUserPassword): JsonResponse
     {
         $request->validate([
             'token' => ['required', 'string'],
@@ -71,22 +71,15 @@ class PasswordController extends Controller
 
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, string $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                /*
-                 * Alle Token widerrufen - dasselbe Argument wie beim
-                 * remember_token im Web: wer sein Passwort zuruecksetzt,
-                 * tut das oft, weil ein fremdes Geraet Zugriff hatte. Ein
-                 * Bearer-Token, das den Reset ueberlebt, waere genau der
-                 * Zugang, den er schliessen soll.
-                 */
-                $user->tokens()->delete();
-
-                event(new PasswordReset($user));
+            /*
+             * Alle Token und Sitzungen widerrufen: wer sein Passwort
+             * zuruecksetzt, tut das oft, weil ein fremdes Geraet Zugriff
+             * hatte. Ein Bearer-Token oder eine Web-Sitzung, die den Reset
+             * ueberlebt, waere genau der Zugang, den er schliessen soll.
+             * Dieselbe Action wie im Web - siehe ResetUserPassword.
+             */
+            function ($user, string $password) use ($resetUserPassword): void {
+                $resetUserPassword($user, $password);
             }
         );
 

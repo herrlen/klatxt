@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Notifications\PasswordResetLink;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
 
 beforeEach(function (): void {
@@ -181,4 +183,30 @@ it('weist einen manipulierten reset-token ab', function (): void {
     ])->assertSessionHasErrors('email');
 
     expect(Hash::check('wortwolke-mit-luft', $this->user->fresh()->password))->toBeTrue();
+});
+
+it('beendet beim zuruecksetzen ueber das web auch app-token und fremde sitzungen', function (): void {
+    // Web und App koennen dasselbe: ein Reset ueber die Website darf kein
+    // App-Token stehen lassen, und keine laufende Web-Sitzung auf einem
+    // fremden Geraet.
+    config(['session.driver' => 'database']);
+
+    $this->user->createToken('altes-geraet');
+    DB::table('sessions')->insert([
+        'id' => 'sitzung-auf-fremdem-geraet',
+        'user_id' => $this->user->id,
+        'ip_hash' => null,
+        'payload' => '',
+        'last_activity' => time(),
+    ]);
+
+    $this->post(route('password.update'), [
+        'token' => Password::createToken($this->user),
+        'email' => 'seitenblick@example.org',
+        'password' => 'ganz-neues-passwort',
+        'password_confirmation' => 'ganz-neues-passwort',
+    ])->assertRedirect(route('login'));
+
+    expect($this->user->tokens()->count())->toBe(0)
+        ->and(DB::table('sessions')->where('user_id', $this->user->id)->count())->toBe(0);
 });
