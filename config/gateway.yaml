@@ -1,0 +1,34 @@
+# Routing und Budgets des AI-Gateways. Änderungen hier brauchen keinen Code,
+# nur einen Neustart. Modell-IDs und Faktoren laut mittwald AI Hosting.
+#
+# kind:     an welchem Endpunkt der Task erlaubt ist (chat, embed, transcribe, ocr)
+# factor:   weighted_tokens = (prompt + completion) × factor
+# priority: Standard, wenn die Anfrage keine eigene mitschickt
+#           high = ein Mensch wartet, low = Hintergrundjob
+
+tasks:
+  assistant:  { model: gpt-oss-120b,           factor: 1,   kind: chat,       priority: high }
+  summary:    { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: low  }
+  quality:    { model: Qwen3.5-122B-A10B-FP8,  factor: 3,   kind: chat,       priority: high }
+  classify:   { model: Qwen3.5-0.8B,           factor: 0.5, kind: chat,       priority: low  }
+  embed:      { model: Qwen3-Embedding-8B,     factor: 0.5, kind: embed,      priority: low  }
+  ocr:        { model: GLM-OCR,                factor: 0.5, kind: ocr,        priority: low  }
+  transcribe: { model: whisper-large-v3-turbo, factor: 0.5, kind: transcribe, priority: high }
+
+budgets:
+  # Das globale Monatsbudget kommt aus MONTHLY_TOKEN_BUDGET.
+  warn_at: 0.8          # ab 80 % global: Warn-Log und Webhook
+  # Pro App: monthly = Budget der App, tenant_monthly = Standard je Tenant der App.
+  # Fehlt ein Wert, gibt es auf dieser Stufe keine Grenze.
+  apps:
+    wawisys:       { monthly: 2000000, tenant_monthly: 200000 }
+    emuchat:       { monthly: 1500000, tenant_monthly: 100000 }
+    inhouseticket: { monthly: 750000,  tenant_monthly: 100000 }
+    wytboard:      { monthly: 750000,  tenant_monthly: 100000 }
+  # Ausnahmen für einzelne Tenants, Schlüssel "app:tenant_id".
+  tenants: {}
+
+cache:
+  ttl_seconds: 86400    # 24 h, nur im Arbeitsspeicher
+  max_entries: 1000
+  disabled_apps: []     # Apps, deren Antworten nie aus dem Cache kommen
