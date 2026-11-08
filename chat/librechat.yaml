@@ -5,7 +5,7 @@ version: 1.3.17
 cache: true
 
 interface:
-  customWelcome: "Willkommen bei Klatxt – der KI aus Deutschland. Wie kann ich dir helfen?"
+  customWelcome: "Willkommen bei Klatxt – KI, betrieben in Deutschland. Du chattest mit einer KI; Antworten können falsch sein. Wie kann ich dir helfen?"
   privacyPolicy:
     externalUrl: "https://klatxt.de/datenschutz"
     openNewTab: true

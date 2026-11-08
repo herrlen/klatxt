@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Klatxt – die KI aus Deutschland",
+  title: "Klatxt – KI, betrieben in Deutschland",
   description: "KI-Chat aus deutschen Rechenzentren.",
   robots: { index: false, follow: false },
   icons: { icon: "/favicon-32x32.png", apple: "/apple-touch-icon-180x180.png" },

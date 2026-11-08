@@ -44,6 +44,8 @@ type Props = {
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
+/** Pflichthinweis nach Art. 50 Abs. 1 AI Act – steht in jeder Chat-Ansicht unter dem Eingabefeld. */
+export const KI_HINWEIS = "Du chattest mit einer KI. Antworten können falsch sein – prüfe Wichtiges nach.";
 const TIER_LABEL: Record<string, string> = { free: "Free", plus: "Plus", pro: "Pro" };
 const EXAMPLES = [
   "Schreib mir eine freundliche Absage auf eine Terminanfrage.",
@@ -89,7 +91,7 @@ export function ChatApp(props: Props) {
   }, [messages, notice, streaming]);
 
   useEffect(() => {
-    document.title = title ? `${title} – Klatxt` : "Klatxt – die KI aus Deutschland";
+    document.title = title ? `${title} – Klatxt` : "Klatxt – KI, betrieben in Deutschland";
   }, [title]);
 
   // Eingeklappte Seitenleiste merken (nur dieser Browser)
@@ -543,6 +545,7 @@ export function ChatApp(props: Props) {
             {messages.length === 0 && (
               <div className="mt-[12vh] flex flex-col items-center gap-6 text-center">
                 <Logo className="size-14" />
+                <div className="flex flex-col items-center gap-2">
                 <h1 className="text-2xl font-semibold">
                   {props.project
                     ? `Neuer Chat in „${props.project.name}“`
@@ -550,6 +553,10 @@ export function ChatApp(props: Props) {
                       ? "Woran programmierst du?"
                       : "Wie kann ich dir helfen?"}
                 </h1>
+                <p className="max-w-md text-sm text-muted">
+                  Ich bin Klatxt, eine künstliche Intelligenz – kein Mensch. Meine Antworten können falsch oder veraltet sein.
+                </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setEphemeral((v) => !v)}
@@ -640,6 +647,7 @@ export function ChatApp(props: Props) {
               }}
               rows={Math.min(8, Math.max(1, input.split("\n").length))}
               maxLength={20000}
+              aria-describedby="ki-hinweis"
               placeholder={mode === "code" ? "Beschreib dein Vorhaben oder füge Code und Fehlermeldung ein …" : "Schreib Klatxt eine Nachricht …"}
               className="max-h-60 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none focus-visible:outline-none"
               autoFocus
@@ -658,8 +666,8 @@ export function ChatApp(props: Props) {
               </button>
             )}
           </div>
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted">
-            Du chattest mit einer KI. Antworten können Fehler enthalten – prüfe Wichtiges nach.
+          <p role="note" id="ki-hinweis" className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted">
+            {KI_HINWEIS}
           </p>
         </form>
       </main>

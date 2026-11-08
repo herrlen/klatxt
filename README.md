@@ -1,4 +1,4 @@
-# Klatxt – die KI aus Deutschland
+# Klatxt – KI, betrieben in Deutschland
 
 Seit dem 08.11.2026 enthält dieses Repo den KI-Chat Klatxt. Die frühere Meinungsplattform
 (Laravel) ist am 07.11.2026 abgeschaltet worden; ihr letzter Stand liegt im Branch

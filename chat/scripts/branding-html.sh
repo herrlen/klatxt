@@ -8,7 +8,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/branding:/out" --entrypoint 
 const fs = require("fs"), zlib = require("zlib");
 let html = fs.readFileSync("/app/client/dist/index.html", "utf8");
 const before = html;
-html = html.replace(/<title>[^<]*<\/title>/, "<title>Klatxt – die KI aus Deutschland</title>")
+html = html.replace(/<title>[^<]*<\/title>/, "<title>Klatxt – KI, betrieben in Deutschland</title>")
            .replace(/(<meta name="description" content=")[^"]*(")/, "$1Klatxt – KI-Chat aus deutschen Rechenzentren.$2")
            .replace(/<html lang="[^"]*"/, "<html lang=\"de\"");
 if (html === before) { console.error("Nichts ersetzt – hat sich index.html geändert?"); process.exit(1); }

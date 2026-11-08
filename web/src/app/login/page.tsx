@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const notice = Object.keys(NOTICES).find((k) => k in params);
   const open = registrationOpen();
   return (
-    <AuthShell title="Willkommen bei Klatxt" intro="Die KI aus Deutschland – melde dich an, um weiterzuschreiben.">
+    <AuthShell title="Willkommen bei Klatxt" intro="KI, betrieben in Deutschland – melde dich an, um weiterzuschreiben.">
       {notice && (
         <div className="mb-4">
           <Alert kind="ok">{NOTICES[notice]}</Alert>

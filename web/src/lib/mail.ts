@@ -20,7 +20,7 @@ const esc = (s: string) =>
 
 /** Mail mit einem Knopf: Text- und HTML-Fassung, ohne externe Bilder oder Tracking. */
 export function buttonMail(opts: { heading: string; intro: string; button: string; url: string; outro: string }) {
-  const text = `${opts.heading}\n\n${opts.intro}\n\n${opts.url}\n\n${opts.outro}\n\n– Klatxt, die KI aus Deutschland`;
+  const text = `${opts.heading}\n\n${opts.intro}\n\n${opts.url}\n\n${opts.outro}\n\n– Klatxt, KI betrieben in Deutschland`;
   const html = `<!doctype html><html lang="de"><body style="margin:0;background:#faf8f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1c1b19">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
 <p style="font-weight:700;font-size:18px;margin:0 0 24px">Klatxt</p>
