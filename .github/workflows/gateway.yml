@@ -1,9 +1,11 @@
-name: CI
+name: Gateway
 
 on:
   push:
     branches: [main]
+    paths: ["gateway/**", ".github/workflows/gateway.yml"]
   pull_request:
+    paths: ["gateway/**", ".github/workflows/gateway.yml"]
 
 permissions:
   contents: read
@@ -11,6 +13,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gateway
     services:
       postgres:
         image: postgres:17-alpine
@@ -24,10 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: gateway/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: gateway/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
@@ -59,7 +67,7 @@ jobs:
             type=raw,value=latest
       - uses: docker/build-push-action@v7
         with:
-          context: .
+          context: gateway
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha

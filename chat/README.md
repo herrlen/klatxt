@@ -1,7 +1,7 @@
 # Klatxt-Chat (chat.klatxt.de)
 
 LibreChat **v0.8.8** (fest, nie `latest`) mit Klatxt-Marke. Alle KI-Anfragen gehen an das
-[ai-gateway](../../ai-gateway) (`/openai/v1`), das Tarife (Free/Plus/Pro), Kontingente und die
+[ai-gateway](../gateway) (`/openai/v1`), das Tarife (Free/Plus/Pro), Kontingente und die
 mittwald-Modelle verwaltet. LibreChat selbst zählt kein Guthaben (`balance.enabled: false`).
 
 ## Lokal starten
@@ -31,7 +31,7 @@ Verbrauch: `GET localhost:8088/v1/tenants/<id>/usage`; Übersicht: `localhost:80
 | Begrüßung, Nutzungsbedingungen-Dialog (KI-Hinweis), ausgeblendete Funktionen | `librechat.yaml` → `interface` |
 | Titel, Footer, Registrierung, Rate-Limits | `.env` (Vorlage `.env.example`) |
 | Logo, Favicons, Manifest, `index.html` | `branding/` (in den Container gemountet) |
-| Tarife, Kontingente, erlaubte Modelle je Tarif, Sperrtexte | `ai-gateway/config/gateway.yaml` → `tiers.klatxt` |
+| Tarife, Kontingente, erlaubte Modelle je Tarif, Sperrtexte | `gateway/config/gateway.yaml` → `tiers.klatxt` |
 
 | Anzeige | Gateway-Task | mittwald-Modell | Tarife |
 |---|---|---|---|
