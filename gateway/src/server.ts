@@ -17,7 +17,17 @@ const appTokens = parseAppTokens(env.APP_TOKENS);
 let store: UsageStore;
 if (env.DATABASE_URL) {
   const pg = new PostgresStore(env.DATABASE_URL);
-  await pg.migrate();
+  // Die Datenbank startet im Stack evtl. nach dem Gateway: bis zu 2 Minuten auf sie warten.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await pg.migrate();
+      break;
+    } catch (err) {
+      if (attempt >= 40) throw err;
+      log("warn", "startup.db_wait", { attempt, error: (err as Error).name });
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
   store = pg;
 } else {
   if (!env.AI_MOCK) throw new Error("Echtbetrieb braucht DATABASE_URL (Budgets müssen einen Neustart überleben)");
