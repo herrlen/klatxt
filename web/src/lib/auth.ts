@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { captcha } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
@@ -112,7 +113,20 @@ function create() {
         },
       },
     },
-    plugins: [nextCookies()],
+    plugins: [
+      ...(e.RECAPTCHA_SECRET
+        ? [
+            captcha({
+              provider: "google-recaptcha",
+              secretKey: e.RECAPTCHA_SECRET,
+              minScore: 0.5,
+              allowedHostnames: [new URL(e.APP_URL).hostname],
+              endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"],
+            }),
+          ]
+        : []),
+      nextCookies(),
+    ],
   });
 }
 
@@ -125,4 +139,10 @@ export function auth() {
 
 export function registrationOpen(): boolean {
   return env().REGISTRATION_OPEN;
+}
+
+/** Öffentlicher Site-Key für reCAPTCHA – nur, wenn das Captcha wirklich an ist. */
+export function recaptchaSiteKey(): string | null {
+  const e = env();
+  return e.RECAPTCHA_SECRET && e.RECAPTCHA_SITE_KEY ? e.RECAPTCHA_SITE_KEY : null;
 }

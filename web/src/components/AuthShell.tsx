@@ -35,11 +35,13 @@ export function Alert({ kind = "warn", children }: { kind?: "warn" | "ok"; child
   );
 }
 
-/** POST an Better Auth; gibt die Fehlermeldung (deutsch) oder null zurück. */
+/** POST an Better Auth – mit reCAPTCHA-Token, wenn das Captcha aktiv ist. */
 export async function authPost(path: string, body: unknown): Promise<{ ok: boolean; status: number; code?: string }> {
+  const { captchaToken } = await import("./Recaptcha");
+  const token = await captchaToken(path.replace(/[^a-z]/gi, "_")).catch(() => null);
   const res = await fetch(`/api/auth${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },
     body: JSON.stringify(body),
   });
   if (res.ok) return { ok: true, status: res.status };

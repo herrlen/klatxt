@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, AuthShell } from "@/components/AuthShell";
-import { registrationOpen } from "@/lib/auth";
+import { Recaptcha } from "@/components/Recaptcha";
+import { recaptchaSiteKey, registrationOpen } from "@/lib/auth";
 import { MIN_PASSWORD } from "@/lib/password";
 import { currentUser } from "@/lib/session";
 import { SignupForm } from "./SignupForm";
@@ -24,6 +25,7 @@ export default async function RegisterPage() {
           Anmelden
         </Link>
       </p>
+      <Recaptcha siteKey={recaptchaSiteKey()} />
     </AuthShell>
   );
 }

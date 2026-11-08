@@ -52,7 +52,10 @@ pnpm test && pnpm typecheck
 - Antworten verraten nie, ob es ein Konto zu einer Adresse gibt. Grenzen in Produktion: Login 5/Min.,
   Registrierung, Reset und Bestätigungsmail je 3 pro 10 Min. (Better Auth `rateLimit.customRules`).
 - Mails über SMTP (`src/lib/mail.ts`), ohne Bilder und Tracking. Lokal fängt **Mailpit** alles ab: http://localhost:8025.
-- **Captcha** (Friendly Captcha) fehlt noch – braucht einen Schlüssel.
+- **Captcha:** Google reCAPTCHA v3 (unsichtbar) über das Better-Auth-Plugin, an Anmeldung, Registrierung,
+  Reset und Bestätigungsmail; aktiv, sobald `RECAPTCHA_SITE_KEY` und `RECAPTCHA_SECRET` gesetzt sind.
+  Googles Skript und Hosts nur auf `/login`, `/registrieren`, `/passwort-vergessen` (eigene CSP).
+  **Datenschutz:** überträgt Daten an Google (USA) – gehört in die Datenschutzerklärung.
 
 ## Betrieb
 
