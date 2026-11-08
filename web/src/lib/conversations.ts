@@ -4,12 +4,17 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { account, conversation, message, user, userSettings } from "@/db/schema";
 
-export type ConversationSummary = { id: string; title: string | null; updatedAt: Date };
+export type ConversationSummary = { id: string; title: string | null; updatedAt: Date; projectId: string | null };
 export type StoredMessage = typeof message.$inferSelect;
 
 export async function listConversations(userId: string, limit = 100): Promise<ConversationSummary[]> {
   return db()
-    .select({ id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt })
+    .select({
+      id: conversation.id,
+      title: conversation.title,
+      updatedAt: conversation.updatedAt,
+      projectId: conversation.projectId,
+    })
     .from(conversation)
     .where(eq(conversation.userId, userId))
     .orderBy(desc(conversation.updatedAt))
@@ -34,10 +39,15 @@ export async function getMessages(conversationId: string): Promise<StoredMessage
     .orderBy(asc(message.createdAt));
 }
 
-export async function createConversation(userId: string, model: string, retentionDays: number | null) {
+export async function createConversation(
+  userId: string,
+  model: string,
+  retentionDays: number | null,
+  projectId: string | null = null,
+) {
   const [c] = await db()
     .insert(conversation)
-    .values({ id: randomUUID(), userId, model, retentionDays })
+    .values({ id: randomUUID(), userId, model, retentionDays, projectId })
     .returning();
   return c!;
 }
@@ -116,10 +126,12 @@ export async function exportUserData(userId: string) {
       })),
     });
   }
+  const { exportProjects } = await import("@/lib/projects");
   return {
     exportiert_am: new Date().toISOString(),
     konto: u ?? null,
     einstellungen: await getSettings(userId),
+    projekte: await exportProjects(userId),
     unterhaltungen,
   };
 }

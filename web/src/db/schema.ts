@@ -72,6 +72,40 @@ export const verification = pgTable(
 
 // --- Klatxt ------------------------------------------------------------------------------------
 
+/** Projekt: eigene Anweisungen und Dateien, die jeder Chat im Projekt mitbekommt. */
+export const project = pgTable(
+  "project",
+  {
+    id: id().primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: varchar({ length: 120 }).notNull(),
+    instructions: text().notNull().default(""),
+    createdAt: ts().notNull().defaultNow(),
+    updatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("project_user_updated_idx").on(t.userId, t.updatedAt)],
+);
+
+/** Datei im Projekt – gespeichert wird nur der ausgelesene Text, nicht die Originaldatei. */
+export const projectFile = pgTable(
+  "project_file",
+  {
+    id: id().primaryKey(),
+    projectId: id()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    name: varchar({ length: 255 }).notNull(),
+    /** pdf | docx | xlsx | text */
+    kind: varchar({ length: 16 }).notNull(),
+    bytes: integer().notNull(),
+    content: text().notNull(),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("project_file_project_idx").on(t.projectId)],
+);
+
 export const conversation = pgTable(
   "conversation",
   {
@@ -80,6 +114,8 @@ export const conversation = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     title: varchar({ length: 120 }),
+    /** Projekt, dessen Anweisungen und Dateien der Chat mitbekommt; beim Löschen des Projekts bleibt der Chat */
+    projectId: id().references(() => project.id, { onDelete: "set null" }),
     /** Gewählte Einstellung: "auto" oder ein Task (fast, assistant, german, quality) */
     model: varchar({ length: 32 }).notNull().default("auto"),
     /** Löschfrist in Tagen nach der letzten Nachricht; null = behalten, bis der Nutzer löscht */
@@ -119,4 +155,14 @@ export const userSettings = pgTable("user_settings", {
   updatedAt: ts().notNull().defaultNow(),
 });
 
-export const schema = { user, session, account, verification, conversation, message, userSettings };
+export const schema = {
+  user,
+  session,
+  account,
+  verification,
+  project,
+  projectFile,
+  conversation,
+  message,
+  userSettings,
+};

@@ -49,6 +49,7 @@ Datenmodell: `user`, `session` (better-auth), `conversation` (Titel, Löschfrist
 | **E1 – Chat-Kern** ✅ 08.11. (lokal, `web/`) | App-Gerüst, Login (Registrierung zu, Einladung per CLI), Chat mit Streaming über das Gateway, Modellwahl inkl. „Klatxt wählt“, Stopp, Neu erzeugen, Kopieren, Titel, Verlauf, Markdown | Mit Free- und Pro-Konto chatten, Sperr-Hinweis, mobil bedienbar |
 | **E2 – Konten & Datenschutz** – Teil 1 ✅ 08.11. (Vergessen-Modus, Löschfristen, Export, Konto löschen, Begrenzung); Teil 2 ✅ 08.11. (Selbstregistrierung hinter Schalter, Verifizierung, Passwort-Reset); offen: Captcha (Schlüssel fehlt) | E-Mail-Verifizierung, Passwort-Reset (SMTP), Captcha (Friendly Captcha), Rate-Limits, Vergessen-Modus, Löschfristen, Export, Konto löschen | Durchgespielt inkl. Löschung |
 | **E3 – Werkbank** | Vorlagen als Formulare, Gegenrede-Modus, Entwürfe mit Versionen, Kontingent-Balken und Kosten je Antwort | Je Vorlage ein Ergebnis |
+| **Projekte** ✅ 08.11. (Lens Wunsch) | Projekte mit Anweisungen und Dateien (PDF, Word, Excel, Text) als Wissen für jeden Chat im Projekt; Dateien ab Plus | Projekt mit drei Dateien, Chat nutzt sie |
 | danach | Bezahlung (PayPal), Landingpage, Rechtstexte, Betrieb, Beta – wie in `SPRINTPLAN.md` | |
 
 LibreChat fliegt raus, sobald E1 und E2 abgenommen sind.

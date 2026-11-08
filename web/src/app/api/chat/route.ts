@@ -11,7 +11,8 @@ import {
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice } from "@/lib/models";
-import { buildMessages, cleanTitle, TITLE_PROMPT } from "@/lib/prompt";
+import { getProject, projectContext } from "@/lib/projects";
+import { buildMessages, cleanTitle, HISTORY_CHARS, TITLE_PROMPT } from "@/lib/prompt";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
 
@@ -30,6 +31,8 @@ const body = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TEXT) }))
     .max(200)
     .optional(),
+  /** Projekt für eine neue (oder vergessene) Unterhaltung */
+  projectId: z.uuid().optional(),
   /** Löschfrist für eine neue Unterhaltung (sonst die Standard-Frist des Kontos) */
   retentionDays: z.union([z.literal(7), z.literal(30), z.null()]).optional(),
 });
@@ -89,12 +92,16 @@ export async function POST(req: Request) {
       history.push({ id: "e-question", role: "user", content: input.text });
     }
   } else {
+    if (!input.conversationId && input.projectId && !(await getProject(user.id, input.projectId))) {
+      return json(404, "not_found", "Dieses Projekt gibt es nicht.");
+    }
     conv = input.conversationId
       ? await getConversation(user.id, input.conversationId)
       : await createConversation(
           user.id,
           input.model,
           input.retentionDays !== undefined ? input.retentionDays : (await getSettings(user.id)).defaultRetentionDays,
+          input.projectId ?? null,
         );
     if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
     if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
@@ -115,7 +122,15 @@ export async function POST(req: Request) {
   const question = history.at(-1)!;
 
   const task = resolveTask(input.model, question.content, history.length, allowed);
-  const messages = buildMessages(history.map((m) => ({ role: m.role, content: m.content })));
+  // Projektanweisungen und -dateien (nur eigene Projekte; projectContext prüft den Besitz)
+  const projectId = conv ? conv.projectId : (input.projectId ?? null);
+  const ctx = projectId ? await projectContext(user.id, projectId) : null;
+  if (ephemeral && input.projectId && !ctx) return json(404, "not_found", "Dieses Projekt gibt es nicht.");
+  const messages = buildMessages(
+    history.map((m) => ({ role: m.role, content: m.content })),
+    HISTORY_CHARS,
+    ctx?.text,
+  );
 
   const upstream = new AbortController();
   req.signal.addEventListener("abort", () => upstream.abort(), { once: true });

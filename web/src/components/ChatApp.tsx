@@ -35,6 +35,9 @@ type Props = {
   messages: UiMessage[];
   usage: UiUsage;
   defaultRetention: number | null;
+  projects: { id: string; name: string }[];
+  /** Projekt des Chats (bzw. für einen neuen Chat) */
+  project: { id: string; name: string } | null;
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
@@ -85,6 +88,11 @@ export function ChatApp(props: Props) {
   }
 
   function newChat() {
+    // Aus einem Projekt-Chat führt „Neue Unterhaltung“ zu einem Chat ohne Projekt.
+    if (props.project) {
+      window.location.href = "/";
+      return;
+    }
     abortRef.current?.abort();
     setConvId(null);
     setTitle(null);
@@ -106,6 +114,15 @@ export function ChatApp(props: Props) {
       body: JSON.stringify({ retentionDays: value }),
     });
     if (!res.ok) setNotice({ code: "error", message: "Die Löschfrist konnte nicht gespeichert werden." });
+  }
+
+  async function newProject() {
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Neues Projekt" }),
+    });
+    if (res.ok) window.location.href = `/p/${((await res.json()) as { id: string }).id}`;
   }
 
   async function removeConversation(id: string) {
@@ -156,6 +173,7 @@ export function ChatApp(props: Props) {
             ? before.filter((m) => m.content && m.status !== "streaming").map((m) => ({ role: m.role, content: m.content }))
             : undefined,
           retentionDays: !convId && !ephemeral ? retention : undefined,
+          projectId: !convId || ephemeral ? props.project?.id : undefined,
         }),
         signal: ctrl.signal,
       });
@@ -259,6 +277,26 @@ export function ChatApp(props: Props) {
           </button>
         </div>
         <nav className="mt-3 flex-1 overflow-y-auto px-2 pb-3">
+          <div className="mb-1 flex items-center justify-between px-2">
+            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Projekte</h2>
+            <button type="button" onClick={() => void newProject()} className="text-xs text-muted underline">
+              + Neu
+            </button>
+          </div>
+          <ul className="mb-4 flex flex-col gap-0.5">
+            {props.projects.length === 0 && <li className="px-2 text-sm text-muted">Noch keine Projekte.</li>}
+            {props.projects.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/p/${p.id}`}
+                  className={`block truncate rounded-lg px-2 py-1.5 text-sm ${p.id === props.project?.id ? "bg-brand-soft font-medium" : "hover:bg-bubble"}`}
+                >
+                  ▸ {p.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted uppercase">Unterhaltungen</h2>
           {conversations.length === 0 && <p className="px-2 text-sm text-muted">Noch keine Unterhaltungen.</p>}
           <ul className="flex flex-col gap-0.5">
             {conversations.map((c) => (
@@ -305,6 +343,15 @@ export function ChatApp(props: Props) {
           <button type="button" className="rounded-lg p-2 md:hidden" onClick={() => setMenuOpen(true)} aria-label="Menü öffnen">
             ☰
           </button>
+          {props.project && (
+            <Link
+              href={`/p/${props.project.id}`}
+              className="max-w-40 truncate rounded-lg bg-brand-soft px-2 py-1 text-xs font-medium"
+              title="Projekt: Anweisungen und Dateien gehen in jeden Chat mit"
+            >
+              ▸ {props.project.name}
+            </Link>
+          )}
           <label className="sr-only" htmlFor="model">Modell</label>
           <select
             id="model"
@@ -352,7 +399,9 @@ export function ChatApp(props: Props) {
             {messages.length === 0 && (
               <div className="mt-[12vh] flex flex-col items-center gap-6 text-center">
                 <Logo className="size-14" />
-                <h1 className="text-2xl font-semibold">Wie kann ich dir helfen?</h1>
+                <h1 className="text-2xl font-semibold">
+                  {props.project ? `Neuer Chat in „${props.project.name}“` : "Wie kann ich dir helfen?"}
+                </h1>
                 <button
                   type="button"
                   onClick={() => setEphemeral((v) => !v)}

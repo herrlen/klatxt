@@ -1,15 +1,17 @@
 import "server-only";
 import { getSettings, listConversations } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
+import { listProjects } from "@/lib/projects";
 import { requireUser } from "@/lib/session";
 
 /** Was jede Chat-Seite braucht: Nutzer, Verlauf in der Seitenleiste, Kontingent. */
 export async function loadShell() {
   const user = await requireUser();
-  const [conversations, quota, settings] = await Promise.all([
+  const [conversations, quota, settings, projects] = await Promise.all([
     listConversations(user.id),
     usage(user.id).catch((): Usage | null => null),
     getSettings(user.id),
+    listProjects(user.id),
   ]);
   return {
     userId: user.id,
@@ -17,5 +19,6 @@ export async function loadShell() {
     conversations: conversations.map((c) => ({ id: c.id, title: c.title })),
     usage: quota,
     defaultRetention: settings.defaultRetentionDays,
+    projects,
   };
 }

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ChatApp } from "@/components/ChatApp";
 import { getConversation, getMessages } from "@/lib/conversations";
 import { isChoice } from "@/lib/models";
+import { getProject } from "@/lib/projects";
 import { loadShell } from "@/lib/shell";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +13,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const conv = /^[0-9a-f-]{36}$/.test(id) ? await getConversation(shell.userId, id) : null;
   if (!conv) notFound();
   const messages = await getMessages(conv.id);
+  const p = conv.projectId ? await getProject(shell.userId, conv.projectId) : null;
   return (
     <ChatApp
       key={conv.id}
       {...shell}
+      project={p ? { id: p.id, name: p.name } : null}
       conversation={{
         id: conv.id,
         title: conv.title,

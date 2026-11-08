@@ -57,6 +57,16 @@ pnpm test && pnpm typecheck
   Googles Skript und Hosts nur auf `/login`, `/registrieren`, `/passwort-vergessen` (eigene CSP).
   **Datenschutz:** überträgt Daten an Google (USA) – gehört in die Datenschutzerklärung.
 
+## Projekte
+
+- **Projekt** = Name + **Anweisungen** (bis 8.000 Zeichen) + **Dateien** (PDF, .docx, .xlsx, .txt, .md, .csv;
+  bis 10 MB, höchstens 20). Gespeichert wird nur der ausgelesene Text (`src/lib/extract.ts`: unpdf,
+  mammoth, read-excel-file), nicht die Datei. Dateien nur ab Plus; Anweisungen in jedem Tarif.
+- Jeder Chat im Projekt bekommt Anweisungen und Dateien im System-Prompt (`src/lib/project-context.ts`),
+  höchstens 60.000 Zeichen; Dateien als markiertes Material, keine Anweisungen (Schutz gegen eingeschleuste
+  Befehle). Die Projektseite zeigt, was mitgeht und ≈ wie viele Credits das pro Nachricht kostet.
+- Noch nicht: gescannte PDFs (OCR), Suche in großen Dateien (Embeddings/RAG) – bis dahin gilt die 60.000-Grenze.
+
 ## Betrieb
 
 `Dockerfile` (Next standalone, ≈ 75 MB RAM), Image `ghcr.io/herrlen/klatxt-web` aus der CI.

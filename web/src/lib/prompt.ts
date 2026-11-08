@@ -22,6 +22,8 @@ export const HISTORY_CHARS = 24_000;
 export function buildMessages(
   history: { role: "user" | "assistant"; content: string }[],
   limit = HISTORY_CHARS,
+  /** Zusätzlicher System-Teil, z. B. Projektanweisungen und -dateien */
+  extraSystem?: string,
 ): ChatMessage[] {
   const picked: ChatMessage[] = [];
   let used = 0;
@@ -33,7 +35,8 @@ export function buildMessages(
   }
   // Ein Verlauf beginnt nie mit einer Antwort ohne Frage davor.
   while (picked[0]?.role === "assistant") picked.shift();
-  return [{ role: "system", content: SYSTEM_PROMPT }, ...picked];
+  const system = extraSystem ? `${SYSTEM_PROMPT}\n\n${extraSystem}` : SYSTEM_PROMPT;
+  return [{ role: "system", content: system }, ...picked];
 }
 
 /** Titel aus der Antwort des Modells säubern. */
