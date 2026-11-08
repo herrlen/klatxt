@@ -103,7 +103,14 @@ Offen: Aufruf je Task mit echtem Schlüssel; die vier Punkte unter „Noch zu pr
 
 ✅ Gateway läuft im Mock-Modus, alle Tests grün; mit echtem Schlüssel ein Aufruf je Task.
 
-### Sprint 1 – Gateway für Klatxt erweitern, Klatxt-Fundament
+### Sprint 1 – Gateway für Klatxt erweitern, Klatxt-Fundament — **großteils erledigt, 08.11.**
+
+Stand: Gateway `a2e4e64`/`c0cf362` mit G1–G7 (73 Tests grün, inkl. Postgres); Klatxt-Chat lokal lauffähig
+(`chat/`, Commit `68260bb`) und von Anfang bis Ende geprüft: Free → „Schnell“, Pro gesperrt mit Hinweis,
+Upgrade über `PUT /v1/tenants/:id/tier` schaltet frei, Titel über `classify`.
+**Offen:** Ausrollen auf mittwald – braucht Lens Freigabe für ein privates GitHub-Repo `herrlen/ai-gateway`
+(Image nach ghcr.io), außerdem die Serverentscheidung für LibreChat.
+
 - Gateway: G1 (OpenAI-kompatibler Eingang), G2 (Tenant-Gruppen mit Tag/Monat), G3 (Tasks je Gruppe),
   G4 (`german`), G5 (Anteil pro App), G6 (Cache je App), G7 (Verbrauchsabfrage) – mit Tests
 - Gateway auf Lens mittwald-Server ausrollen (intern erreichbar, Postgres nicht öffentlich)
@@ -113,7 +120,7 @@ Offen: Aufruf je Task mit echtem Schlüssel; die vier Punkte unter „Noch zu pr
 
 ✅ Testchat mit allen vier Klatxt-Modellen über das Gateway; Free-Konto bekommt bei „Standard“ den Upgrade-Hinweis.
 
-### Sprint 2 – Marke und Modelle
+### Sprint 2 – Marke und Modelle — **vorgezogen, lokal erledigt, 08.11.** (Logo vorläufig bis zur Markenrecherche)
 - Branding (Logo, Farben, Favicon, Begrüßung), deutsche Oberfläche – final erst nach der Markenrecherche
 - Anzeigenamen per `modelSpecs` auf die Tasks, Titel per `classify`, System-Prompt mit KI-Hinweis (AI Act Art. 50)
 - 3–5 Vorlagen (Produkttexte Shopify/WooCommerce, SEO-Meta, Social-Posts, E-Mails)
