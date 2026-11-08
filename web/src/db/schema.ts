@@ -11,6 +11,9 @@ export const user = pgTable("user", {
   email: varchar({ length: 254 }).notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: varchar({ length: 255 }),
+  /** Zustimmung zu den Nutzungsbedingungen bei der Registrierung (null bei Konten per CLI) */
+  termsAcceptedAt: ts(),
+  termsVersion: varchar({ length: 32 }),
   createdAt: ts().notNull().defaultNow(),
   updatedAt: ts().notNull().defaultNow(),
 });

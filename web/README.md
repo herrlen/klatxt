@@ -42,9 +42,22 @@ pnpm test && pnpm typecheck
   (`/api/account/delete`) – löscht alles per Cascade und die Tarifzuordnung im Gateway.
 - **Begrenzung** 20 Chat-Anfragen pro Minute und 300 pro Stunde je Nutzer (`src/lib/rate-limit.ts`).
 
+## E2 Teil 2 – Registrierung und Passwort
+
+- **Selbstregistrierung** unter `/registrieren`, nur wenn `REGISTRATION_OPEN=true` (Produktion: aus, bis Len öffnet).
+  Pflicht: Zustimmung zu Nutzungsbedingungen/Datenschutz mit KI-Hinweis und „mindestens 16“ – der Server
+  prüft das und speichert `termsAcceptedAt` und `termsVersion` (`TERMS_VERSION` in `src/lib/auth.ts`).
+- **E-Mail-Bestätigung** (24 h) – Anmeldung erst danach; der Link meldet direkt an. Erneut senden auf der Login-Seite.
+- **Passwort vergessen** → Mail mit Link auf `/passwort-neu` (30 Min., einmalig); danach sind alle Sitzungen beendet.
+- Antworten verraten nie, ob es ein Konto zu einer Adresse gibt. Grenzen in Produktion: Login 5/Min.,
+  Registrierung, Reset und Bestätigungsmail je 3 pro 10 Min. (Better Auth `rateLimit.customRules`).
+- Mails über SMTP (`src/lib/mail.ts`), ohne Bilder und Tracking. Lokal fängt **Mailpit** alles ab: http://localhost:8025.
+- **Captcha** (Friendly Captcha) fehlt noch – braucht einen Schlüssel.
+
 ## Betrieb
 
 `Dockerfile` (Next standalone, ≈ 75 MB RAM), Image `ghcr.io/herrlen/klatxt-web` aus der CI.
-Umgebung: `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `GATEWAY_URL`, `GATEWAY_TOKEN`.
+Umgebung: `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `GATEWAY_URL`, `GATEWAY_TOKEN`, `REGISTRATION_OPEN`,
+`SMTP_HOST=mail.agenturserver.de`, `SMTP_PORT=465`, `SMTP_USER=noreply@klatxt.de`, `SMTP_PASSWORD`, `MAIL_FROM` (in Anführungszeichen).
 Die Credits je Antwort rechnet die App aus der `usage` des Streams × Faktor (`MODELS` in
 `src/lib/models.ts`); die Faktoren müssen zu `gateway/config/gateway.yaml` passen.

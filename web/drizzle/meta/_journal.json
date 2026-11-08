@@ -15,6 +15,13 @@
       "when": 1794135757729,
       "tag": "0001_loeschfristen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794137390065,
+      "tag": "0002_zustimmung",
+      "breakpoints": true
     }
   ]
 }

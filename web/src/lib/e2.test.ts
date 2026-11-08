@@ -49,3 +49,14 @@ describe("Begrenzung pro Nutzer", () => {
     expect(rl.take("a")).toBe(false); // Stundenfenster (hier 10 s) voll
   });
 });
+
+describe("Mailvorlage", async () => {
+  const { buttonMail } = await import("./mail");
+  it("maskiert Eingaben im HTML und enthält den Link im Text", () => {
+    const m = buttonMail({ heading: "Hallo <b>", intro: "x", button: "Los", url: "https://klatxt.de/a?x=1&y=2", outro: "y" });
+    expect(m.html).toContain("Hallo &lt;b&gt;");
+    expect(m.html).toContain("https://klatxt.de/a?x=1&amp;y=2");
+    expect(m.text).toContain("https://klatxt.de/a?x=1&y=2");
+    expect(m.html).not.toMatch(/<img|<script/);
+  });
+});

@@ -1,25 +1,50 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/Logo";
+import { Alert, AuthShell } from "@/components/AuthShell";
+import { registrationOpen } from "@/lib/auth";
 import { currentUser } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+const NOTICES: Record<string, string> = {
+  geloescht: "Dein Konto ist gelöscht. Alles Gute!",
+  passwort: "Dein neues Passwort ist gespeichert. Melde dich damit an.",
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (await currentUser()) redirect("/");
+  const params = await searchParams;
+  const notice = Object.keys(NOTICES).find((k) => k in params);
+  const open = registrationOpen();
   return (
-    <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <Logo className="size-12" />
-          <h1 className="text-2xl font-semibold">Willkommen bei Klatxt</h1>
-          <p className="text-sm text-muted">Die KI aus Deutschland – melde dich an, um weiterzuschreiben.</p>
+    <AuthShell title="Willkommen bei Klatxt" intro="Die KI aus Deutschland – melde dich an, um weiterzuschreiben.">
+      {notice && (
+        <div className="mb-4">
+          <Alert kind="ok">{NOTICES[notice]}</Alert>
         </div>
-        <LoginForm />
-        <p className="mt-8 text-center text-xs text-muted">
-          Klatxt ist derzeit eine geschlossene Testphase. Zugang auf Einladung.
-        </p>
+      )}
+      {params.error && (
+        <div className="mb-4">
+          <Alert>Der Bestätigungslink ist ungültig oder abgelaufen. Melde dich an, um einen neuen zu bekommen.</Alert>
+        </div>
+      )}
+      <LoginForm />
+      <div className="mt-6 flex flex-col items-center gap-2 text-sm">
+        <Link href="/passwort-vergessen" className="text-muted underline">
+          Passwort vergessen?
+        </Link>
+        {open ? (
+          <p className="text-muted">
+            Noch kein Konto?{" "}
+            <Link href="/registrieren" className="font-medium text-fg underline">
+              Kostenlos registrieren
+            </Link>
+          </p>
+        ) : (
+          <p className="text-center text-xs text-muted">Klatxt ist derzeit eine geschlossene Testphase. Zugang auf Einladung.</p>
+        )}
       </div>
-    </main>
+    </AuthShell>
   );
 }
