@@ -1,0 +1,174 @@
+# Klatxt – LibreChat-Konfiguration (LibreChat v0.8.8, Schema 1.3.17).
+# Geprüft gegen librechat.example.yaml des Tags v0.8.8. Alle KI-Anfragen gehen an das
+# ai-gateway (OpenAI-kompatibler Eingang); dort liegen Tarife, Kontingente und Modell-IDs.
+version: 1.3.17
+cache: true
+
+interface:
+  customWelcome: "Willkommen bei Klatxt – der KI aus Deutschland. Wie kann ich dir helfen?"
+  privacyPolicy:
+    externalUrl: "https://klatxt.de/datenschutz"
+    openNewTab: true
+  termsOfService:
+    externalUrl: "https://klatxt.de/agb"
+    openNewTab: true
+    modalAcceptance: true
+    modalTitle: "Willkommen bei Klatxt"
+    modalContent: |
+      **Du chattest mit einer künstlichen Intelligenz.** Die Antworten werden maschinell erzeugt und
+      können falsch, unvollständig oder veraltet sein. Prüfe wichtige Angaben, bevor du dich darauf verlässt.
+
+      Klatxt läuft vollständig in deutschen Rechenzentren. Deine Chats werden nicht zum Training von
+      KI-Modellen verwendet. Gib bitte keine Gesundheitsdaten, Passwörter oder Daten anderer Personen ein.
+
+      Mit „Akzeptieren“ stimmst du den [Nutzungsbedingungen](https://klatxt.de/agb) zu und bestätigst,
+      dass du die [Datenschutzerklärung](https://klatxt.de/datenschutz) gelesen hast.
+  # Nur die Klatxt-Modelle (modelSpecs) zeigen, keine Endpunkt-Auswahl
+  modelSelect: false
+  parameters: false
+  presets: false
+  prompts:
+    use: true
+    create: true
+    share: false
+  bookmarks: true
+  multiConvo: false
+  agents:
+    use: false
+    create: false
+    share: false
+    public: false
+  marketplace:
+    use: false
+  peoplePicker:
+    users: false
+    groups: false
+    roles: false
+  fileSearch: false        # Dokumente kommen in Sprint 5 (nur Plus/Pro)
+  fileCitations: false
+  feedback: true
+
+registration:
+  socialLogins: []
+
+# Guthaben zählt das ai-gateway (Tarife Free/Plus/Pro), nicht LibreChat
+balance:
+  enabled: false
+transactions:
+  enabled: false
+
+endpoints:
+  custom:
+    - name: "Klatxt"
+      apiKey: "${KLATXT_GATEWAY_TOKEN}"
+      baseURL: "${KLATXT_GATEWAY_URL}"
+      headers:
+        # Das Gateway ordnet Kontingent und Tarif dem Nutzer zu
+        x-tenant-id: "{{LIBRECHAT_USER_ID}}"
+      models:
+        # Task-Namen des Gateways, keine Modell-IDs
+        default: ["fast", "assistant", "german", "quality"]
+        fetch: false
+      titleConvo: true
+      titleModel: "classify"
+      modelDisplayLabel: "Klatxt"
+      dropParams: ["user", "frequency_penalty", "presence_penalty"]
+
+modelSpecs:
+  list:
+    - name: "schnell"
+      label: "Klatxt Schnell"
+      description: "Schnelle Antworten für den Alltag – in jedem Tarif"
+      iconURL: "/assets/logo.svg"
+      softDefault: true
+      preset:
+        endpoint: "Klatxt"
+        model: "fast"
+        promptPrefix: &system |
+          Du bist Klatxt, ein KI-Assistent aus Deutschland. Antworte auf Deutsch, wenn nicht anders gewünscht,
+          freundlich, klar und sachlich. Du bist eine künstliche Intelligenz und gibst dich nie als Mensch aus.
+          Wenn du dir unsicher bist oder etwas nicht weißt, sag es offen, statt etwas zu erfinden.
+          Bei Fragen zu Gesundheit, Recht oder Finanzen weist du darauf hin, dass deine Antwort keine
+          fachliche Beratung ersetzt.
+    - name: "standard"
+      label: "Klatxt Standard"
+      description: "Ausgewogen und gründlich – ab Plus"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "assistant"
+        promptPrefix: *system
+    - name: "deutsch"
+      label: "Klatxt Deutsch"
+      description: "Für deutsche Texte mit Feingefühl – ab Plus"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "german"
+        promptPrefix: *system
+    - name: "pro"
+      label: "Klatxt Pro"
+      description: "Unser stärkstes Modell – nur im Pro-Tarif"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "quality"
+        promptPrefix: *system
+
+    # Vorlagen: laufen auf „Schnell“, damit sie in jedem Tarif funktionieren
+    - name: "vorlage-produkttext"
+      label: "Produkttext"
+      description: "Verkaufsstarke Produktbeschreibung für Shopify oder WooCommerce"
+      group: "Vorlagen"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "fast"
+        greeting: "Nenne mir Produkt, Zielgruppe und die wichtigsten Eigenschaften – ich schreibe dir den Text."
+        promptPrefix: |
+          Du bist Klatxt und schreibst Produktbeschreibungen für Online-Shops (Shopify, WooCommerce).
+          Frag nach fehlenden Angaben (Produkt, Material, Maße, Zielgruppe, Tonalität), statt sie zu erfinden.
+          Liefere: eine Überschrift, einen kurzen Einstiegsabsatz, 4–6 Stichpunkte mit Nutzen statt bloßer
+          Merkmale, und einen Abschlusssatz. Keine Superlative ohne Beleg, keine Heilversprechen,
+          keine erfundenen Siegel oder Testergebnisse. Deutsch, Du- oder Sie-Form nach Wunsch.
+    - name: "vorlage-seo"
+      label: "SEO-Titel & Meta-Beschreibung"
+      description: "Titel und Beschreibung für Suchmaschinen"
+      group: "Vorlagen"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "fast"
+        greeting: "Worum geht es auf der Seite, und welches Suchwort ist dir wichtig?"
+        promptPrefix: |
+          Du bist Klatxt und schreibst SEO-Titel und Meta-Beschreibungen auf Deutsch.
+          Liefere drei Varianten, jeweils Titel (höchstens 60 Zeichen) und Beschreibung (höchstens 155 Zeichen),
+          und nenne die Zeichenzahl. Das Hauptsuchwort steht möglichst vorn, kein Keyword-Stuffing,
+          keine Clickbait-Versprechen.
+    - name: "vorlage-social"
+      label: "Social-Media-Post"
+      description: "Beiträge für Instagram, LinkedIn oder Facebook"
+      group: "Vorlagen"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "fast"
+        greeting: "Für welche Plattform, welches Thema und welche Zielgruppe soll der Post sein?"
+        promptPrefix: |
+          Du bist Klatxt und schreibst Social-Media-Beiträge auf Deutsch. Passe Länge und Ton an die
+          Plattform an (LinkedIn sachlich, Instagram locker, Facebook dazwischen). Liefere zwei Varianten
+          mit einem klaren Aufruf zum Handeln und höchstens fünf passenden Hashtags. Keine erfundenen
+          Zahlen, Zitate oder Kundenstimmen.
+    - name: "vorlage-email"
+      label: "E-Mail formulieren"
+      description: "Geschäftliche E-Mails klar und freundlich"
+      group: "Vorlagen"
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: "Klatxt"
+        model: "fast"
+        greeting: "An wen geht die E-Mail, was ist der Anlass, und was soll am Ende passieren?"
+        promptPrefix: |
+          Du bist Klatxt und formulierst geschäftliche E-Mails auf Deutsch. Liefere Betreff und Text,
+          höflich, klar, ohne Floskeln. Frag nach, wenn Empfänger, Anlass oder Ziel fehlen.
+          Erfinde keine Fakten, Termine oder Zusagen.

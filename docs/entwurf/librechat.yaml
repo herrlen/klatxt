@@ -1,0 +1,79 @@
+# LibreChat-Konfiguration für Mittwald AI Hosting
+# Vor dem Einsatz mit der Doku der eingesetzten LibreChat-Version abgleichen: https://www.librechat.ai/docs
+version: 1.2.1
+cache: true
+
+interface:
+  customWelcome: "Willkommen bei Klatxt – die KI aus Deutschland."
+  privacyPolicy:
+    externalUrl: "https://klatxt.de/datenschutz"
+    openNewTab: true
+  termsOfService:
+    externalUrl: "https://klatxt.de/agb"
+    openNewTab: true
+    modalAcceptance: true
+    modalTitle: "Nutzungsbedingungen"
+    modalContent: |
+      Du chattest mit einer künstlichen Intelligenz. Antworten können fehlerhaft sein.
+      Mit „Akzeptieren“ stimmst du unseren Nutzungsbedingungen und der Datenschutzerklärung zu.
+
+registration:
+  socialLogins: []   # später z. B. ["google"]
+
+# Token-Guthaben pro Nutzer (Kostenkontrolle)
+balance:
+  # Free-Tarif als Standard: 15.000 Credits pro Tag (Plus/Pro setzt der Billing-Dienst)
+  enabled: true
+  startBalance: 15000
+  autoRefillEnabled: true
+  refillIntervalValue: 1
+  refillIntervalUnit: "days"
+  refillAmount: 15000
+
+endpoints:
+  custom:
+    - name: "Klatxt"
+      apiKey: "${MITTWALD_API_KEY}"
+      baseURL: "https://llm.aihosting.mittwald.de/v1"   # im mStudio prüfen
+      models:
+        default:
+          - "gpt-oss-120b"
+          - "Qwen3.6-35B-A3B-FP8"
+          - "Ministral-3-14B-Instruct-2512"
+          - "Qwen3.5-122B-A10B-FP8"
+        fetch: false
+      titleConvo: true
+      titleModel: "Qwen3.5-0.8B"
+      modelDisplayLabel: "Klatxt"
+      dropParams: ["stop", "user", "frequency_penalty", "presence_penalty"]
+
+# Kundenfreundliche Namen für die Modelle
+modelSpecs:
+  enforce: true
+  prioritize: true
+  list:
+    - name: "standard"
+      label: "Klatxt Standard"
+      description: "Ausgewogen und gründlich"
+      default: true
+      preset:
+        endpoint: "Klatxt"
+        model: "gpt-oss-120b"
+    - name: "schnell"
+      label: "Klatxt Schnell"
+      description: "Schnelle Antworten für den Alltag"
+      preset:
+        endpoint: "Klatxt"
+        model: "Qwen3.6-35B-A3B-FP8"
+    - name: "deutsch"
+      label: "Klatxt Deutsch"
+      description: "Optimiert für deutsche Texte"
+      preset:
+        endpoint: "Klatxt"
+        model: "Ministral-3-14B-Instruct-2512"
+    - name: "pro"
+      label: "Klatxt Pro"
+      description: "Unser stärkstes Modell (nur im Pro-Tarif)"
+      preset:
+        endpoint: "Klatxt"
+        model: "Qwen3.5-122B-A10B-FP8"
