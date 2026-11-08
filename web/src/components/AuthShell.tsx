@@ -35,10 +35,10 @@ export function Alert({ kind = "warn", children }: { kind?: "warn" | "ok"; child
   );
 }
 
-/** POST an Better Auth – mit reCAPTCHA-Token, wenn das Captcha aktiv ist. */
+/** POST an Better Auth – mit gelöstem Captcha (ALTCHA, selbst gehostet) im Header. */
 export async function authPost(path: string, body: unknown): Promise<{ ok: boolean; status: number; code?: string }> {
-  const { captchaToken } = await import("./Recaptcha");
-  const token = await captchaToken(path.replace(/[^a-z]/gi, "_")).catch(() => null);
+  const { solveAltcha } = await import("@/lib/altcha-client");
+  const token = await solveAltcha().catch(() => null);
   const res = await fetch(`/api/auth${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },

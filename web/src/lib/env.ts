@@ -21,9 +21,6 @@ const schema = z.object({
   SMTP_USER: z.string().default(""),
   SMTP_PASSWORD: z.string().default(""),
   MAIL_FROM: z.string().default("Klatxt <noreply@klatxt.de>"),
-  // Google reCAPTCHA v3 (unsichtbar). Ohne beide Schlüssel ist das Captcha aus.
-  RECAPTCHA_SITE_KEY: z.string().default(""),
-  RECAPTCHA_SECRET: z.string().default(""),
 });
 
 let cached: z.output<typeof schema> | undefined;

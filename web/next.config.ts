@@ -21,16 +21,11 @@ const base = [
 ];
 
 const script = `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`;
-const policy = (extraScript: string, frame: string) =>
-  base
-    .map((d) => (d === "SCRIPT" ? `${script}${extraScript}` : d === "FRAME" ? frame : d))
-    .join("; ")
-    .replace("connect-src 'self'", `connect-src 'self'${extraScript}`);
 
-// Überall: keine fremden Hosts. Nur auf den Anmelde-Seiten Google reCAPTCHA (wenn eingeschaltet).
-const csp = policy("", "frame-src 'none'");
-const cspAuth = policy(" https://www.google.com https://www.gstatic.com", "frame-src https://www.google.com");
-const AUTH_PAGES = ["/login", "/registrieren", "/passwort-vergessen"];
+// Überall dieselbe Richtlinie ohne fremde Hosts – auch das Captcha (ALTCHA) ist selbst gehostet.
+const csp = base
+  .map((d) => (d === "SCRIPT" ? script : d === "FRAME" ? "frame-src 'none'" : d))
+  .join("; ");
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -45,17 +40,9 @@ const nextConfig: NextConfig = {
       ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
     ];
     return [
-      ...AUTH_PAGES.map((source) => ({
-        source,
-        headers: [{ key: "Content-Security-Policy", value: cspAuth }, ...others],
-      })),
       {
-        // Alle anderen Pfade (Next prüft Regeln der Reihe nach; die letzte passende gewinnt je Header)
-        source: "/((?!login$|registrieren$|passwort-vergessen$).*)",
-        headers: [
-          { key: "Content-Security-Policy", value: csp },
-          ...others,
-        ],
+        source: "/:path*",
+        headers: [{ key: "Content-Security-Policy", value: csp }, ...others],
       },
     ];
   },

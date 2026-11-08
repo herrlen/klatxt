@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, AuthShell } from "@/components/AuthShell";
-import { Recaptcha } from "@/components/Recaptcha";
-import { recaptchaSiteKey, registrationOpen } from "@/lib/auth";
+import { registrationOpen } from "@/lib/auth";
 import { currentUser } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
@@ -46,7 +45,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="text-center text-xs text-muted">Klatxt ist derzeit eine geschlossene Testphase. Zugang auf Einladung.</p>
         )}
       </div>
-      <Recaptcha siteKey={recaptchaSiteKey()} />
     </AuthShell>
   );
 }

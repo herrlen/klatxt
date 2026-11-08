@@ -17,6 +17,7 @@
     "create-user": "tsx scripts/create-user.ts"
   },
   "dependencies": {
+    "altcha-lib": "2.8.0",
     "better-auth": "1.7.7",
     "drizzle-orm": "0.45.4",
     "mammoth": "1.13.0",

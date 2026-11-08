@@ -2,15 +2,18 @@ import "server-only";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { captcha } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { verifyAltcha } from "@/lib/altcha";
 import { env } from "@/lib/env";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { hashPassword, MAX_PASSWORD, MIN_PASSWORD, verifyPassword } from "@/lib/password";
 
 /** Fassung der Nutzungsbedingungen, der bei der Registrierung zugestimmt wird. */
+/** Endpunkte mit Captcha-Pflicht */
+const CAPTCHA_PATHS = new Set(["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"]);
+
 export const TERMS_VERSION = "2026-11-entwurf";
 
 function create() {
@@ -95,6 +98,16 @@ function create() {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Captcha (ALTCHA, selbst gehostet) für alles, was Bots lohnt
+        if (CAPTCHA_PATHS.has(ctx.path)) {
+          const ok = await verifyAltcha(ctx.request?.headers.get("x-captcha-response") ?? ctx.headers?.get("x-captcha-response"));
+          if (!ok) {
+            throw new APIError("BAD_REQUEST", {
+              code: "CAPTCHA_FAILED",
+              message: "Die Sicherheitsprüfung ist fehlgeschlagen. Bitte lade die Seite neu und versuche es noch einmal.",
+            });
+          }
+        }
         if (ctx.path !== "/sign-up/email") return;
         const body = (ctx.body ?? {}) as { acceptTerms?: unknown; confirmAge?: unknown };
         if (body.acceptTerms !== true || body.confirmAge !== true) {
@@ -114,17 +127,6 @@ function create() {
       },
     },
     plugins: [
-      ...(e.RECAPTCHA_SECRET
-        ? [
-            captcha({
-              provider: "google-recaptcha",
-              secretKey: e.RECAPTCHA_SECRET,
-              minScore: 0.5,
-              allowedHostnames: [new URL(e.APP_URL).hostname],
-              endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"],
-            }),
-          ]
-        : []),
       nextCookies(),
     ],
   });
@@ -139,10 +141,4 @@ export function auth() {
 
 export function registrationOpen(): boolean {
   return env().REGISTRATION_OPEN;
-}
-
-/** Öffentlicher Site-Key für reCAPTCHA – nur, wenn das Captcha wirklich an ist. */
-export function recaptchaSiteKey(): string | null {
-  const e = env();
-  return e.RECAPTCHA_SECRET && e.RECAPTCHA_SITE_KEY ? e.RECAPTCHA_SITE_KEY : null;
 }

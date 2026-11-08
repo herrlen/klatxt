@@ -53,8 +53,6 @@ services:
       SMTP_USER: noreply@klatxt.de
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: "Klatxt <noreply@klatxt.de>"
-      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
-      RECAPTCHA_SECRET: ${RECAPTCHA_SECRET:-}
     ports:
       - "3200:3200"
     deploy:
