@@ -1,10 +1,17 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { account, conversation, message, user, userSettings } from "@/db/schema";
+import { likePattern, snippetOf } from "@/lib/search";
 
-export type ConversationSummary = { id: string; title: string | null; updatedAt: Date; projectId: string | null };
+export type ConversationSummary = {
+  id: string;
+  title: string | null;
+  updatedAt: Date;
+  projectId: string | null;
+  mode: "chat" | "code";
+};
 export type StoredMessage = typeof message.$inferSelect;
 
 export async function listConversations(userId: string, limit = 100): Promise<ConversationSummary[]> {
@@ -14,6 +21,7 @@ export async function listConversations(userId: string, limit = 100): Promise<Co
       title: conversation.title,
       updatedAt: conversation.updatedAt,
       projectId: conversation.projectId,
+      mode: conversation.mode,
     })
     .from(conversation)
     .where(eq(conversation.userId, userId))
@@ -44,10 +52,11 @@ export async function createConversation(
   model: string,
   retentionDays: number | null,
   projectId: string | null = null,
+  mode: "chat" | "code" = "chat",
 ) {
   const [c] = await db()
     .insert(conversation)
-    .values({ id: randomUUID(), userId, model, retentionDays, projectId })
+    .values({ id: randomUUID(), userId, model, retentionDays, projectId, mode })
     .returning();
   return c!;
 }
@@ -83,6 +92,34 @@ export async function deleteConversation(userId: string, id: string): Promise<bo
   return rows.length > 0;
 }
 
+export type SearchHit = { id: string; title: string | null; mode: "chat" | "code"; snippet: string | null };
+
+/**
+ * Suche in Titeln und Nachrichten der eigenen Unterhaltungen. Ein Treffer pro Unterhaltung,
+ * neueste zuerst; snippet ist der Ausschnitt rund um den ersten Treffer im Text.
+ */
+export async function searchConversations(userId: string, q: string, limit = 30): Promise<SearchHit[]> {
+  const pattern = likePattern(q);
+  const rows = await db()
+    .selectDistinctOn([conversation.updatedAt, conversation.id], {
+      id: conversation.id,
+      title: conversation.title,
+      mode: conversation.mode,
+      content: message.content,
+    })
+    .from(conversation)
+    .leftJoin(message, and(eq(message.conversationId, conversation.id), ilike(message.content, pattern)))
+    .where(
+      and(
+        eq(conversation.userId, userId),
+        or(ilike(conversation.title, pattern), sql`${message.id} is not null`),
+      ),
+    )
+    .orderBy(desc(conversation.updatedAt), conversation.id, asc(message.createdAt))
+    .limit(limit);
+  return rows.map((r) => ({ id: r.id, title: r.title, mode: r.mode, snippet: r.content ? snippetOf(r.content, q) : null }));
+}
+
 // --- Konto ---------------------------------------------------------------------------------------
 
 export async function getSettings(userId: string) {
@@ -113,6 +150,7 @@ export async function exportUserData(userId: string) {
     const msgs = await getMessages(c.id);
     unterhaltungen.push({
       titel: c.title,
+      bereich: c.mode,
       angelegt: c.createdAt,
       zuletzt: c.updatedAt,
       loeschfrist_tage: c.retentionDays,
@@ -126,12 +164,13 @@ export async function exportUserData(userId: string) {
       })),
     });
   }
-  const { exportProjects } = await import("@/lib/projects");
+  const { exportProjects, exportSkillAudit } = await import("@/lib/projects");
   return {
     exportiert_am: new Date().toISOString(),
     konto: u ?? null,
     einstellungen: await getSettings(userId),
     projekte: await exportProjects(userId),
+    skill_protokoll: await exportSkillAudit(userId),
     unterhaltungen,
   };
 }

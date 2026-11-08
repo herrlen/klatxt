@@ -10,9 +10,9 @@ import {
 } from "@/lib/conversations";
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
-import { CHOICES, factorOf, labelOf, resolveTask, type Choice } from "@/lib/models";
+import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
 import { getProject, projectContext } from "@/lib/projects";
-import { buildMessages, cleanTitle, HISTORY_CHARS, TITLE_PROMPT } from "@/lib/prompt";
+import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, TITLE_PROMPT } from "@/lib/prompt";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
 
@@ -33,6 +33,8 @@ const body = z.object({
     .optional(),
   /** Projekt für eine neue (oder vergessene) Unterhaltung */
   projectId: z.uuid().optional(),
+  /** Bereich einer neuen (oder vergessenen) Unterhaltung */
+  mode: z.enum(["chat", "code"]).optional(),
   /** Löschfrist für eine neue Unterhaltung (sonst die Standard-Frist des Kontos) */
   retentionDays: z.union([z.literal(7), z.literal(30), z.null()]).optional(),
 });
@@ -102,6 +104,7 @@ export async function POST(req: Request) {
           input.model,
           input.retentionDays !== undefined ? input.retentionDays : (await getSettings(user.id)).defaultRetentionDays,
           input.projectId ?? null,
+          input.mode ?? "chat",
         );
     if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
     if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
@@ -121,15 +124,16 @@ export async function POST(req: Request) {
   }
   const question = history.at(-1)!;
 
-  const task = resolveTask(input.model, question.content, history.length, allowed);
+  const mode: Mode = conv ? conv.mode : (input.mode ?? "chat");
+  const task = resolveTask(input.model, question.content, history.length, allowed, mode);
   // Projektanweisungen und -dateien (nur eigene Projekte; projectContext prüft den Besitz)
   const projectId = conv ? conv.projectId : (input.projectId ?? null);
-  const ctx = projectId ? await projectContext(user.id, projectId) : null;
+  const ctx = projectId ? await projectContext(user.id, projectId, mode) : null;
   if (ephemeral && input.projectId && !ctx) return json(404, "not_found", "Dieses Projekt gibt es nicht.");
   const messages = buildMessages(
     history.map((m) => ({ role: m.role, content: m.content })),
     HISTORY_CHARS,
-    ctx?.text,
+    [mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") || undefined,
   );
 
   const upstream = new AbortController();

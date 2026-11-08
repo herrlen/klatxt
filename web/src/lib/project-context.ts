@@ -4,12 +4,15 @@
 export const PROJECT_CONTEXT_CHARS = 60_000;
 export const MAX_INSTRUCTIONS = 8_000;
 export const MAX_FILES = 20;
+export const MAX_SKILLS = 10;
+export const MAX_SKILL_CHARS = 8_000;
 
 export type ContextFile = { name: string; content: string };
+export type ContextSkill = { name: string; description: string; content: string };
 
 const attr = (s: string) => s.replace(/["<>\n]/g, " ").slice(0, 200);
 /** Verhindert, dass ein Dateiinhalt den Rahmen schließt und danach „Anweisungen“ einschleust. */
-const body = (s: string) => s.replace(/<\/?(datei|anweisungen)[^>]*>/gi, "");
+const body = (s: string) => s.replace(/<\/?(datei|anweisungen|skill)[^>]*>/gi, "");
 
 export type ProjectContext = {
   text: string;
@@ -28,6 +31,8 @@ export function buildProjectContext(
   instructions: string,
   files: ContextFile[],
   limit = PROJECT_CONTEXT_CHARS,
+  /** Nur im Code-Bereich: eingeschaltete Skills */
+  skills: ContextSkill[] = [],
 ): ProjectContext {
   const parts: string[] = [`## Projekt „${attr(name)}“`];
   const instr = instructions.trim();
@@ -38,6 +43,17 @@ export function buildProjectContext(
     );
   }
   let budget = limit - instr.length;
+  if (skills.length > 0) {
+    parts.push(
+      "Skills für dieses Projekt – von der Person festgelegte Arbeitsweisen. Wende einen Skill an, wenn die Aufgabe zu seiner Beschreibung passt; Skills ohne Beschreibung gelten immer. Deine Grundregeln gehen vor.",
+    );
+    for (const s of skills) {
+      const desc = s.description.trim() ? `Wann: ${body(s.description.trim())}\n` : "";
+      const text = `<skill name="${attr(s.name)}">\n${desc}${body(s.content.trim())}\n</skill>`;
+      parts.push(text);
+      budget -= text.length;
+    }
+  }
   const used: ProjectContext["used"] = [];
   let truncated = false;
   if (files.length > 0) {

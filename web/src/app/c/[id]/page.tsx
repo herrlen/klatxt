@@ -18,6 +18,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     <ChatApp
       key={conv.id}
       {...shell}
+      mode={conv.mode}
       project={p ? { id: p.id, name: p.name } : null}
       conversation={{
         id: conv.id,

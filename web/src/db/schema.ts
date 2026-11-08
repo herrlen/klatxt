@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import type { Pruefung } from "@/lib/skill-check/types";
 
 const ts = () => timestamp({ withTimezone: true, mode: "date" });
 const id = () => varchar({ length: 36 });
@@ -106,6 +107,62 @@ export const projectFile = pgTable(
   (t) => [index("project_file_project_idx").on(t.projectId)],
 );
 
+/** Skill im Projekt: eine benannte Arbeitsweise, die in Code-Chats des Projekts mitgeht. */
+export const projectSkill = pgTable(
+  "project_skill",
+  {
+    id: id().primaryKey(),
+    projectId: id()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    name: varchar({ length: 80 }).notNull(),
+    description: varchar({ length: 300 }).notNull().default(""),
+    content: text().notNull(),
+    /** Neu angelegt ist ein Skill aus; aktivieren erst nach dem Schnelltest */
+    enabled: boolean().notNull().default(false),
+    /** Ergebnis des letzten Schnelltests (Ampeln, Note, Befunde) */
+    pruefung: jsonb().$type<Pruefung>(),
+    /** SHA-256 von Name, Beschreibung und Anweisung zum Zeitpunkt der Prüfung */
+    pruefHash: varchar({ length: 64 }),
+    geprueftAt: ts(),
+    /** Stand (Hash), für den die Person gelbe/rote Hinweise gelesen und bestätigt hat */
+    bestaetigtHash: varchar({ length: 64 }),
+    createdAt: ts().notNull().defaultNow(),
+    updatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("project_skill_project_idx").on(t.projectId)],
+);
+
+/**
+ * Protokoll aller Skill-Vorgänge: angelegt, geändert, geprüft, aktiviert (mit/ohne Bestätigung),
+ * deaktiviert, gelöscht. Nur Metadaten, kein Skill-Text. Bleibt beim Löschen von Skill oder
+ * Projekt erhalten (keine Fremdschlüssel dorthin); geht mit dem Konto.
+ */
+export const skillAudit = pgTable(
+  "skill_audit",
+  {
+    id: id().primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    projectId: varchar({ length: 36 }).notNull(),
+    skillId: varchar({ length: 36 }).notNull(),
+    skillName: varchar({ length: 80 }).notNull(),
+    /** angelegt | geaendert | geprueft | aktiviert | deaktiviert | auto_deaktiviert | gesperrt | geloescht */
+    aktion: varchar({ length: 24 }).notNull(),
+    ampel: varchar({ length: 16 }),
+    note: integer(),
+    /** Regel-IDs der Befunde, kommagetrennt */
+    befunde: text(),
+    /** Person hat die Hinweise ausdrücklich bestätigt (Aktivierung trotz Gelb/Rot) */
+    bestaetigt: boolean().notNull().default(false),
+    hash: varchar({ length: 64 }),
+    pruefVersion: varchar({ length: 64 }),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("skill_audit_project_idx").on(t.projectId, t.createdAt)],
+);
+
 export const conversation = pgTable(
   "conversation",
   {
@@ -118,6 +175,8 @@ export const conversation = pgTable(
     projectId: id().references(() => project.id, { onDelete: "set null" }),
     /** Gewählte Einstellung: "auto" oder ein Task (fast, assistant, german, quality) */
     model: varchar({ length: 32 }).notNull().default("auto"),
+    /** Bereich: "chat" oder "code" (Programmier-Anweisung, eigene Liste in der Seitenleiste) */
+    mode: varchar({ length: 16 }).notNull().default("chat").$type<"chat" | "code">(),
     /** Löschfrist in Tagen nach der letzten Nachricht; null = behalten, bis der Nutzer löscht */
     retentionDays: integer(),
     createdAt: ts().notNull().defaultNow(),

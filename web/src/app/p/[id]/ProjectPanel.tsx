@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Skills, type AuditRow, type SkillRow } from "./Skills";
 
 type FileRow = { id: string; name: string; kind: string; bytes: number; chars: number; usedChars: number };
 
 type Props = {
   project: { id: string; name: string; instructions: string };
   files: FileRow[];
+  skills: SkillRow[];
+  audit: AuditRow[];
   chats: { id: string; title: string | null }[];
   canUpload: boolean;
   creditsPerMessage: number;
+  codeCreditsPerMessage: number;
   truncated: boolean;
-  limits: { files: number; instructions: number; context: number };
+  limits: { files: number; instructions: number; context: number; skills: number; skillChars: number };
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
@@ -97,6 +101,12 @@ export function ProjectPanel(props: Props) {
           className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg"
         >
           Neuer Chat im Projekt
+        </Link>
+        <Link
+          href={`/?projekt=${props.project.id}&modus=code`}
+          className="rounded-xl border border-brand px-4 py-2 text-sm font-semibold text-brand"
+        >
+          Neuer Code-Chat
         </Link>
       </div>
       {saved && <p role="status" className="-mt-3 text-sm text-muted">{saved}</p>}
@@ -193,6 +203,15 @@ export function ProjectPanel(props: Props) {
         </p>
       </section>
 
+      <Skills
+        projectId={props.project.id}
+        skills={props.skills}
+        audit={props.audit}
+        limits={props.limits}
+        codeCredits={props.codeCreditsPerMessage}
+        onError={setError}
+      />
+
       <section className={card}>
         <h2 className="font-semibold">Chats in diesem Projekt</h2>
         {props.chats.length === 0 ? (
@@ -216,3 +235,4 @@ export function ProjectPanel(props: Props) {
     </>
   );
 }
+

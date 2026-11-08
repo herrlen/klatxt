@@ -16,7 +16,7 @@ export async function loadShell() {
   return {
     userId: user.id,
     user: { name: user.name, email: user.email },
-    conversations: conversations.map((c) => ({ id: c.id, title: c.title })),
+    conversations: conversations.map((c) => ({ id: c.id, title: c.title, mode: c.mode })),
     usage: quota,
     defaultRetention: settings.defaultRetentionDays,
     projects,

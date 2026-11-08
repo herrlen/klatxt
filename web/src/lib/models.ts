@@ -3,6 +3,9 @@
 
 export type Task = "fast" | "assistant" | "german" | "quality";
 export type Choice = "auto" | Task;
+export type Mode = "chat" | "code";
+
+export const isMode = (value: unknown): value is Mode => value === "chat" || value === "code";
 
 export const MODELS: { task: Task; label: string; description: string; factor: number }[] = [
   { task: "fast", label: "Klatxt Schnell", description: "Schnelle Antworten für den Alltag", factor: 1 },
@@ -33,8 +36,15 @@ const DEMANDING =
  * „Klatxt wählt“: Einfaches an „Schnell“, Anspruchsvolles an „Standard“ – sofern der Tarif es
  * enthält. „Pro“ wählt Klatxt nie von selbst (dreifacher Verbrauch); das bleibt eine bewusste Wahl.
  */
-export function chooseTask(text: string, historyLength: number, allowed: readonly string[]): Task {
+export function chooseTask(
+  text: string,
+  historyLength: number,
+  allowed: readonly string[],
+  mode: Mode = "chat",
+): Task {
   if (!allowed.includes("assistant")) return "fast";
+  // Programmieren ist fast immer anspruchsvoll
+  if (mode === "code") return "assistant";
   const demanding =
     text.length > 600 || historyLength >= 8 || text.includes("```") || DEMANDING.test(text);
   return demanding ? "assistant" : "fast";
@@ -45,6 +55,7 @@ export function resolveTask(
   text: string,
   historyLength: number,
   allowed: readonly string[],
+  mode: Mode = "chat",
 ): Task {
-  return choice === "auto" ? chooseTask(text, historyLength, allowed) : choice;
+  return choice === "auto" ? chooseTask(text, historyLength, allowed, mode) : choice;
 }

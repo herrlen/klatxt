@@ -12,6 +12,13 @@
   --brand-soft: #e3efe9;
   --warn: #8a5a00;
   --warn-soft: #fbf1dc;
+  /* Ampel (Skill-Schnelltest) */
+  --go: #1e7a46;
+  --go-soft: #e2f3e8;
+  --wait: #a86b00;
+  --wait-soft: #fdf2d8;
+  --stop: #b42318;
+  --stop-soft: #fde7e4;
   color-scheme: light;
 }
 
@@ -28,6 +35,12 @@
     --brand-soft: #1d3129;
     --warn: #f0c46a;
     --warn-soft: #3a2f17;
+    --go: #6fcf97;
+    --go-soft: #17301f;
+    --wait: #f0c46a;
+    --wait-soft: #3a2f17;
+    --stop: #f97066;
+    --stop-soft: #3d1a17;
     color-scheme: dark;
   }
 }
@@ -44,6 +57,12 @@
   --color-brand-soft: var(--brand-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-go: var(--go);
+  --color-go-soft: var(--go-soft);
+  --color-wait: var(--wait);
+  --color-wait-soft: var(--wait-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
 }
 
 html,

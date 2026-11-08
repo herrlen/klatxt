@@ -4,14 +4,16 @@ import { loadShell } from "@/lib/shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ projekt?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ projekt?: string; modus?: string }> }) {
   const shell = await loadShell();
-  const { projekt } = await searchParams;
+  const { projekt, modus } = await searchParams;
+  const mode = modus === "code" ? "code" : "chat";
   const p = projekt ? await getProject(shell.userId, projekt) : null;
   return (
     <ChatApp
-      key={p ? `new-${p.id}` : "new"}
+      key={`new-${mode}-${p?.id ?? ""}`}
       {...shell}
+      mode={mode}
       conversation={null}
       messages={[]}
       project={p ? { id: p.id, name: p.name } : null}

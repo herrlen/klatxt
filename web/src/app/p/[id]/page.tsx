@@ -2,8 +2,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { usage } from "@/lib/gateway";
-import { estimateCredits, MAX_FILES, MAX_INSTRUCTIONS, PROJECT_CONTEXT_CHARS } from "@/lib/project-context";
-import { getProject, listFiles, projectContext, projectConversations } from "@/lib/projects";
+import {
+  estimateCredits,
+  MAX_FILES,
+  MAX_INSTRUCTIONS,
+  MAX_SKILL_CHARS,
+  MAX_SKILLS,
+  PROJECT_CONTEXT_CHARS,
+} from "@/lib/project-context";
+import {
+  getProject,
+  listFiles,
+  listSkillAudit,
+  listSkills,
+  projectContext,
+  projectConversations,
+  refreshSkillChecks,
+  skillHash,
+} from "@/lib/projects";
 import { requireUser } from "@/lib/session";
 import { ProjectPanel } from "./ProjectPanel";
 
@@ -14,9 +30,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const p = await getProject(user.id, id);
   if (!p) notFound();
-  const [files, ctx, chats, tier] = await Promise.all([
+  // Prüfungen nach neuen Regeln oder Änderungen nachholen, bevor angezeigt wird
+  await refreshSkillChecks(user.id, p.id);
+  const [files, ctx, codeCtx, skills, auditRows, chats, tier] = await Promise.all([
     listFiles(p.id),
     projectContext(user.id, p.id),
+    projectContext(user.id, p.id, "code"),
+    listSkills(p.id),
+    listSkillAudit(user.id, p.id),
     projectConversations(user.id, p.id),
     usage(user.id)
       .then((u) => u.tier)
@@ -44,11 +65,28 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           chars: f.chars,
           usedChars: ctx?.used.find((u) => u.name === f.name)?.chars ?? 0,
         }))}
+        skills={skills.map((s) => ({
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          content: s.content,
+          enabled: s.enabled,
+          pruefung: s.pruefung,
+          bestaetigt: s.bestaetigtHash !== null && s.bestaetigtHash === skillHash(s),
+        }))}
+        audit={auditRows.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() }))}
         chats={chats.map((c) => ({ id: c.id, title: c.title }))}
         canUpload={tier === "plus" || tier === "pro"}
         creditsPerMessage={estimateCredits(usedChars)}
+        codeCreditsPerMessage={estimateCredits(codeCtx?.text.length ?? 0)}
         truncated={ctx?.truncated ?? false}
-        limits={{ files: MAX_FILES, instructions: MAX_INSTRUCTIONS, context: PROJECT_CONTEXT_CHARS }}
+        limits={{
+          files: MAX_FILES,
+          instructions: MAX_INSTRUCTIONS,
+          context: PROJECT_CONTEXT_CHARS,
+          skills: MAX_SKILLS,
+          skillChars: MAX_SKILL_CHARS,
+        }}
       />
     </main>
   );

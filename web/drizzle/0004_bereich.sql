@@ -1,0 +1,1 @@
+ALTER TABLE "conversation" ADD COLUMN "mode" varchar(16) DEFAULT 'chat' NOT NULL;
