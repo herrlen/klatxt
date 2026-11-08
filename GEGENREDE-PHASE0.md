@@ -1,5 +1,9 @@
 # Gegenrede – Phase 0 (Analyse und Plan)
 
+> **Überholt am 08.11.2026:** Len meint mit „Gegenrede“ eine eigene Chat-Oberfläche statt LibreChat,
+> kein Modul der alten Plattform. Neuer Plan: [docs/EIGENE-OBERFLAECHE.md](docs/EIGENE-OBERFLAECHE.md),
+> dort ist „Gegenrede“ ein Modus. Die Befunde zur Claude-API unten bleiben als Nachschlagewerk.
+
 Stand: 08.11.2026 · Repo `~/Code/klatxt` (`main` = `origin/main`, sauber) · im Repo wurde nichts geändert.
 
 ## 1. Repo
