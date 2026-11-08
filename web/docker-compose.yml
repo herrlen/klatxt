@@ -1,0 +1,39 @@
+# Lokale Entwicklung: Postgres für die App und das Gateway im Mock-Modus.
+#   cp .env.example .env && scripts/secrets.sh && pnpm db:up && pnpm dev
+name: klatxt-web
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: klatxt
+      POSTGRES_PASSWORD: klatxt
+      POSTGRES_DB: klatxt
+    ports:
+      - "127.0.0.1:5440:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klatxt"]
+      interval: 2s
+      retries: 20
+  gateway-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway
+      POSTGRES_DB: gateway
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway"]
+      interval: 2s
+      retries: 20
+  gateway:
+    build: ../gateway
+    restart: unless-stopped
+    environment:
+      AI_MOCK: "true"
+      APP_TOKENS: klatxt:${GATEWAY_TOKEN}
+      ADMIN_TOKEN: ${GATEWAY_TOKEN}
+      DATABASE_URL: postgres://gateway:gateway@gateway-db:5432/gateway
+    ports:
+      - "127.0.0.1:8089:8080"
+    depends_on:
+      gateway-db:
+        condition: service_healthy

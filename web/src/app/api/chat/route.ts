@@ -1,0 +1,196 @@
+import { z } from "zod";
+import {
+  addMessage,
+  createConversation,
+  deleteMessage,
+  getConversation,
+  getMessages,
+  updateConversation,
+} from "@/lib/conversations";
+import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
+import { CHOICES, factorOf, labelOf, resolveTask, type Choice } from "@/lib/models";
+import { buildMessages, cleanTitle, TITLE_PROMPT } from "@/lib/prompt";
+import { currentUser } from "@/lib/session";
+import { createSseParser, sse } from "@/lib/sse";
+
+export const dynamic = "force-dynamic";
+
+const MAX_TEXT = 20_000;
+
+const body = z.object({
+  conversationId: z.uuid().optional(),
+  text: z.string().trim().min(1).max(MAX_TEXT).optional(),
+  model: z.enum(CHOICES as [Choice, ...Choice[]]),
+  regenerate: z.boolean().optional(),
+});
+
+const json = (status: number, code: string, message: string) =>
+  Response.json({ error: { code, message } }, { status });
+
+/**
+ * POST /api/chat → SSE: meta, delta*, done | error, title?
+ * Frage speichern, Modell wählen, Antwort vom Gateway streamen, Antwort speichern (auch
+ * abgebrochen als „stopped“), beim ersten Austausch einen Titel erzeugen.
+ */
+export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return json(401, "unauthorized", "Bitte melde dich an.");
+
+  let input: z.output<typeof body>;
+  try {
+    input = body.parse(await req.json());
+  } catch {
+    return json(400, "invalid_request", "Die Anfrage ist ungültig.");
+  }
+
+  // Tarif vorab prüfen: Bei einer Sperre wird nichts gespeichert, die Frage bleibt im Eingabefeld.
+  // Das Gateway bleibt die letzte Instanz; diese Prüfung spart nur leere Unterhaltungen.
+  let allowed: string[] = ["fast"];
+  try {
+    const u = await usage(user.id);
+    allowed = u.tasks ?? allowed;
+    if (u.remaining !== null && u.remaining <= 0) {
+      const when = u.period === "day" ? "für heute" : "für diesen Monat";
+      return json(429, "quota_exhausted", `Dein Kontingent ${when} ist aufgebraucht.`);
+    }
+  } catch {
+    // ohne Auskunft: „Schnell“ geht in jedem Tarif; das Gateway entscheidet
+  }
+  if (input.model !== "auto" && !allowed.includes(input.model)) {
+    const plan = input.model === "quality" ? "Klatxt Pro" : "Klatxt Plus oder Pro";
+    return json(403, "task_not_in_tier", `${labelOf(input.model)} ist in deinem Tarif nicht enthalten. Mit ${plan} kannst du es nutzen – oder wähle „Klatxt wählt“.`);
+  }
+
+  const conv = input.conversationId
+    ? await getConversation(user.id, input.conversationId)
+    : await createConversation(user.id, input.model);
+  if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
+  if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
+
+  const history = await getMessages(conv.id);
+  if (input.regenerate) {
+    const last = history.at(-1);
+    if (last?.role === "assistant") {
+      await deleteMessage(last.id);
+      history.pop();
+    }
+    if (history.at(-1)?.role !== "user") return json(400, "nothing_to_regenerate", "Es gibt nichts neu zu erzeugen.");
+  } else {
+    if (!input.text) return json(400, "invalid_request", "Bitte gib eine Nachricht ein.");
+    history.push(await addMessage({ conversationId: conv.id, role: "user", content: input.text }));
+  }
+  const question = history.at(-1)!;
+
+  const task = resolveTask(input.model, question.content, history.length, allowed);
+  const messages = buildMessages(history.map((m) => ({ role: m.role, content: m.content })));
+
+  const upstream = new AbortController();
+  req.signal.addEventListener("abort", () => upstream.abort(), { once: true });
+  const encoder = new TextEncoder();
+  const isFirstExchange = !conv.title && history.filter((m) => m.role === "user").length === 1;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let open = true;
+      const send = (event: string, data: unknown) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(sse(event, data)));
+        } catch {
+          open = false;
+        }
+      };
+
+      send("meta", { conversationId: conv.id, task, questionId: question.id });
+
+      let text = "";
+      let tokens: { prompt: number; completion: number } | null = null;
+      let status: "done" | "stopped" | "error" = "done";
+      try {
+        const body = await chatStream({ tenant: user.id, task, messages, signal: upstream.signal });
+        const decoder = new TextDecoder();
+        const parser = createSseParser((_event, data) => {
+          if (data === "[DONE]") return;
+          try {
+            const chunk = JSON.parse(data) as {
+              choices?: { delta?: { content?: string } }[];
+              usage?: { prompt_tokens?: number; completion_tokens?: number };
+            };
+            const delta = chunk.choices?.[0]?.delta?.content;
+            if (delta) {
+              text += delta;
+              send("delta", { text: delta });
+            }
+            if (chunk.usage?.prompt_tokens !== undefined) {
+              tokens = { prompt: chunk.usage.prompt_tokens, completion: chunk.usage.completion_tokens ?? 0 };
+            }
+          } catch {
+            // kein JSON – überspringen
+          }
+        });
+        const reader = body.getReader();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          parser.push(decoder.decode(value, { stream: true }));
+        }
+        parser.end();
+      } catch (err) {
+        if (upstream.signal.aborted) {
+          status = "stopped";
+        } else {
+          status = "error";
+          send("error", userMessage(err));
+        }
+      }
+
+      const t = tokens as { prompt: number; completion: number } | null;
+      const credits = t ? Math.round((t.prompt + t.completion) * factorOf(task)) : null;
+      let answerId: string | null = null;
+      if (text.trim()) {
+        const saved = await addMessage({
+          conversationId: conv.id,
+          role: "assistant",
+          content: text,
+          task,
+          credits,
+          status: status === "error" ? "stopped" : status,
+        });
+        answerId = saved.id;
+      }
+      send("done", { messageId: answerId, credits, task, status });
+
+      if (isFirstExchange && status === "done" && open) {
+        try {
+          const raw = await chatOnce({
+            tenant: user.id,
+            task: "classify",
+            messages: [
+              { role: "system", content: TITLE_PROMPT },
+              { role: "user", content: `Frage: ${question.content.slice(0, 1000)}\n\nAntwort: ${text.slice(0, 1000)}` },
+            ],
+          });
+          const title = cleanTitle(raw);
+          if (title) {
+            await updateConversation(conv.id, { title });
+            send("title", { title });
+          }
+        } catch {
+          // kein Titel – kein Problem
+        }
+      }
+      if (open) controller.close();
+    },
+    cancel() {
+      upstream.abort();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      "x-accel-buffering": "no",
+    },
+  });
+}

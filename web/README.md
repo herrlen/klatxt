@@ -1,0 +1,40 @@
+# Klatxt-Web – die eigene Oberfläche
+
+Eigener KI-Chat für chat.klatxt.de (ersetzt LibreChat in `../chat/`, sobald E2 abgenommen ist).
+Konzept: [../docs/EIGENE-OBERFLAECHE.md](../docs/EIGENE-OBERFLAECHE.md).
+Stack wie emuchat/wytboard: Next.js 16, React 19, better-auth, Tailwind 4, drizzle + Postgres.
+Alle KI-Anfragen gehen ans [Gateway](../gateway) (`/v1/chat`, `tenant_id` = Nutzer-ID).
+
+## Lokal
+
+```bash
+scripts/secrets.sh                      # .env mit AUTH_SECRET und GATEWAY_TOKEN
+set -a; . ./.env; set +a; pnpm db:up    # Postgres :5440, Gateway im Mock-Modus :8089
+pnpm dev                                # http://localhost:3200 (Migrationen laufen beim Start)
+KLATXT_PASSWORD=… pnpm create-user name@example.de "Name"   # Registrierung ist zu (E1)
+# Tarif setzen (später der Bezahldienst):
+curl -X PUT localhost:8089/v1/tenants/<user-id>/tier -H "authorization: Bearer $GATEWAY_TOKEN" \
+  -H 'content-type: application/json' -d '{"tier":"plus"}'
+pnpm test && pnpm typecheck
+```
+
+## E1 – was drin ist
+
+- Anmeldung mit E-Mail und Passwort (Argon2id), Sitzung 30 Tage, Konten per `create-user`
+- Chat mit Streaming über das Gateway; **Stopp** speichert die Teilantwort als „angehalten“
+- Modellwahl mit **„Klatxt wählt“** (`src/lib/models.ts`): Einfaches → Schnell, Anspruchsvolles → Standard
+  (wenn im Tarif); Pro nie automatisch. Gesperrte Modelle sind in der Auswahl markiert.
+- Tarif und Kontingent werden vor dem Speichern geprüft: Bei einer Sperre wird nichts angelegt, und die
+  Frage bleibt im Eingabefeld.
+- Unter jeder Antwort: Modell, **Credits der Antwort**, Kopieren, Neu erzeugen (letzte Antwort)
+- Verlauf links, Titel automatisch (`classify`), Löschen; Kontingent-Balken oben
+- Markdown ohne rohes HTML, Code-Blöcke mit Kopieren; hell und dunkel; mobil
+- KI-Hinweis im System-Prompt (`src/lib/prompt.ts`) und unter dem Eingabefeld
+- Verlauf ans Modell gekürzt auf ≈ 24.000 Zeichen (schont das Kontingent)
+
+## Betrieb
+
+`Dockerfile` (Next standalone, ≈ 75 MB RAM), Image `ghcr.io/herrlen/klatxt-web` aus der CI.
+Umgebung: `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `GATEWAY_URL`, `GATEWAY_TOKEN`.
+Die Credits je Antwort rechnet die App aus der `usage` des Streams × Faktor (`MODELS` in
+`src/lib/models.ts`); die Faktoren müssen zu `gateway/config/gateway.yaml` passen.

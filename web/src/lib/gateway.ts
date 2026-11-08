@@ -1,0 +1,101 @@
+import "server-only";
+import { env } from "@/lib/env";
+import type { ChatMessage } from "@/lib/prompt";
+
+/** Antwort des Gateways auf GET /v1/tenants/:id/usage */
+export type Usage = {
+  tier: string | null;
+  period: "day" | "month";
+  period_start: string;
+  period_end: string;
+  used: number;
+  budget: number | null;
+  remaining: number | null;
+  tasks: string[] | null;
+};
+
+export class GatewayError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+function headers(): Record<string, string> {
+  return { authorization: `Bearer ${env().GATEWAY_TOKEN}`, "content-type": "application/json" };
+}
+
+async function fail(res: Response): Promise<never> {
+  let body: { error?: { code?: string; message?: string } & Record<string, unknown> } = {};
+  try {
+    body = (await res.json()) as typeof body;
+  } catch {
+    // kein JSON
+  }
+  const { code = "gateway_error", message = "Der KI-Dienst ist gerade nicht erreichbar.", ...extra } =
+    body.error ?? {};
+  throw new GatewayError(res.status, code, message, extra);
+}
+
+/** Chat als Stream (OpenAI-Chunks als SSE). Wirft GatewayError bei Sperren und Fehlern. */
+export async function chatStream(opts: {
+  tenant: string;
+  task: string;
+  messages: ChatMessage[];
+  signal: AbortSignal;
+}): Promise<ReadableStream<Uint8Array>> {
+  const res = await fetch(new URL("/v1/chat", env().GATEWAY_URL), {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      app: "klatxt",
+      tenant_id: opts.tenant,
+      task: opts.task,
+      messages: opts.messages,
+      stream: true,
+    }),
+    signal: opts.signal,
+  });
+  if (!res.ok || !res.body) return fail(res);
+  return res.body;
+}
+
+/** Kurze Antwort ohne Stream (z. B. Titel). */
+export async function chatOnce(opts: { tenant: string; task: string; messages: ChatMessage[] }): Promise<string> {
+  const res = await fetch(new URL("/v1/chat", env().GATEWAY_URL), {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ app: "klatxt", tenant_id: opts.tenant, task: opts.task, messages: opts.messages, max_tokens: 40 }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) return fail(res);
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return data.choices?.[0]?.message?.content ?? "";
+}
+
+export async function usage(tenant: string): Promise<Usage> {
+  const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/usage`, env().GATEWAY_URL), {
+    headers: headers(),
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  });
+  if (!res.ok) return fail(res);
+  return (await res.json()) as Usage;
+}
+
+/** Verständliche Meldung für die Oberfläche. Sperrtexte des Gateways werden übernommen. */
+export function userMessage(err: unknown): { code: string; message: string } {
+  if (err instanceof GatewayError) {
+    if (["task_not_in_tier", "quota_exhausted"].includes(err.code)) return { code: err.code, message: err.message };
+    if (err.code === "budget_exceeded")
+      return { code: err.code, message: "Klatxt ist gerade stark ausgelastet. Bitte versuche es in ein paar Minuten noch einmal." };
+    if (err.code === "queue_full" || err.status === 503)
+      return { code: "busy", message: "Gerade sind sehr viele Anfragen unterwegs. Bitte versuche es gleich noch einmal." };
+    if (err.code === "timeout") return { code: "timeout", message: "Die Antwort hat zu lange gedauert. Bitte versuche es noch einmal." };
+  }
+  return { code: "error", message: "Da ist etwas schiefgelaufen. Bitte versuche es noch einmal." };
+}

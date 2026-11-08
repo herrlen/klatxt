@@ -46,7 +46,7 @@ Datenmodell: `user`, `session` (better-auth), `conversation` (Titel, Löschfrist
 
 | Sprint | Inhalt | Abnahme |
 |---|---|---|
-| **E1 – Chat-Kern** | App-Gerüst, Login (Registrierung zu, Einladung per CLI), Chat mit Streaming über das Gateway, Modellwahl inkl. „Klatxt wählt“, Stopp, Neu erzeugen, Kopieren, Titel, Verlauf, Markdown | Mit Free- und Pro-Konto chatten, Sperr-Hinweis, mobil bedienbar |
+| **E1 – Chat-Kern** ✅ 08.11. (lokal, `web/`) | App-Gerüst, Login (Registrierung zu, Einladung per CLI), Chat mit Streaming über das Gateway, Modellwahl inkl. „Klatxt wählt“, Stopp, Neu erzeugen, Kopieren, Titel, Verlauf, Markdown | Mit Free- und Pro-Konto chatten, Sperr-Hinweis, mobil bedienbar |
 | **E2 – Konten & Datenschutz** | E-Mail-Verifizierung, Passwort-Reset (SMTP), Captcha (Friendly Captcha), Rate-Limits, Vergessen-Modus, Löschfristen, Export, Konto löschen | Durchgespielt inkl. Löschung |
 | **E3 – Werkbank** | Vorlagen als Formulare, Gegenrede-Modus, Entwürfe mit Versionen, Kontingent-Balken und Kosten je Antwort | Je Vorlage ein Ergebnis |
 | danach | Bezahlung (PayPal), Landingpage, Rechtstexte, Betrieb, Beta – wie in `SPRINTPLAN.md` | |
