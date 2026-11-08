@@ -16,6 +16,7 @@ import { hasTiers, resolveTier } from "./tiers.js";
 import { blockedCompletion } from "./openai.js";
 import type { UsageStore } from "./store.js";
 import { defaultRetry, sendWithRetry, type RetryOptions, type Transport } from "./upstream.js";
+import { AI_HEADERS, aiLabel, withLabel } from "./label.js";
 
 export interface AppDeps {
   config: GatewayConfig;
@@ -284,7 +285,11 @@ export function createApp(deps: AppDeps): Hono<Env> {
       const hit = deps.cache.get(key);
       if (hit !== undefined) {
         deps.log("info", "request", { app: appName, tenant, task: r.task, model: r.model, cache: "hit", ms: Date.now() - started });
-        return c.json(hit as object, 200, { "x-gateway-cache": "hit", "x-gateway-weighted-tokens": "0" });
+        return c.json(withLabel(hit as object, aiLabel(r.task)), 200, {
+          ...AI_HEADERS,
+          "x-gateway-cache": "hit",
+          "x-gateway-weighted-tokens": "0",
+        });
       }
     }
 
@@ -293,14 +298,20 @@ export function createApp(deps: AppDeps): Hono<Env> {
         JSON.stringify({ ...upstreamBody, stream: true, stream_options: { include_usage: true } }),
       );
       if (!res.body) throw new HttpError(502, "upstream_error", "Leere Antwort vom KI-Dienst");
-      const body = tapSse(res.body, (usage, chars) => {
-        const u = usage
-          ? { prompt: usage.prompt_tokens, completion: usage.completion_tokens, estimated: false }
-          : { prompt: promptEstimate, completion: estimate(chars), estimated: true };
-        void record(appName, tenant, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated });
-      });
+      const label = aiLabel(r.task);
+      const body = tapSse(
+        res.body,
+        (usage, chars) => {
+          const u = usage
+            ? { prompt: usage.prompt_tokens, completion: usage.completion_tokens, estimated: false }
+            : { prompt: promptEstimate, completion: estimate(chars), estimated: true };
+          void record(appName, tenant, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated });
+        },
+        (chunk) => withLabel(chunk, label),
+      );
       return new Response(body, {
         headers: {
+          ...AI_HEADERS,
           "content-type": "text/event-stream; charset=utf-8",
           "cache-control": "no-cache",
           "x-accel-buffering": "no",
@@ -318,7 +329,8 @@ export function createApp(deps: AppDeps): Hono<Env> {
       estimated: u.estimated,
     });
     if (cacheable) deps.cache.set(key, data);
-    return c.json(data, 200, {
+    return c.json(withLabel(data, aiLabel(r.task)), 200, {
+      ...AI_HEADERS,
       "x-gateway-cache": cacheable ? "miss" : "off",
       "x-gateway-task": r.task,
       "x-gateway-weighted-tokens": String(weighted),

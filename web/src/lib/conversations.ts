@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { account, conversation, message, user, userSettings } from "@/db/schema";
+import { aiLabel, EXPORT_KENNZEICHNUNG } from "@/lib/ai-label";
 import { likePattern, snippetOf } from "@/lib/search";
 
 export type ConversationSummary = {
@@ -156,6 +157,7 @@ export async function exportUserData(userId: string) {
       loeschfrist_tage: c.retentionDays,
       nachrichten: msgs.map((m) => ({
         rolle: m.role === "user" ? "du" : "klatxt",
+        ...(m.role === "assistant" ? aiLabel(m.task) : {}),
         text: m.content,
         modell: m.task,
         credits: m.credits,
@@ -167,6 +169,7 @@ export async function exportUserData(userId: string) {
   const { exportProjects, exportSkillAudit } = await import("@/lib/projects");
   return {
     exportiert_am: new Date().toISOString(),
+    kennzeichnung: EXPORT_KENNZEICHNUNG,
     konto: u ?? null,
     einstellungen: await getSettings(userId),
     projekte: await exportProjects(userId),

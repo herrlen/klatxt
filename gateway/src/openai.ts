@@ -7,7 +7,8 @@ export function blockedCompletion(model: string, text: string, stream: boolean, 
   const id = `chatcmpl-gateway-${Date.now()}`;
   const created = Math.floor(Date.now() / 1000);
   const usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
-  const headers = { "x-gateway-blocked": reason };
+  // Vom Gateway selbst geschriebener Hinweis (Tarif/Kontingent), nicht von einem Modell erzeugt
+  const headers = { "x-gateway-blocked": reason, "x-ai-generated": "false" };
 
   if (!stream) {
     return Response.json(

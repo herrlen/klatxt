@@ -8,6 +8,7 @@ import {
   getSettings,
   updateConversation,
 } from "@/lib/conversations";
+import { AI_HEADERS, aiLabel } from "@/lib/ai-label";
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
@@ -212,7 +213,7 @@ export async function POST(req: Request) {
         });
         answerId = saved.id;
       }
-      send("done", { messageId: answerId, credits, task, status });
+      send("done", { messageId: answerId, credits, task, status, ...(text.trim() ? { kennzeichnung: aiLabel(task) } : {}) });
 
       if (conv && isFirstExchange && status === "done" && open) {
         try {
@@ -242,6 +243,7 @@ export async function POST(req: Request) {
 
   return new Response(stream, {
     headers: {
+      ...AI_HEADERS,
       "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "no-cache, no-transform",
       "x-accel-buffering": "no",
