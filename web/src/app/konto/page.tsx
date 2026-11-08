@@ -4,6 +4,9 @@ import { getSettings } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
 import { requireUser } from "@/lib/session";
 import { AccountPanel } from "./AccountPanel";
+import { MemoryPanel } from "./MemoryPanel";
+import { listMemories, memoryEnabled } from "@/lib/memories";
+import { memoryLimit } from "@/lib/memory-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Konto & Daten – Klatxt" };
@@ -14,7 +17,12 @@ const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "sh
 
 export default async function KontoPage() {
   const user = await requireUser();
-  const [settings, quota] = await Promise.all([getSettings(user.id), usage(user.id).catch((): Usage | null => null)]);
+  const [settings, quota, memOn, memories] = await Promise.all([
+    getSettings(user.id),
+    usage(user.id).catch((): Usage | null => null),
+    memoryEnabled(user.id),
+    listMemories(user.id),
+  ]);
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
@@ -51,6 +59,12 @@ export default async function KontoPage() {
         </dl>
       </section>
 
+      <MemoryPanel
+        enabled={memOn}
+        limit={memoryLimit(quota?.tier)}
+        entries={memories.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
+      />
+
       <AccountPanel defaultRetention={settings.defaultRetentionDays} />
 
       <section className="rounded-2xl border border-line bg-bubble p-5 text-sm text-muted">
@@ -58,12 +72,15 @@ export default async function KontoPage() {
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Dein Konto (Name, E-Mail, Passwort als Argon2id-Hash) und deine Anmeldungen.</li>
           <li>Deine Unterhaltungen – bis du sie löschst oder ihre Löschfrist abläuft. Im Vergessen-Modus nichts.</li>
+          <li>Deine Projekte (Anweisungen, Text deiner Dateien, Skills) – bis du sie löschst.</li>
+          <li>Dein Gedächtnis – nur Einträge, die du selbst gespeichert hast; genutzt nur, wenn es eingeschaltet ist.</li>
           <li>
             Für die Abrechnung: wie viele Credits du wann mit welchem Modell verbraucht hast – ohne Inhalte.
           </li>
         </ul>
         <p className="mt-2">
-          Alles läuft in deutschen Rechenzentren. Deine Chats werden nicht zum Training von KI-Modellen verwendet.
+          Alles läuft in deutschen Rechenzentren. Klatxt nutzt deine Chats nicht zum Training von KI-Modellen und gibt sie
+          dafür an niemanden weiter.
         </p>
       </section>
     </main>

@@ -125,6 +125,11 @@ export default function SicherheitPage() {
           &amp; Daten“. Im Vergessen-Modus wird gar nichts gespeichert.
         </li>
         <li>
+          <strong>Gedächtnis nur auf Wunsch:</strong> Klatxt merkt sich nichts von selbst. Nur Einträge, die du unter
+          „Konto &amp; Daten“ oder mit „Merken“ speicherst, gehen – wenn du das Gedächtnis einschaltest – in deine Chats
+          mit. Du siehst, änderst und löschst sie jederzeit; im Vergessen-Modus bleibt das Gedächtnis außen vor.
+        </li>
+        <li>
           <strong>Dateien in Projekten:</strong> Von hochgeladenen Dateien speichern wir nur den ausgelesenen Text, nicht die
           Datei selbst.
         </li>

@@ -107,6 +107,28 @@ export const projectFile = pgTable(
   (t) => [index("project_file_project_idx").on(t.projectId)],
 );
 
+/**
+ * Gedächtnis: Fakten, die die Person ausdrücklich gespeichert hat und die – wenn eingeschaltet – in
+ * allen ihren Chats mitgehen. Nie automatisch angelegt.
+ */
+export const memory = pgTable(
+  "memory",
+  {
+    id: id().primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    text: varchar({ length: 300 }).notNull(),
+    /** manuell (Konto) | merken (Knopf im Chat) | vorschlag (später, nur nach Klick) */
+    quelle: varchar({ length: 16 }).notNull().$type<"manuell" | "merken" | "vorschlag">(),
+    /** Chat, aus dem der Eintrag gemerkt wurde (nur zur Anzeige) */
+    conversationId: varchar({ length: 36 }),
+    createdAt: ts().notNull().defaultNow(),
+    updatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("memory_user_idx").on(t.userId, t.createdAt)],
+);
+
 /** Skill im Projekt: eine benannte Arbeitsweise, die in Code-Chats des Projekts mitgeht. */
 export const projectSkill = pgTable(
   "project_skill",
@@ -211,6 +233,8 @@ export const userSettings = pgTable("user_settings", {
     .references(() => user.id, { onDelete: "cascade" }),
   /** Löschfrist für neue Unterhaltungen; null = behalten */
   defaultRetentionDays: integer(),
+  /** Gedächtnis an (Opt-in, standardmäßig aus) */
+  memoryEnabled: boolean().notNull().default(false),
   updatedAt: ts().notNull().defaultNow(),
 });
 

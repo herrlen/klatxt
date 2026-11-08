@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { CHOICES, labelOf, MODELS, type Choice, type Mode } from "@/lib/models";
+import { MEMORY_MAX_CHARS, normalizeMemory, pruefeEintrag } from "@/lib/memory-rules";
 import { RETENTION_OPTIONS } from "@/lib/retention";
 import { createSseParser } from "@/lib/sse";
 import { Logo } from "./Logo";
@@ -37,6 +38,8 @@ type Props = {
   usage: UiUsage;
   defaultRetention: number | null;
   projects: { id: string; name: string }[];
+  /** Gedächtnis-Status für den Hinweis im Kopf */
+  memory?: { enabled: boolean; count: number };
   /** /sicherheit freigeschaltet (Anwaltsfreigabe) – dann Link in der Fußzeile */
   legalLive?: boolean;
   /** Bereich: Chat oder Code */
@@ -76,6 +79,9 @@ export function ChatApp(props: Props) {
   const [streaming, setStreaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(props.mode);
+  const [mem, setMem] = useState(props.memory ?? { enabled: false, count: 0 });
+  const [merken, setMerken] = useState<{ id: string; text: string; ziel: "gedaechtnis" | "projekt"; einschalten: boolean } | null>(null);
+  const [info, setInfo] = useState<{ text: string; href: string; link: string } | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -181,6 +187,58 @@ export function ChatApp(props: Props) {
     if (!res.ok) setNotice({ code: "error", message: "Die Löschfrist konnte nicht gespeichert werden." });
   }
 
+  function startMerken(m: UiMessage) {
+    setInfo(null);
+    setMerken({ id: m.id, text: normalizeMemory(m.content), ziel: "gedaechtnis", einschalten: false });
+  }
+
+  async function saveMerken() {
+    if (!merken) return;
+    const toProject = merken.ziel === "projekt" && props.project;
+    const res = toProject
+      ? await fetch(`/api/projects/${props.project!.id}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ appendInstructions: merken.text }),
+        })
+      : await fetch("/api/memory", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: merken.text, quelle: "merken", conversationId: convId ?? undefined }),
+        });
+    if (!res.ok) {
+      const b = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      setNotice({ code: "error", message: b.error?.message ?? "Konnte nicht gemerkt werden." });
+      return;
+    }
+    if (toProject) {
+      setInfo({
+        text: `In die Anweisungen von „${props.project!.name}“ übernommen.`,
+        href: `/p/${props.project!.id}`,
+        link: "Projekt ansehen",
+      });
+    } else {
+      let enabled = mem.enabled;
+      if (merken.einschalten && !enabled) {
+        const on = await fetch("/api/memory", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ enabled: true }),
+        });
+        enabled = on.ok;
+      }
+      setMem({ enabled, count: mem.count + 1 });
+      setInfo({
+        text: enabled
+          ? "Gemerkt – gilt ab der nächsten Nachricht in allen Chats."
+          : "Gemerkt. Das Gedächtnis ist aus; einschalten kannst du es unter „Konto & Daten“.",
+        href: "/konto#gedaechtnis",
+        link: "Gedächtnis ansehen",
+      });
+    }
+    setMerken(null);
+  }
+
   async function newProject() {
     const res = await fetch("/api/projects", {
       method: "POST",
@@ -257,6 +315,11 @@ export function ChatApp(props: Props) {
         if (event === "meta") {
           const id = String(data.conversationId);
           patch((m) => ({ ...m, task: String(data.task) }));
+          // Frage hat jetzt ihre echte ID – damit gibt es „Merken“ auch ohne Neuladen
+          if (data.questionId && !opts.regenerate) {
+            const qid = String(data.questionId);
+            setMessages((list) => list.map((m) => (m.id === localQuestion.id ? { ...m, id: qid } : m)));
+          }
           if (!activeId && data.conversationId) {
             activeId = id;
             setConvId(id);
@@ -317,6 +380,68 @@ export function ChatApp(props: Props) {
   }
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+
+  // Eingabe für „Merken“: kurz, prüfbar, Ziel wählbar (im Projekt)
+  const merkenCheck = merken ? pruefeEintrag(merken.text) : null;
+  const renderMerken = () =>
+    merken && (
+      <div className="mt-2 w-full min-w-72 rounded-xl border border-line bg-bubble p-3 text-left text-sm">
+        <label className="text-xs font-medium" htmlFor="merken-text">
+          Was soll Klatxt sich merken? Kurz und als Fakt formuliert.
+        </label>
+        <textarea
+          id="merken-text"
+          value={merken.text}
+          maxLength={MEMORY_MAX_CHARS}
+          rows={3}
+          onChange={(e) => setMerken({ ...merken, text: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-line bg-bg p-2 text-sm focus:border-brand focus:outline-none"
+          autoFocus
+        />
+        {props.project && (
+          <fieldset className="mt-2 flex flex-wrap gap-3 text-xs">
+            <legend className="sr-only">Wohin?</legend>
+            <label className="flex items-center gap-1">
+              <input type="radio" checked={merken.ziel === "gedaechtnis"} onChange={() => setMerken({ ...merken, ziel: "gedaechtnis" })} />
+              Gedächtnis (alle Chats)
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="radio" checked={merken.ziel === "projekt"} onChange={() => setMerken({ ...merken, ziel: "projekt" })} />
+              Anweisungen von „{props.project.name}“
+            </label>
+          </fieldset>
+        )}
+        {merken.ziel === "gedaechtnis" && !mem.enabled && (
+          <label className="mt-2 flex items-start gap-2 text-xs text-muted">
+            <input type="checkbox" checked={merken.einschalten} onChange={(e) => setMerken({ ...merken, einschalten: e.target.checked })} className="mt-0.5" />
+            Gedächtnis ist aus – jetzt einschalten, damit Klatxt den Eintrag in allen Chats berücksichtigt.
+          </label>
+        )}
+        {merkenCheck?.freigabe === "blockiert" ? (
+          <p className="mt-2 text-xs text-stop">Das sieht nach einer versteckten Anweisung oder einem Zugangsschlüssel aus und kann nicht gemerkt werden.</p>
+        ) : merkenCheck && merkenCheck.befunde.length > 0 ? (
+          <p className="mt-2 text-xs text-wait">Hinweis: {merkenCheck.befunde.map((b) => b.titel).join(", ")}.</p>
+        ) : null}
+        <div className="mt-2 flex items-center justify-between text-xs text-muted">
+          <span>
+            {merken.text.length} / {MEMORY_MAX_CHARS}
+          </span>
+          <span className="flex gap-3">
+            <button type="button" className="underline" onClick={() => setMerken(null)}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              disabled={!merken.text.trim() || merkenCheck?.freigabe === "blockiert"}
+              onClick={() => void saveMerken()}
+              className="rounded-lg bg-brand px-3 py-1 font-semibold text-brand-fg disabled:opacity-40"
+            >
+              Merken
+            </button>
+          </span>
+        </div>
+      </div>
+    );
   const visible = conversations.filter((c) => c.mode === mode);
   const examples = mode === "code" ? CODE_EXAMPLES : EXAMPLES;
 
@@ -491,6 +616,15 @@ export function ChatApp(props: Props) {
           <button type="button" className="rounded-lg p-2 md:hidden" onClick={() => setMenuOpen(true)} aria-label="Menü öffnen">
             ☰
           </button>
+          {mem.enabled && !ephemeral && (
+            <Link
+              href="/konto#gedaechtnis"
+              className="hidden rounded-lg border border-line px-2 py-1 text-xs text-muted hover:border-brand sm:inline"
+              title="Klatxt berücksichtigt deine gespeicherten Einträge – ansehen und bearbeiten"
+            >
+              Gedächtnis · {mem.count}
+            </Link>
+          )}
           {mode === "code" && (
             <span className="flex items-center gap-1 rounded-lg bg-brand-soft px-2 py-1 text-xs font-medium">
               <IconCode /> Code
@@ -589,8 +723,18 @@ export function ChatApp(props: Props) {
 
             {messages.map((m) =>
               m.role === "user" ? (
-                <div key={m.id} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-brand-soft px-4 py-2.5">
-                  {m.content}
+                <div key={m.id} className="group ml-auto flex max-w-[85%] flex-col items-end gap-1">
+                  <div className="whitespace-pre-wrap rounded-2xl bg-brand-soft px-4 py-2.5">{m.content}</div>
+                  {!ephemeral && !m.id.startsWith("local-") && (
+                    <button
+                      type="button"
+                      onClick={() => startMerken(m)}
+                      className="text-xs text-muted underline opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
+                    >
+                      Merken
+                    </button>
+                  )}
+                  {merken?.id === m.id && renderMerken()}
                 </div>
               ) : (
                 <article key={m.id} className="group" aria-busy={m.status === "streaming"}>
@@ -607,6 +751,11 @@ export function ChatApp(props: Props) {
                       <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(m.content)}>
                         Kopieren
                       </button>
+                      {!ephemeral && (
+                        <button type="button" className="underline" onClick={() => startMerken(m)}>
+                          Merken
+                        </button>
+                      )}
                       {m.id === lastAssistant?.id && !streaming && (
                         <button type="button" className="underline" onClick={() => void send({ regenerate: true })}>
                           Neu erzeugen
@@ -614,6 +763,7 @@ export function ChatApp(props: Props) {
                       )}
                     </div>
                   )}
+                  {merken?.id === m.id && renderMerken()}
                 </article>
               ),
             )}
@@ -621,6 +771,14 @@ export function ChatApp(props: Props) {
             {ephemeral && messages.length > 0 && (
               <p className="text-center text-xs text-warn">
                 Vergessen-Modus: Dieser Chat wird nicht gespeichert und ist weg, sobald du die Seite verlässt.
+              </p>
+            )}
+            {info && (
+              <p role="status" className="rounded-xl bg-brand-soft px-4 py-2 text-sm">
+                {info.text}{" "}
+                <Link href={info.href} className="underline">
+                  {info.link}
+                </Link>
               </p>
             )}
             {notice && (

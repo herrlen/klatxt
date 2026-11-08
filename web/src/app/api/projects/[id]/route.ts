@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEMORY_MAX_CHARS, normalizeMemory, pruefeEintrag } from "@/lib/memory-rules";
 import { MAX_INSTRUCTIONS } from "@/lib/project-context";
 import { deleteProject, getProject, updateProject } from "@/lib/projects";
 import { currentUser } from "@/lib/session";
@@ -13,14 +14,17 @@ const patch = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
     instructions: z.string().max(MAX_INSTRUCTIONS).optional(),
+    /** „Merken“ im Projekt-Chat: als neue Zeile an die Anweisungen anhängen */
+    appendInstructions: z.string().trim().min(1).max(MEMORY_MAX_CHARS).optional(),
   })
-  .refine((v) => v.name !== undefined || v.instructions !== undefined);
+  .refine((v) => v.name !== undefined || v.instructions !== undefined || v.appendInstructions !== undefined);
 
 export async function PATCH(req: Request, ctx: Ctx) {
   const user = await currentUser();
   if (!user) return unauthorized();
   const { id } = await ctx.params;
-  if (!(await getProject(user.id, id))) return notFound();
+  const p = await getProject(user.id, id);
+  if (!p) return notFound();
   const parsed = patch.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json(
@@ -28,8 +32,26 @@ export async function PATCH(req: Request, ctx: Ctx) {
       { status: 400 },
     );
   }
-  await updateProject(id, parsed.data);
-  return Response.json(parsed.data);
+  const { appendInstructions, ...set } = parsed.data;
+  if (appendInstructions) {
+    const line = normalizeMemory(appendInstructions);
+    if (pruefeEintrag(line).freigabe === "blockiert") {
+      return Response.json(
+        { error: { code: "blocked", message: "Das sieht nach einer versteckten Anweisung oder einem Zugangsschlüssel aus und wird nicht übernommen." } },
+        { status: 422 },
+      );
+    }
+    const next = `${(set.instructions ?? p.instructions).trimEnd()}${p.instructions.trim() ? "\n" : ""}- ${line}`;
+    if (next.length > MAX_INSTRUCTIONS) {
+      return Response.json(
+        { error: { code: "too_long", message: `Die Projektanweisungen wären länger als ${MAX_INSTRUCTIONS} Zeichen.` } },
+        { status: 400 },
+      );
+    }
+    set.instructions = next;
+  }
+  await updateProject(id, set);
+  return Response.json(set);
 }
 
 /** Löscht Projekt und Dateien. Chats des Projekts bleiben erhalten, ohne Projekt. */

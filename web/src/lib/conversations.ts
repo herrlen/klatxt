@@ -174,6 +174,7 @@ export async function exportUserData(userId: string) {
     einstellungen: await getSettings(userId),
     projekte: await exportProjects(userId),
     skill_protokoll: await exportSkillAudit(userId),
+    gedaechtnis: await (await import("@/lib/memories")).exportMemories(userId),
     unterhaltungen,
   };
 }

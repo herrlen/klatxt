@@ -50,6 +50,13 @@
       "when": 1794163642734,
       "tag": "0006_skill_pruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794170374143,
+      "tag": "0007_gedaechtnis",
+      "breakpoints": true
     }
   ]
 }

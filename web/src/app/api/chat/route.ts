@@ -9,6 +9,7 @@ import {
   updateConversation,
 } from "@/lib/conversations";
 import { AI_HEADERS, aiLabel } from "@/lib/ai-label";
+import { memoryContext } from "@/lib/memories";
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
@@ -131,10 +132,12 @@ export async function POST(req: Request) {
   const projectId = conv ? conv.projectId : (input.projectId ?? null);
   const ctx = projectId ? await projectContext(user.id, projectId, mode) : null;
   if (ephemeral && input.projectId && !ctx) return json(404, "not_found", "Dieses Projekt gibt es nicht.");
+  // Gedächtnis nur, wenn eingeschaltet – im Vergessen-Modus nie (Entscheidung Len, 08.11.2026)
+  const mem = ephemeral ? null : await memoryContext(user.id);
   const messages = buildMessages(
     history.map((m) => ({ role: m.role, content: m.content })),
     HISTORY_CHARS,
-    [mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") || undefined,
+    [mem?.text ?? "", mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") || undefined,
   );
 
   const upstream = new AbortController();

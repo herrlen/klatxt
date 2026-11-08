@@ -21,7 +21,7 @@ Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Aus
 | Rolle | Anbieter nach Art. 50 Abs. 1/2; Betreiber nach Abs. 4, wenn klatxt selbst KI-Texte veröffentlicht |
 | GPAI | Nein – fremde Modelle über mittwald AI Hosting, kein eigenes Training/Fine-Tuning |
 | Architektur | Browser → `web` (chat.klatxt.de) → `ai-gateway` (ai.klatxt.de, Routing, Kontingente, Kennzeichnung) → mittwald AI Hosting (Deutschland). Datenbanken je Dienst im selben mittwald-Projekt, ohne Zugang aus dem Internet |
-| Daten | Konto, Unterhaltungen, Projekte (Anweisungen, Dateitext), Skills mit Prüfprotokoll in `web-db`; im Gateway nur Metadaten (`ai_usage`), keine Inhalte |
+| Daten | Konto, Unterhaltungen, Projekte (Anweisungen, Dateitext), Skills mit Prüfprotokoll, Gedächtnis (Opt-in) in `web-db`; im Gateway nur Metadaten (`ai_usage`), keine Inhalte |
 
 ## 2. Modelle (Stand 08.11.2026)
 
@@ -51,7 +51,7 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | K3 | OCR/Spracheingabe ausgenommen | ✅ (Begründung) | Unterstützende Funktion ohne wesentliche Veränderung der Eingabe; beide noch nicht in der Oberfläche |
 | K4 | Veröffentlichte KI-Texte offenlegen | 🟡 | Hinweis an Nutzer auf `/sicherheit` (Entwurf); AGB/FAQ fehlen; Gegenrede noch nicht gebaut |
 | K5 | Keine Manipulation/Ausnutzung | ✅ Prompt · 🟡 AGB | System-Prompt (`web/src/lib/prompt.ts`): nie als Mensch, Fachleute und Notrufnummern, keine Dringlichkeit, kein Drängen zum Tarifwechsel, keine Ausnutzung von Alter/Ängsten; Tarifmeldungen sachlich; Mindestalter 16 (Registrierung, serverseitig) |
-| K6 | Kein Social Scoring, keine Emotionserkennung/Biometrie | ✅ | Keine Auswertung von Nutzern über Chats; Gateway-Logs nur Metadaten (Test „schreibt keine Inhalte ins Log“) |
+| K6 | Kein Social Scoring, keine Emotionserkennung/Biometrie | ✅ | Keine Auswertung von Nutzern über Chats; Gateway-Logs nur Metadaten (Test „schreibt keine Inhalte ins Log“). **Gedächtnis** (ab 08.11.2026): nur Einträge, die die Person selbst speichert, Opt-in (standardmäßig aus), kein automatisches Merken, kein Ableiten von Profilen; sichtbar, löschbar, im Export; Schnelltest gegen Einschleusen (`web/src/lib/memory-rules.ts`) |
 | K7 | KI-Kompetenz (Art. 4) | ✅ | `docs/ki-kompetenz.md` – jährlich aktualisieren |
 | K8 | Modell-Transparenz | ✅ (Entwurf) | E2: Basismodelle auf `/sicherheit` (`web/src/lib/transparenz.ts`), Oberfläche mit Klatxt-Namen |
 | K9 | Barrierefreiheit der Hinweise | ✅ | siehe K1; echter Text, keine Bilder |
