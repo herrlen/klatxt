@@ -24,10 +24,24 @@ export interface ReportRow {
   weighted_tokens: number;
 }
 
+/** Tarif eines Tenants (z. B. Klatxt-Nutzer). anchor = Beginn des Abos, Basis für Monatszeiträume. */
+export interface TierAssignment {
+  app: string;
+  tenant_id: string;
+  tier: string;
+  anchor: Date | null;
+  updated_at: Date;
+}
+
 export interface UsageStore {
   record(row: UsageRow): Promise<void>;
-  /** Verbrauch (weighted_tokens) seit `since`: gesamt, App, Tenant der App. */
-  totals(since: Date, app: string, tenant: string): Promise<BudgetUsage>;
+  /**
+   * Verbrauch (weighted_tokens): gesamt und App seit `since`, Tenant der App
+   * seit `tenantSince` (Standard: `since`; bei Tarifen z. B. der Tagesbeginn).
+   */
+  totals(since: Date, app: string, tenant: string, tenantSince?: Date): Promise<BudgetUsage>;
+  getTier(app: string, tenant: string): Promise<TierAssignment | undefined>;
+  setTier(assignment: TierAssignment): Promise<void>;
   report(since: Date): Promise<ReportRow[]>;
   close(): Promise<void>;
 }
@@ -40,17 +54,26 @@ export class MemoryStore implements UsageStore {
     this.rows.push(row);
   }
 
-  async totals(since: Date, app: string, tenant: string): Promise<BudgetUsage> {
+  readonly tiers = new Map<string, TierAssignment>();
+
+  async totals(since: Date, app: string, tenant: string, tenantSince: Date = since): Promise<BudgetUsage> {
     const usage = { global: 0, app: 0, tenant: 0 };
     for (const r of this.rows) {
-      if (r.created_at < since) continue;
-      usage.global += r.weighted_tokens;
-      if (r.app === app) {
-        usage.app += r.weighted_tokens;
-        if (r.tenant_id === tenant) usage.tenant += r.weighted_tokens;
+      if (r.created_at >= since) {
+        usage.global += r.weighted_tokens;
+        if (r.app === app) usage.app += r.weighted_tokens;
       }
+      if (r.created_at >= tenantSince && r.app === app && r.tenant_id === tenant) usage.tenant += r.weighted_tokens;
     }
     return usage;
+  }
+
+  async getTier(app: string, tenant: string): Promise<TierAssignment | undefined> {
+    return this.tiers.get(JSON.stringify([app, tenant]));
+  }
+
+  async setTier(a: TierAssignment): Promise<void> {
+    this.tiers.set(JSON.stringify([a.app, a.tenant_id]), a);
   }
 
   async report(since: Date): Promise<ReportRow[]> {
@@ -100,13 +123,28 @@ export class PostgresStore implements UsageStore {
               ${Math.round(row.completion_tokens)}, ${row.weighted_tokens}, ${row.created_at})`;
   }
 
-  async totals(since: Date, app: string, tenant: string): Promise<BudgetUsage> {
+  async totals(since: Date, app: string, tenant: string, tenantSince: Date = since): Promise<BudgetUsage> {
     const [r] = await this.sql<{ global: string; app: string; tenant: string }[]>`
-      select coalesce(sum(weighted_tokens), 0) as global,
-             coalesce(sum(weighted_tokens) filter (where app = ${app}), 0) as app,
-             coalesce(sum(weighted_tokens) filter (where app = ${app} and tenant_id = ${tenant}), 0) as tenant
-      from ai_usage where created_at >= ${since}`;
+      select coalesce(sum(weighted_tokens) filter (where created_at >= ${since}), 0) as global,
+             coalesce(sum(weighted_tokens) filter (where created_at >= ${since} and app = ${app}), 0) as app,
+             coalesce(sum(weighted_tokens) filter (where created_at >= ${tenantSince}
+                                                   and app = ${app} and tenant_id = ${tenant}), 0) as tenant
+      from ai_usage where created_at >= least(${since}::timestamptz, ${tenantSince}::timestamptz)`;
     return { global: Number(r?.global ?? 0), app: Number(r?.app ?? 0), tenant: Number(r?.tenant ?? 0) };
+  }
+
+  async getTier(app: string, tenant: string): Promise<TierAssignment | undefined> {
+    const [r] = await this.sql<TierAssignment[]>`
+      select app, tenant_id, tier, anchor, updated_at from tenant_tiers where app = ${app} and tenant_id = ${tenant}`;
+    return r;
+  }
+
+  async setTier(a: TierAssignment): Promise<void> {
+    await this.sql`
+      insert into tenant_tiers (app, tenant_id, tier, anchor, updated_at)
+      values (${a.app}, ${a.tenant_id}, ${a.tier}, ${a.anchor}, ${a.updated_at})
+      on conflict (app, tenant_id) do update
+        set tier = excluded.tier, anchor = excluded.anchor, updated_at = excluded.updated_at`;
   }
 
   async report(since: Date): Promise<ReportRow[]> {

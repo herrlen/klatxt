@@ -11,6 +11,7 @@ import type { Transport } from "../src/upstream.js";
 export const TOKENS = {
   wawisys: "wawisys-test-token-0123456789",
   emuchat: "emuchat-test-token-0123456789",
+  klatxt: "klatxt-test-token-01234567890",
 };
 export const ADMIN = "admin-test-token-0123456789";
 
@@ -48,14 +49,30 @@ export function setup(opts: {
     now,
   });
 
-  const post = (path: string, body: unknown, token: string = TOKENS.wawisys) =>
+  const post = (path: string, body: unknown, token: string = TOKENS.wawisys, headers: Record<string, string> = {}) =>
     app.request(path, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}`, ...headers },
       body: JSON.stringify(body),
     });
 
-  return { app, store, post, config };
+  /** OpenAI-kompatibler Eingang als Klatxt-Nutzer */
+  const klatxt = (tenant: string, body: Record<string, unknown>) =>
+    post("/openai/v1/chat/completions", body, TOKENS.klatxt, { "x-tenant-id": tenant });
+
+  const setTier = (tenant: string, tier: string, anchor?: string | null) =>
+    app.request(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${TOKENS.klatxt}` },
+      body: JSON.stringify(anchor === undefined ? { tier } : { tier, anchor }),
+    });
+
+  const usage = async (tenant: string, token: string = TOKENS.klatxt) =>
+    (
+      await app.request(`/v1/tenants/${encodeURIComponent(tenant)}/usage`, { headers: { authorization: `Bearer ${token}` } })
+    ).json();
+
+  return { app, store, post, klatxt, setTier, usage, config };
 }
 
 export const chat = (extra: Record<string, unknown> = {}) => ({

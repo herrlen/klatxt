@@ -24,12 +24,44 @@ const configSchema = z.object({
           z.object({
             monthly: z.number().positive().optional(),
             tenant_monthly: z.number().positive().optional(),
+            /** Höchstens so viele Anfragen pro Minute für diese App (Anteil am globalen Limit) */
+            rpm: z.number().int().positive().optional(),
           }),
         )
         .default({}),
       tenants: z.record(z.string(), z.number().positive()).default({}),
     })
     .prefault({}),
+  /**
+   * Tarife je App (z. B. Klatxt Free/Plus/Pro). Für Apps mit Tarifen ersetzt
+   * das Kontingent des Tarifs das tenant_monthly-Budget, und nur die Tasks des
+   * Tarifs sind erlaubt.
+   */
+  tiers: z
+    .record(
+      z.string(),
+      z.object({
+        default: z.string(),
+        time_zone: z.string().default("Europe/Berlin"),
+        groups: z.record(
+          z.string(),
+          z.object({
+            period: z.enum(["day", "month"]),
+            budget: z.number().positive(),
+            tasks: z.array(z.string()).min(1),
+            priority: z.enum(["high", "low"]).default("high"),
+          }),
+        ),
+        messages: z
+          .object({
+            task_not_in_tier: z.string().default("Dieses Modell ist in deinem Tarif nicht enthalten."),
+            quota_exhausted: z.string().default("Dein Kontingent ist aufgebraucht."),
+            unavailable: z.string().default("Der KI-Dienst ist gerade ausgelastet. Bitte versuche es später erneut."),
+          })
+          .prefault({}),
+      }),
+    )
+    .default({}),
   cache: z
     .object({
       ttl_seconds: z.number().int().positive().default(86_400),
@@ -42,8 +74,22 @@ const configSchema = z.object({
 export type GatewayConfig = z.output<typeof configSchema>;
 export type TaskConfig = z.output<typeof taskSchema>;
 
+export type TierConfig = GatewayConfig["tiers"][string];
+
 export function parseConfig(raw: unknown): GatewayConfig {
-  return configSchema.parse(raw);
+  const config = configSchema.parse(raw);
+  for (const [app, tier] of Object.entries(config.tiers)) {
+    if (!Object.hasOwn(tier.groups, tier.default)) {
+      throw new Error(`tiers.${app}: Standardtarif ${tier.default} fehlt unter groups`);
+    }
+    new Intl.DateTimeFormat("de-DE", { timeZone: tier.time_zone }); // wirft bei unbekannter Zone
+    for (const [name, group] of Object.entries(tier.groups)) {
+      for (const task of group.tasks) {
+        if (!Object.hasOwn(config.tasks, task)) throw new Error(`tiers.${app}.${name}: unbekannter Task ${task}`);
+      }
+    }
+  }
+  return config;
 }
 
 export function loadConfig(path: string): GatewayConfig {

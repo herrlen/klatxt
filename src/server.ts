@@ -6,7 +6,7 @@ import { loadConfig } from "./config.js";
 import { loadEnv, parseAppTokens } from "./env.js";
 import { consoleLogger as log } from "./log.js";
 import { mockTransport } from "./mock.js";
-import { Scheduler, TokenBucket } from "./ratelimit.js";
+import { createScheduler } from "./ratelimit.js";
 import { MemoryStore, PostgresStore, type UsageStore } from "./store.js";
 import { httpTransport } from "./upstream.js";
 
@@ -25,7 +25,7 @@ if (env.DATABASE_URL) {
   store = new MemoryStore();
 }
 
-const scheduler = new Scheduler(new TokenBucket(env.GLOBAL_RPM_LIMIT, env.GLOBAL_RPM_BURST), env.MAX_QUEUE);
+const scheduler = createScheduler(config.budgets.apps, env.GLOBAL_RPM_LIMIT, env.GLOBAL_RPM_BURST, env.MAX_QUEUE);
 const app = createApp({
   config,
   globalBudget: env.MONTHLY_TOKEN_BUDGET,

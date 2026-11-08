@@ -115,3 +115,19 @@ describe("Retry mit Backoff", () => {
     expect(transport).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("RPM-Anteil je App", () => {
+  it("drosselt eine App, ohne die anderen aufzuhalten", async () => {
+    const { createScheduler } = await import("../src/ratelimit.js");
+    const scheduler = createScheduler({ klatxt: { rpm: 1 } }, 600, 10, 50);
+    const served: string[] = [];
+    await scheduler.acquire("high", undefined, "klatxt"); // verbraucht die eine Klatxt-Marke
+    const k = scheduler.acquire("high", undefined, "klatxt").then(() => served.push("klatxt"));
+    const w = scheduler.acquire("low", undefined, "wawisys").then(() => served.push("wawisys"));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(served).toEqual(["wawisys"]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await Promise.all([k, w]);
+    expect(served).toEqual(["wawisys", "klatxt"]);
+  });
+});

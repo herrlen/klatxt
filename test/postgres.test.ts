@@ -15,7 +15,7 @@ describe.skipIf(!url)("PostgresStore", () => {
     await store.migrate();
     await store.migrate(); // idempotent
     // eigene Tabelle je Lauf wäre sauberer; hier reicht Aufräumen
-    await (store as unknown as { sql: { unsafe: (q: string) => Promise<unknown> } }).sql.unsafe("truncate ai_usage");
+    await (store as unknown as { sql: { unsafe: (q: string) => Promise<unknown> } }).sql.unsafe("truncate ai_usage; truncate tenant_tiers");
   });
   afterAll(async () => store?.close());
 
@@ -31,5 +31,22 @@ describe.skipIf(!url)("PostgresStore", () => {
     const report = await store.report(since);
     expect(report).toHaveLength(3);
     expect(report.find((r) => r.app === "wawisys" && r.tenant_id === "a")).toMatchObject({ requests: 1, weighted_tokens: 100.5 });
+  });
+
+  it("zählt den Tenant ab eigenem Zeitpunkt, auch über den Monatsanfang hinweg", async () => {
+    // Abo seit 25.10.: Tenant-Zeitraum beginnt vor dem Kalendermonat
+    await store.record(usageRow("klatxt", "abo", 70, new Date("2026-10-28T00:00:00Z")));
+    await store.record(usageRow("klatxt", "abo", 30, new Date("2026-11-05T00:00:00Z")));
+    const t = await store.totals(since, "klatxt", "abo", new Date("2026-10-25T00:00:00Z"));
+    expect(t.tenant).toBe(100);
+    expect(t.app).toBe(30);
+  });
+
+  it("speichert und überschreibt den Tarif eines Tenants", async () => {
+    const anchor = new Date("2026-11-08T12:00:00Z");
+    await store.setTier({ app: "klatxt", tenant_id: "u", tier: "plus", anchor, updated_at: anchor });
+    await store.setTier({ app: "klatxt", tenant_id: "u", tier: "pro", anchor, updated_at: anchor });
+    expect(await store.getTier("klatxt", "u")).toMatchObject({ tier: "pro", anchor });
+    expect(await store.getTier("klatxt", "fehlt")).toBeUndefined();
   });
 });

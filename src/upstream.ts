@@ -46,6 +46,8 @@ export interface UpstreamCall {
   headers?: Record<string, string>;
   priority: Priority;
   signal: AbortSignal;
+  /** App für den RPM-Anteil in der Warteschlange */
+  app?: string;
 }
 
 function shouldRetry(status: number): boolean {
@@ -71,7 +73,7 @@ export async function sendWithRetry(
   opts: RetryOptions = defaultRetry,
 ): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    await scheduler.acquire(call.priority, call.signal);
+    await scheduler.acquire(call.priority, call.signal, call.app);
     let res: Response;
     try {
       res = await transport(call.path, {

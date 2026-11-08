@@ -3,13 +3,17 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { renderAdmin, usageReport } from "./admin.js";
-import { BudgetGuard } from "./budget.js";
+import { BudgetGuard, limitsFor } from "./budget.js";
+import { monthStart } from "./month.js";
+import { addMonths } from "./period.js";
 import { ResponseCache } from "./cache.js";
 import type { GatewayConfig, Kind, Priority } from "./config.js";
 import type { Logger } from "./log.js";
 import { QueueFullError, type Scheduler } from "./ratelimit.js";
 import { resolveRoute, RoutingError, weightedTokens, type Route } from "./routing.js";
 import { tapSse } from "./sse.js";
+import { hasTiers, resolveTier } from "./tiers.js";
+import { blockedCompletion } from "./openai.js";
 import type { UsageStore } from "./store.js";
 import { defaultRetry, sendWithRetry, type RetryOptions, type Transport } from "./upstream.js";
 
@@ -77,7 +81,7 @@ const ocrBody = z.object({
 
 class HttpError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 429 | 502 | 503 | 504,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 502 | 503 | 504,
     readonly code: string,
     message: string,
     readonly extra: Record<string, unknown> = {},
@@ -103,7 +107,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
   app.get("/health", (c) => c.json({ ok: true, mock: deps.mock, queue: deps.scheduler.stats() }));
 
   // --- Auth per App-Token -------------------------------------------------
-  app.use("/v1/*", async (c, next) => {
+  const appAuth = async (c: Context<Env>, next: () => Promise<void>) => {
     const header = c.req.header("authorization") ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
     const hash = sha256(token);
@@ -111,7 +115,9 @@ export function createApp(deps: AppDeps): Hono<Env> {
     if (!match) throw new HttpError(401, "unauthorized", "App-Token fehlt oder ist ungültig");
     c.set("app", match.app);
     await next();
-  });
+  };
+  app.use("/v1/*", appAuth);
+  app.use("/openai/v1/*", appAuth);
 
   // --- Gemeinsame Schritte -------------------------------------------------
   async function parse<T extends z.ZodType>(c: Context<Env>, schema: T): Promise<z.output<T>> {
@@ -143,18 +149,43 @@ export function createApp(deps: AppDeps): Hono<Env> {
     }
   }
 
-  async function admit(appName: string, tenant: string, priority: Priority): Promise<void> {
-    const decision = await deps.guard.check(appName, tenant, priority);
+  /**
+   * Prüft Tarif und Budgets und gibt die Priorität zurück, mit der die Anfrage
+   * in die Warteschlange geht. Bei Apps mit Tarifen bestimmt der Tarif die
+   * Priorität (Free = low wird bei erschöpftem globalem Budget zuerst gesperrt).
+   */
+  async function admit(appName: string, tenant: string, priority: Priority, task: string): Promise<Priority> {
+    const tier = await resolveTier(deps.config, deps.store, appName, tenant, now());
+    if (tier && !tier.group.tasks.includes(task)) {
+      deps.log("info", "tier.rejected", { app: appName, tenant, tier: tier.name, task });
+      throw new HttpError(403, "task_not_in_tier", tier.messages.task_not_in_tier, { tier: tier.name });
+    }
+    const effective = tier?.group.priority ?? priority;
+    const decision = await deps.guard.check(
+      appName,
+      tenant,
+      effective,
+      tier && { limit: tier.group.budget, since: tier.window.start },
+    );
     if (!decision.allowed) {
-      deps.log("warn", "budget.rejected", { app: appName, tenant, scope: decision.scope, priority });
+      deps.log("warn", "budget.rejected", { app: appName, tenant, scope: decision.scope, priority: effective, tier: tier?.name });
+      if (tier && decision.scope === "tenant") {
+        throw new HttpError(429, "quota_exhausted", tier.messages.quota_exhausted, {
+          scope: "tenant",
+          tier: tier.name,
+          resets_at: tier.window.end.toISOString(),
+        });
+      }
       throw new HttpError(429, "budget_exceeded", "Das KI-Budget für diesen Monat ist aufgebraucht", {
         scope: decision.scope,
       });
     }
+    return effective;
   }
 
   async function call(
     c: Context<Env>,
+    appName: string,
     r: Route,
     priority: Priority,
     path: string,
@@ -168,7 +199,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
       res = await sendWithRetry(
         deps.transport,
         deps.scheduler,
-        { path, body, priority, signal, headers: json ? { "content-type": "application/json" } : undefined },
+        { path, body, priority, signal, app: appName, headers: json ? { "content-type": "application/json" } : undefined },
         retry,
       );
     } catch (err) {
@@ -236,28 +267,29 @@ export function createApp(deps: AppDeps): Hono<Env> {
       : { prompt: p, completion: cpl ?? 0, estimated: false };
   };
 
-  // --- POST /v1/chat ------------------------------------------------------
-  app.post("/v1/chat", bodyLimit({ maxSize: 10 * MB }), async (c) => {
-    const started = Date.now();
-    const { app: appName, tenant_id, task, priority: reqPriority, stream, ...params } = await parse(c, chatBody);
-    const r = route(task, "chat");
-    const priority = reqPriority ?? r.priority;
-    await admit(appName, tenant_id, priority);
+  // --- Chat (gemeinsam für /v1/chat und /openai/v1/chat/completions) -------
+  type ChatParams = Omit<z.output<typeof chatBody>, "app" | "tenant_id" | "task" | "priority" | "stream">;
 
+  async function runChat(
+    c: Context<Env>,
+    opts: { appName: string; tenant: string; r: Route; priority: Priority; params: ChatParams; stream: boolean; cache: boolean },
+  ): Promise<Response> {
+    const started = Date.now();
+    const { appName, tenant, r, priority, params, stream } = opts;
     const upstreamBody = { model: r.model, ...params };
     const promptEstimate = estimate(JSON.stringify(params.messages).length);
-    const cacheable = !stream && !deps.config.cache.disabled_apps.includes(appName);
+    const cacheable = opts.cache && !stream && !deps.config.cache.disabled_apps.includes(appName);
     const key = cacheable ? ResponseCache.key(appName, r.model, params) : "";
     if (cacheable) {
       const hit = deps.cache.get(key);
       if (hit !== undefined) {
-        deps.log("info", "request", { app: appName, tenant: tenant_id, task, model: r.model, cache: "hit", ms: Date.now() - started });
+        deps.log("info", "request", { app: appName, tenant, task: r.task, model: r.model, cache: "hit", ms: Date.now() - started });
         return c.json(hit as object, 200, { "x-gateway-cache": "hit", "x-gateway-weighted-tokens": "0" });
       }
     }
 
     if (stream) {
-      const res = await call(c, r, priority, "/chat/completions", () =>
+      const res = await call(c, appName, r, priority, "/chat/completions", () =>
         JSON.stringify({ ...upstreamBody, stream: true, stream_options: { include_usage: true } }),
       );
       if (!res.body) throw new HttpError(502, "upstream_error", "Leere Antwort vom KI-Dienst");
@@ -265,32 +297,148 @@ export function createApp(deps: AppDeps): Hono<Env> {
         const u = usage
           ? { prompt: usage.prompt_tokens, completion: usage.completion_tokens, estimated: false }
           : { prompt: promptEstimate, completion: estimate(chars), estimated: true };
-        void record(appName, tenant_id, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated });
+        void record(appName, tenant, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated });
       });
       return new Response(body, {
         headers: {
           "content-type": "text/event-stream; charset=utf-8",
           "cache-control": "no-cache",
           "x-accel-buffering": "no",
-          "x-gateway-task": task,
+          "x-gateway-task": r.task,
         },
       });
     }
 
-    const res = await call(c, r, priority, "/chat/completions", () => JSON.stringify(upstreamBody));
+    const res = await call(c, appName, r, priority, "/chat/completions", () => JSON.stringify(upstreamBody));
     const data = (await res.json()) as { usage?: unknown; choices?: { message?: { content?: unknown } }[] };
     const content = String(data.choices?.[0]?.message?.content ?? "");
     const u = usageOf(data.usage, promptEstimate, estimate(content.length));
-    const weighted = await record(appName, tenant_id, r, u.prompt, u.completion, started, {
+    const weighted = await record(appName, tenant, r, u.prompt, u.completion, started, {
       cache: cacheable ? "miss" : "off",
       estimated: u.estimated,
     });
     if (cacheable) deps.cache.set(key, data);
     return c.json(data, 200, {
       "x-gateway-cache": cacheable ? "miss" : "off",
-      "x-gateway-task": task,
+      "x-gateway-task": r.task,
       "x-gateway-weighted-tokens": String(weighted),
     });
+  }
+
+  // --- POST /v1/chat ------------------------------------------------------
+  app.post("/v1/chat", bodyLimit({ maxSize: 10 * MB }), async (c) => {
+    const { app: appName, tenant_id, task, priority: reqPriority, stream, ...params } = await parse(c, chatBody);
+    const r = route(task, "chat");
+    const priority = await admit(appName, tenant_id, reqPriority ?? r.priority, task);
+    return runChat(c, { appName, tenant: tenant_id, r, priority, params, stream: stream ?? false, cache: true });
+  });
+
+  // --- OpenAI-kompatibler Eingang (LibreChat & Co.) -------------------------
+  // model = Task-Name, Tenant aus dem Header x-tenant-id. Tarif- und
+  // Kontingent-Sperren kommen als normale Assistenten-Antwort zurück, damit
+  // die Chat-Oberfläche sie anzeigt statt eines technischen Fehlers.
+  const openaiBody = chatBody.omit({ app: true, tenant_id: true, task: true, priority: true }).extend({
+    model: z.string().min(1).max(64),
+  });
+
+  app.get("/openai/v1/models", (c) => {
+    const appName = c.get("app");
+    const allowed = hasTiers(deps.config, appName)
+      ? new Set(Object.values(deps.config.tiers[appName]!.groups).flatMap((g) => g.tasks))
+      : undefined;
+    const data = Object.entries(deps.config.tasks)
+      .filter(([name, t]) => t.kind === "chat" && (allowed?.has(name) ?? true))
+      .map(([id]) => ({ id, object: "model", created: 0, owned_by: "ai-gateway" }));
+    return c.json({ object: "list", data });
+  });
+
+  app.post("/openai/v1/chat/completions", bodyLimit({ maxSize: 10 * MB }), async (c) => {
+    const appName = c.get("app");
+    const tenant = (c.req.header("x-tenant-id") ?? "").trim();
+    if (!tenant || tenant.length > 200) {
+      throw new HttpError(400, "missing_tenant", "Header x-tenant-id fehlt oder ist zu lang");
+    }
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      throw new HttpError(400, "invalid_json", "Body ist kein gültiges JSON");
+    }
+    const parsed = openaiBody.safeParse(raw);
+    if (!parsed.success) {
+      throw new HttpError(400, "invalid_request", "Ungültige Anfrage", {
+        issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+      });
+    }
+    const { model: task, stream, ...params } = parsed.data;
+    const r = route(task, "chat");
+    let priority: Priority;
+    try {
+      priority = await admit(appName, tenant, "high", task);
+    } catch (err) {
+      if (err instanceof HttpError && ["task_not_in_tier", "quota_exhausted", "budget_exceeded"].includes(err.code)) {
+        const tierMsgs = hasTiers(deps.config, appName) ? deps.config.tiers[appName]!.messages : undefined;
+        const text = err.code === "budget_exceeded" ? (tierMsgs?.unavailable ?? err.message) : err.message;
+        return blockedCompletion(task, text, stream ?? false, err.code);
+      }
+      throw err;
+    }
+    return runChat(c, { appName, tenant, r, priority, params, stream: stream ?? false, cache: false });
+  });
+
+  // --- Tenants: Tarif setzen, Verbrauch abfragen ------------------------------
+  app.get("/v1/tenants/:tenant/usage", async (c) => {
+    const appName = c.get("app");
+    const tenant = c.req.param("tenant");
+    const at = now();
+    const tier = await resolveTier(deps.config, deps.store, appName, tenant, at);
+    const limits = limitsFor(deps.config, deps.globalBudget, appName, tenant);
+    const since = tier?.window.start ?? monthStart(at);
+    const usage = await deps.store.totals(monthStart(at), appName, tenant, since);
+    const budget = tier?.group.budget ?? limits.tenant ?? null;
+    return c.json({
+      app: appName,
+      tenant_id: tenant,
+      tier: tier?.name ?? null,
+      period: tier?.group.period ?? "month",
+      period_start: since.toISOString(),
+      period_end: (tier?.window.end ?? addMonths(monthStart(at), 1)).toISOString(),
+      used: usage.tenant,
+      budget,
+      remaining: budget === null ? null : Math.max(0, budget - usage.tenant),
+      tasks: tier?.group.tasks ?? null,
+    });
+  });
+
+  const tierBody = z.object({ tier: z.string().min(1), anchor: z.iso.datetime({ offset: true }).nullable().optional() });
+
+  app.put("/v1/tenants/:tenant/tier", async (c) => {
+    const appName = c.get("app");
+    const tenant = c.req.param("tenant");
+    if (!hasTiers(deps.config, appName)) throw new HttpError(409, "no_tiers", `Die App ${appName} hat keine Tarife`);
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      throw new HttpError(400, "invalid_json", "Body ist kein gültiges JSON");
+    }
+    const parsed = tierBody.safeParse(raw);
+    if (!parsed.success) throw new HttpError(400, "invalid_request", "Erwartet { tier, anchor? }");
+    const tc = deps.config.tiers[appName]!;
+    if (!Object.hasOwn(tc.groups, parsed.data.tier)) {
+      throw new HttpError(400, "unknown_tier", `Unbekannter Tarif: ${parsed.data.tier}`);
+    }
+    const group = tc.groups[parsed.data.tier]!;
+    // Monatstarife laufen ab dem Anker; ohne Angabe ab jetzt (Abo-Beginn).
+    const anchor =
+      parsed.data.anchor !== undefined && parsed.data.anchor !== null
+        ? new Date(parsed.data.anchor)
+        : group.period === "month"
+          ? now()
+          : null;
+    await deps.store.setTier({ app: appName, tenant_id: tenant, tier: parsed.data.tier, anchor, updated_at: now() });
+    deps.log("info", "tier.set", { app: appName, tenant, tier: parsed.data.tier });
+    return c.json({ app: appName, tenant_id: tenant, tier: parsed.data.tier, anchor: anchor?.toISOString() ?? null });
   });
 
   // --- POST /v1/embed -----------------------------------------------------
@@ -298,9 +446,8 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const started = Date.now();
     const body = await parse(c, embedBody);
     const r = route("embed", "embed");
-    const priority = body.priority ?? r.priority;
-    await admit(body.app, body.tenant_id, priority);
-    const res = await call(c, r, priority, "/embeddings", () => JSON.stringify({ model: r.model, input: body.input }));
+    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
+    const res = await call(c, body.app, r, priority, "/embeddings", () => JSON.stringify({ model: r.model, input: body.input }));
     const data = (await res.json()) as { usage?: unknown };
     const u = usageOf(data.usage, estimate(body.input.join("").length), 0);
     const weighted = await record(body.app, body.tenant_id, r, u.prompt, 0, started, { estimated: u.estimated });
@@ -312,12 +459,12 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const started = Date.now();
     const body = await parse(c, transcribeBody);
     const r = route("transcribe", "transcribe");
-    const priority = body.priority ?? r.priority;
     const audio = Buffer.from(body.audio, "base64");
     if (audio.length === 0) throw new HttpError(400, "invalid_request", "audio ist leer oder kein Base64");
-    await admit(body.app, body.tenant_id, priority);
+    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
     const res = await call(
       c,
+      body.app,
       r,
       priority,
       "/audio/transcriptions",
@@ -348,8 +495,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const started = Date.now();
     const body = await parse(c, ocrBody);
     const r = route("ocr", "ocr");
-    const priority = body.priority ?? r.priority;
-    await admit(body.app, body.tenant_id, priority);
+    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
     const url = body.file.startsWith("data:") ? body.file : `data:${body.mime};base64,${body.file}`;
     const messages = [
       {
@@ -360,7 +506,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
         ],
       },
     ];
-    const res = await call(c, r, priority, "/chat/completions", () => JSON.stringify({ model: r.model, messages }));
+    const res = await call(c, body.app, r, priority, "/chat/completions", () => JSON.stringify({ model: r.model, messages }));
     const data = (await res.json()) as { usage?: unknown; choices?: { message?: { content?: unknown } }[] };
     const text = String(data.choices?.[0]?.message?.content ?? "");
     const u = usageOf(data.usage, estimate(body.prompt.length) + 1000, estimate(text.length));

@@ -7,7 +7,7 @@ const config = loadConfig("config/gateway.yaml");
 describe("Routing", () => {
   it("liest alle Tasks aus der Config-Datei", () => {
     expect(Object.keys(config.tasks).sort()).toEqual(
-      ["assistant", "classify", "embed", "ocr", "quality", "summary", "transcribe"].sort(),
+      ["assistant", "classify", "embed", "fast", "german", "ocr", "quality", "summary", "transcribe"].sort(),
     );
   });
 

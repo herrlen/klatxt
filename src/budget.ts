@@ -90,13 +90,23 @@ export class BudgetGuard {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async check(app: string, tenant: string, priority: Priority): Promise<BudgetDecision> {
+  /**
+   * `tenantQuota` ersetzt bei Apps mit Tarifen das Monatsbudget des Tenants
+   * durch das Kontingent des Tarifs und dessen Zeitraum (Tag oder Abo-Monat).
+   */
+  async check(
+    app: string,
+    tenant: string,
+    priority: Priority,
+    tenantQuota?: { limit: number; since: Date },
+  ): Promise<BudgetDecision & { usage: BudgetUsage; limits: BudgetLimits }> {
     const now = this.now();
     const limits = limitsFor(this.config, this.globalBudget, app, tenant);
-    const usage = await this.store.totals(monthStart(now), app, tenant);
+    if (tenantQuota) limits.tenant = tenantQuota.limit;
+    const usage = await this.store.totals(monthStart(now), app, tenant, tenantQuota?.since);
     const decision = decide(usage, limits, priority);
     this.alert(now, usage.global, decision.globalRatio);
-    return decision;
+    return { ...decision, usage, limits };
   }
 
   private alert(now: Date, used: number, ratio: number): void {

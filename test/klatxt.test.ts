@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { mockTransport } from "../src/mock.js";
+import { parseConfig } from "../src/config.js";
+import { setup, testConfig, TOKENS } from "./helpers.js";
+
+const msg = (task: string, extra: Record<string, unknown> = {}) => ({
+  model: task,
+  messages: [{ role: "user", content: "Schreib mir einen Produkttext für Leinenstoff." }],
+  ...extra,
+});
+
+const row = (tenant: string, weighted: number, created_at: Date, task = "fast") => ({
+  app: "klatxt",
+  tenant_id: tenant,
+  task,
+  model: "Qwen3.6-35B-A3B-FP8",
+  prompt_tokens: weighted,
+  completion_tokens: 0,
+  weighted_tokens: weighted,
+  created_at,
+});
+
+describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
+  it("listet nur Chat-Tasks aus den Klatxt-Tarifen als Modelle", async () => {
+    const { app } = setup();
+    const res = await app.request("/openai/v1/models", { headers: { authorization: `Bearer ${TOKENS.klatxt}` } });
+    const ids = (await res.json()).data.map((m: { id: string }) => m.id).sort();
+    expect(ids).toEqual(["assistant", "classify", "fast", "german", "quality"]);
+  });
+
+  it("beantwortet Free-Nutzer mit „Schnell“ und bucht auf den Nutzer", async () => {
+    const { klatxt, store } = setup();
+    const res = await klatxt("u-1", msg("fast"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).model).toBe("Qwen3.6-35B-A3B-FP8");
+    expect(store.rows[0]).toMatchObject({ app: "klatxt", tenant_id: "u-1", task: "fast" });
+  });
+
+  it("verlangt den Header x-tenant-id", async () => {
+    const { post } = setup();
+    expect((await post("/openai/v1/chat/completions", msg("fast"), TOKENS.klatxt)).status).toBe(400);
+  });
+
+  it("antwortet Free bei gesperrtem Modell mit einem Upgrade-Hinweis als Chat-Nachricht", async () => {
+    let upstream = 0;
+    const { klatxt, store } = setup({ transport: async (p, i) => (upstream++, mockTransport(p, i)) });
+    const res = await klatxt("u-1", msg("quality"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-blocked")).toBe("task_not_in_tier");
+    const body = await res.json();
+    expect(body.choices[0].message.content).toContain("Klatxt Plus oder Pro");
+    expect(upstream).toBe(0);
+    expect(store.rows).toHaveLength(0);
+  });
+
+  it("schickt die Sperre auch als Stream, wenn gestreamt wurde", async () => {
+    const { klatxt } = setup();
+    const res = await klatxt("u-1", msg("assistant", { stream: true }));
+    const text = await res.text();
+    expect(res.headers.get("content-type")).toContain("text/event-stream");
+    expect(text).toContain("Klatxt Plus oder Pro");
+    expect(text.trim().endsWith("data: [DONE]")).toBe(true);
+  });
+
+  it("sperrt Free nach 15.000 Credits am Tag und gibt am nächsten Tag wieder frei", async () => {
+    let now = new Date("2026-11-08T20:00:00Z"); // 21 Uhr in Berlin
+    const { klatxt, store } = setup({ now: () => now });
+    await store.record(row("u-1", 15_000, new Date("2026-11-08T08:00:00Z")));
+    const blocked = await klatxt("u-1", msg("fast"));
+    expect(blocked.headers.get("x-gateway-blocked")).toBe("quota_exhausted");
+    expect((await blocked.json()).choices[0].message.content).toContain("für heute");
+
+    now = new Date("2026-11-08T23:05:00Z"); // 00:05 am 09.11. in Berlin
+    const next = await klatxt("u-1", msg("fast"));
+    expect(next.headers.get("x-gateway-blocked")).toBeNull();
+  });
+
+  it("spart nichts an: gestern ungenutzt heißt heute trotzdem nur 15.000", async () => {
+    const now = new Date("2026-11-08T12:00:00Z");
+    const { usage } = setup({ now: () => now });
+    const u = await usage("neu");
+    expect(u).toMatchObject({ tier: "free", period: "day", used: 0, budget: 15_000, remaining: 15_000 });
+    expect(u.period_start).toBe("2026-11-07T23:00:00.000Z");
+  });
+
+  it("schaltet nach dem Upgrade auf Plus frei – mit frischem Monatskontingent ab Abo-Beginn", async () => {
+    const now = new Date("2026-11-08T12:00:00Z");
+    const { klatxt, setTier, usage, store } = setup({ now: () => now });
+    await store.record(row("u-2", 15_000, new Date("2026-11-08T09:00:00Z")));
+    expect((await setTier("u-2", "plus")).status).toBe(200);
+    expect((await klatxt("u-2", msg("assistant"))).headers.get("x-gateway-blocked")).toBeNull();
+    const u = await usage("u-2");
+    expect(u).toMatchObject({ tier: "plus", period: "month", budget: 2_000_000, period_start: now.toISOString() });
+    expect(u.used).toBeLessThan(1000); // die 15.000 von heute Morgen zählen nicht mit
+  });
+
+  it("stuft bei Kündigung wieder auf Free zurück", async () => {
+    const { klatxt, setTier } = setup();
+    await setTier("u-3", "pro");
+    expect((await klatxt("u-3", msg("quality"))).headers.get("x-gateway-blocked")).toBeNull();
+    await setTier("u-3", "free");
+    expect((await klatxt("u-3", msg("quality"))).headers.get("x-gateway-blocked")).toBe("task_not_in_tier");
+  });
+
+  it("lehnt unbekannte Tarife und Tarife für Apps ohne Tarife ab", async () => {
+    const { setTier, app } = setup();
+    expect((await setTier("u-1", "gold")).status).toBe(400);
+    const res = await app.request("/v1/tenants/x/tier", {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${TOKENS.wawisys}` },
+      body: JSON.stringify({ tier: "plus" }),
+    });
+    expect(res.status).toBe(409);
+  });
+
+  it("sperrt bei erschöpftem globalem Budget zuerst Free, Plus läuft weiter", async () => {
+    const { klatxt, setTier, store } = setup({ globalBudget: 1000 });
+    await store.record({ ...row("x", 1000, new Date()), app: "emuchat" });
+    await setTier("zahlt", "plus");
+    const free = await klatxt("gratis", msg("fast"));
+    expect(free.headers.get("x-gateway-blocked")).toBe("budget_exceeded");
+    expect((await free.json()).choices[0].message.content).toContain("ausgelastet");
+    expect((await klatxt("zahlt", msg("fast"))).headers.get("x-gateway-blocked")).toBeNull();
+  });
+
+  it("nutzt für Klatxt nie den Cache", async () => {
+    const { klatxt } = setup();
+    await klatxt("u-1", msg("fast"));
+    const second = await klatxt("u-1", msg("fast"));
+    expect(second.headers.get("x-gateway-cache")).toBe("off");
+  });
+
+  it("setzt Tarife auch an /v1-Endpunkten durch (z. B. OCR nur ab Plus)", async () => {
+    const { post } = setup();
+    const res = await post("/v1/ocr", { app: "klatxt", tenant_id: "u-1", file: "iVBORw0KGgo=" }, TOKENS.klatxt);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "task_not_in_tier", tier: "free" } });
+  });
+
+  it("zeigt anderen Apps ihren Verbrauch je Tenant gegen das Monatsbudget", async () => {
+    const { post, usage } = setup();
+    await post("/v1/chat", { app: "wawisys", tenant_id: "nordfaden", task: "assistant", messages: [{ role: "user", content: "x" }] });
+    const u = await usage("nordfaden", TOKENS.wawisys);
+    expect(u).toMatchObject({ tier: null, period: "month", budget: 200_000 });
+    expect(u.used).toBeGreaterThan(0);
+  });
+
+  it("fällt bei einem Tarif, den die Config nicht mehr kennt, auf Free zurück", async () => {
+    const config = parseConfig({ ...testConfig() });
+    const { store, usage } = setup({ config });
+    await store.setTier({ app: "klatxt", tenant_id: "alt", tier: "legacy", anchor: null, updated_at: new Date() });
+    expect((await usage("alt")).tier).toBe("free");
+  });
+});

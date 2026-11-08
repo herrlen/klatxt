@@ -32,6 +32,11 @@ export class TokenBucket {
     return false;
   }
 
+  available(): boolean {
+    this.refill();
+    return this.tokens >= 1;
+  }
+
   msUntilNext(): number {
     this.refill();
     return this.tokens >= 1 ? 0 : Math.ceil(((1 - this.tokens) * 60_000) / this.ratePerMinute);
@@ -45,6 +50,7 @@ export class QueueFullError extends Error {
 }
 
 interface Waiter {
+  app?: string;
   resolve: () => void;
   reject: (reason: unknown) => void;
   cleanup?: () => void;
@@ -52,7 +58,9 @@ interface Waiter {
 
 /**
  * Warteschlange vor dem Upstream. Jede Anfrage an mittwald – auch jeder Retry –
- * holt sich vorher eine Marke. "high" wird immer vor "low" bedient.
+ * holt sich vorher eine Marke. "high" wird vor "low" bedient. Hat eine App
+ * einen eigenen RPM-Anteil, braucht sie zusätzlich eine Marke aus ihrem Bucket;
+ * ist der leer, kommen die Anfragen anderer Apps vorbei (kein Stau an der Spitze).
  */
 export class Scheduler {
   private readonly queues: Record<Priority, Waiter[]> = { high: [], low: [] };
@@ -61,13 +69,14 @@ export class Scheduler {
   constructor(
     private readonly bucket: TokenBucket,
     private readonly maxQueue: number,
+    private readonly appBuckets: Map<string, TokenBucket> = new Map(),
   ) {}
 
-  acquire(priority: Priority, signal?: AbortSignal): Promise<void> {
+  acquire(priority: Priority, signal?: AbortSignal, app?: string): Promise<void> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     if (this.size() >= this.maxQueue) return Promise.reject(new QueueFullError());
     return new Promise<void>((resolve, reject) => {
-      const waiter: Waiter = { resolve, reject };
+      const waiter: Waiter = { app, resolve, reject };
       if (signal) {
         const onAbort = () => {
           const q = this.queues[priority];
@@ -91,17 +100,54 @@ export class Scheduler {
     return { high: this.queues.high.length, low: this.queues.low.length };
   }
 
+  private appBucket(w: Waiter): TokenBucket | undefined {
+    return w.app === undefined ? undefined : this.appBuckets.get(w.app);
+  }
+
+  private next(): { queue: Waiter[]; index: number } | undefined {
+    for (const queue of [this.queues.high, this.queues.low]) {
+      const index = queue.findIndex((w) => this.appBucket(w)?.available() ?? true);
+      if (index >= 0) return { queue, index };
+    }
+    return undefined;
+  }
+
   private pump(): void {
-    while (this.size() > 0 && this.bucket.tryTake()) {
-      const waiter = this.queues.high.shift() ?? this.queues.low.shift();
-      waiter?.cleanup?.();
-      waiter?.resolve();
+    while (this.size() > 0 && this.bucket.available()) {
+      const pick = this.next();
+      if (!pick) break;
+      const [waiter] = pick.queue.splice(pick.index, 1);
+      this.bucket.tryTake();
+      if (waiter) {
+        this.appBucket(waiter)?.tryTake();
+        waiter.cleanup?.();
+        waiter.resolve();
+      }
     }
     if (this.size() > 0 && this.timer === undefined) {
-      this.timer = setTimeout(() => {
-        this.timer = undefined;
-        this.pump();
-      }, this.bucket.msUntilNext());
+      const waiting = [...this.queues.high, ...this.queues.low];
+      const appWait = Math.min(...waiting.map((w) => this.appBucket(w)?.msUntilNext() ?? 0));
+      this.timer = setTimeout(
+        () => {
+          this.timer = undefined;
+          this.pump();
+        },
+        Math.max(this.bucket.msUntilNext(), appWait, 1),
+      );
     }
   }
+}
+
+/** Baut die Warteschlange: globaler Bucket plus je ein Bucket für Apps mit `rpm` in der Config. */
+export function createScheduler(
+  appRpm: Record<string, { rpm?: number }>,
+  globalRpm: number,
+  burst: number,
+  maxQueue: number,
+): Scheduler {
+  const apps = new Map<string, TokenBucket>();
+  for (const [app, cfg] of Object.entries(appRpm)) {
+    if (cfg.rpm) apps.set(app, new TokenBucket(cfg.rpm, Math.min(burst, cfg.rpm)));
+  }
+  return new Scheduler(new TokenBucket(globalRpm, burst), maxQueue, apps);
 }
