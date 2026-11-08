@@ -48,6 +48,7 @@ services:
       GATEWAY_URL: http://gateway:8080
       GATEWAY_TOKEN: ${KLATXT_GATEWAY_TOKEN}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+      LEGAL_PAGES_LIVE: ${LEGAL_PAGES_LIVE:-false}
       SMTP_HOST: mail.agenturserver.de
       SMTP_PORT: "465"
       SMTP_USER: noreply@klatxt.de

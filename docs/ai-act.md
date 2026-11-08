@@ -1,0 +1,90 @@
+# klatxt – Nachweis nach EU AI Act (K11)
+
+**Letzte Prüfung:** 08.11.2026 · **Geprüft von:** Len (Studio Luy UG) mit Claude Code ·
+**Grundlage:** `AI-ACT-PRUEFUNG.md` (Einordnung, Prüfmatrix, Entscheidungen) · **Keine Rechtsberatung** – Arbeitsstand für den Anwalt.
+
+Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Ausgabe** aktualisieren
+(Modell-Liste, Matrix, Prüfdatum). Die Modell-Liste muss zu `gateway/config/gateway.yaml` und
+`web/src/lib/transparenz.ts` passen – ein Test (`transparenz.test.ts`) prüft das.
+
+---
+
+## 1. Systembeschreibung
+
+| | |
+|---|---|
+| Anbieter | Studio Luy UG (haftungsbeschränkt) |
+| System | Klatxt – KI-Chat für Endkunden, https://chat.klatxt.de (eigene Oberfläche `web/`, Next.js) |
+| Zweck | Allgemeiner Assistent: Texte schreiben und überarbeiten, erklären, Fragen beantworten; Bereich „Code“ für Programmieren; Projekte mit eigenen Anweisungen, Dateien (als Text) und geprüften Skills |
+| Nicht vorgesehen | Personalauswahl, Kreditprüfung, Bildungs-/Prüfungsbewertung und andere Zwecke aus Anhang III; Bild-, Video- oder Audioerzeugung |
+| Risikostufe | Begrenztes Risiko (Chatbot, generativer Text) – Art. 4, 5, 50 |
+| Rolle | Anbieter nach Art. 50 Abs. 1/2; Betreiber nach Abs. 4, wenn klatxt selbst KI-Texte veröffentlicht |
+| GPAI | Nein – fremde Modelle über mittwald AI Hosting, kein eigenes Training/Fine-Tuning |
+| Architektur | Browser → `web` (chat.klatxt.de) → `ai-gateway` (ai.klatxt.de, Routing, Kontingente, Kennzeichnung) → mittwald AI Hosting (Deutschland). Datenbanken je Dienst im selben mittwald-Projekt, ohne Zugang aus dem Internet |
+| Daten | Konto, Unterhaltungen, Projekte (Anweisungen, Dateitext), Skills mit Prüfprotokoll in `web-db`; im Gateway nur Metadaten (`ai_usage`), keine Inhalte |
+
+## 2. Modelle (Stand 08.11.2026)
+
+| Klatxt-Name | Task | Modell (mittwald) | Hersteller | Faktor |
+|---|---|---|---|---|
+| Klatxt Schnell | `fast` | Qwen3.6-35B-A3B-FP8 | Alibaba (Qwen) | 1 |
+| Klatxt Standard | `assistant` | gpt-oss-120b | OpenAI (offenes Modell) | 1 |
+| Klatxt Deutsch | `german` | Ministral-3-14B-Instruct-2512 | Mistral AI | 1 |
+| Klatxt Pro | `quality` | Qwen3.5-122B-A10B-FP8 | Alibaba (Qwen) | 3 |
+| (Titel) | `classify` | Qwen3.5-0.8B | Alibaba (Qwen) | 0,5 |
+| (Zusammenfassung, intern) | `summary` | Qwen3.6-35B-A3B-FP8 | Alibaba (Qwen) | 1 |
+| (Embeddings, noch ungenutzt) | `embed` | Qwen3-Embedding-8B | Alibaba (Qwen) | 0,5 |
+| (OCR, geplant) | `ocr` | GLM-OCR | Zhipu AI | 0,5 |
+| (Spracheingabe, geplant) | `transcribe` | whisper-large-v3-turbo | OpenAI (offenes Modell) | 0,5 |
+
+Modellkarten/Herstellerinformationen als Nachweis ablegen: **offen** (Ordner `docs/modellkarten/`).
+Bis der AI-Hosting-Schlüssel da ist, läuft das Gateway im Mock-Modus (keine echten Modellantworten).
+
+## 3. Prüfmatrix – Umsetzungsstand
+
+Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entscheidung nötig
+
+| # | Pflicht | Stand | Nachweis im Code |
+|---|---|---|---|
+| K1 | KI erkennbar, spätestens bei erster Interaktion, barrierefrei | ✅ Chat · 🔴 Landingpage | Hinweis unter dem Eingabefeld (`role="note"`, `aria-describedby`, Kontrast 5,2:1 hell / 6,8:1 dunkel, mobil sichtbar), Begrüßung „eine künstliche Intelligenz – kein Mensch“, Registrierung (Checkbox), System-Prompt. Test `web/src/components/ki-hinweis.test.tsx`. Landingpage klatxt.de gibt es noch nicht |
+| K2 | Ausgaben maschinenlesbar gekennzeichnet | ✅ | Gateway: Header `x-ai-generated`/`x-ai-source-type`, Feld `klatxt` (IPTC `trainedAlgorithmicMedia`) in JSON und jedem Stream-Chunk (`gateway/src/label.ts`, Test `label.test.ts`); Web: Header + `kennzeichnung` in `/api/chat`, Datenexport mit `ki_erzeugt`/`digital_source_type` (`web/src/lib/ai-label.ts`). Keine unsichtbaren Zeichen. **Offen:** Abgleich mit dem Verhaltenskodex der Kommission (Juni 2026) für reinen Text; Einzel-Export als Markdown/PDF gibt es nicht |
+| K3 | OCR/Spracheingabe ausgenommen | ✅ (Begründung) | Unterstützende Funktion ohne wesentliche Veränderung der Eingabe; beide noch nicht in der Oberfläche |
+| K4 | Veröffentlichte KI-Texte offenlegen | 🟡 | Hinweis an Nutzer auf `/sicherheit` (Entwurf); AGB/FAQ fehlen; Gegenrede noch nicht gebaut |
+| K5 | Keine Manipulation/Ausnutzung | ✅ Prompt · 🟡 AGB | System-Prompt (`web/src/lib/prompt.ts`): nie als Mensch, Fachleute und Notrufnummern, keine Dringlichkeit, kein Drängen zum Tarifwechsel, keine Ausnutzung von Alter/Ängsten; Tarifmeldungen sachlich; Mindestalter 16 (Registrierung, serverseitig) |
+| K6 | Kein Social Scoring, keine Emotionserkennung/Biometrie | ✅ | Keine Auswertung von Nutzern über Chats; Gateway-Logs nur Metadaten (Test „schreibt keine Inhalte ins Log“) |
+| K7 | KI-Kompetenz (Art. 4) | ✅ | `docs/ki-kompetenz.md` – jährlich aktualisieren |
+| K8 | Modell-Transparenz | ✅ (Entwurf) | E2: Basismodelle auf `/sicherheit` (`web/src/lib/transparenz.ts`), Oberfläche mit Klatxt-Namen |
+| K9 | Barrierefreiheit der Hinweise | ✅ | siehe K1; echter Text, keine Bilder |
+| K10 | Verbotene Nutzung in AGB | 🔴 | Liste auf `/sicherheit` (Entwurf); AGB-Text fehlt (Anwalt) |
+| K11 | Dokumentation | ✅ | diese Datei |
+
+### Angrenzend
+
+| # | Thema | Stand |
+|---|---|---|
+| R1 | DSA-Kontaktstelle + Meldeweg | 🔴 Platzhalter auf `/sicherheit`; Formular fehlt |
+| R2 | Konto- und Chatlöschung | ✅ Chats einzeln, Löschfristen, Konto löschen, Datenexport |
+| R3 | AV-Verträge mittwald, PayPal | 🔴 kritischer Pfad (Len) |
+| R4 | Kündigungsbutton § 312k BGB | 🔴 erst mit Bezahlung |
+
+## 4. Entscheidungen
+
+| # | Entscheidung (Len, 08.11.2026) | Umgesetzt |
+|---|---|---|
+| E1 | Claim „KI, betrieben in Deutschland“ | ✅ `2e2f76e` |
+| E2 | Basismodelle auf `/sicherheit` offenlegen | ✅ Entwurf |
+| E3 | Captcha ALTCHA, selbst gehostet (statt Google reCAPTCHA) | ✅ `780a49b` – keine fremden Hosts mehr in der CSP |
+| E4 | Gegenrede/Websuche | offen – Modus nicht gebaut |
+| E5 | Kein Training – schriftliche Bestätigung von mittwald | offen – Satz bleibt Platzhalter |
+
+## 5. Rechtstexte im Entwurf
+
+`/sicherheit` und `/.well-known/security.txt` sind in Produktion **aus** (`LEGAL_PAGES_LIVE=false` → 404).
+Erst nach Anwaltsfreigabe und gefüllten Platzhaltern einschalten. Offene Platzhalter auf `/sicherheit`:
+Anschrift · mittwald-Bestätigung „kein Training“ (Datum) · AGB-Link · Zahlung „sobald kostenpflichtige Tarife starten“ ·
+DSA-Kontakt (E-Mail, Formular) · Sicherheitskontakt · Antwortfrist · Datum der letzten Prüfung. In `security.txt`: Kontaktadresse.
+
+## 6. Launch-Gate (aus `AI-ACT-PRUEFUNG.md`)
+
+Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 08.11.2026: **kein Go** – offen K1 (Landingpage),
+K4, K10, R1, R3, R4, E4, E5.

@@ -2,7 +2,18 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 
 /** Rahmen für Login, Registrierung und Passwort-Seiten. */
-export function AuthShell({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+export function AuthShell({
+  title,
+  intro,
+  children,
+  legalLive = false,
+}: {
+  title: string;
+  intro?: string;
+  children: React.ReactNode;
+  /** Link „KI & Sicherheit“ nur, wenn /sicherheit freigeschaltet ist */
+  legalLive?: boolean;
+}) {
   return (
     <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
@@ -14,6 +25,13 @@ export function AuthShell({ title, intro, children }: { title: string; intro?: s
           {intro && <p className="text-sm text-muted">{intro}</p>}
         </div>
         {children}
+        {legalLive && (
+          <p className="mt-8 text-center text-xs text-muted">
+            <Link href="/sicherheit" className="underline">
+              KI &amp; Sicherheit
+            </Link>
+          </p>
+        )}
       </div>
     </main>
   );

@@ -37,6 +37,8 @@ type Props = {
   usage: UiUsage;
   defaultRetention: number | null;
   projects: { id: string; name: string }[];
+  /** /sicherheit freigeschaltet (Anwaltsfreigabe) – dann Link in der Fußzeile */
+  legalLive?: boolean;
   /** Bereich: Chat oder Code */
   mode: Mode;
   /** Projekt des Chats (bzw. für einen neuen Chat) */
@@ -467,6 +469,11 @@ export function ChatApp(props: Props) {
             <Link href="/konto" className="underline">
               Konto &amp; Daten
             </Link>
+            {props.legalLive && (
+              <Link href="/sicherheit" className="underline">
+                KI &amp; Sicherheit
+              </Link>
+            )}
             <button
               type="button"
               className="underline"

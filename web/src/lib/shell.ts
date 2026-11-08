@@ -1,5 +1,6 @@
 import "server-only";
 import { getSettings, listConversations } from "@/lib/conversations";
+import { env } from "@/lib/env";
 import { usage, type Usage } from "@/lib/gateway";
 import { listProjects } from "@/lib/projects";
 import { requireUser } from "@/lib/session";
@@ -20,5 +21,6 @@ export async function loadShell() {
     usage: quota,
     defaultRetention: settings.defaultRetentionDays,
     projects,
+    legalLive: env().LEGAL_PAGES_LIVE,
   };
 }

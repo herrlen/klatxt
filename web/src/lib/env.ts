@@ -15,6 +15,8 @@ const schema = z.object({
   NODE_ENV: z.string().default("development"),
   /** Selbstregistrierung. Zu, bis Len sie öffnet (Konten sonst per scripts/create-user.ts). */
   REGISTRATION_OPEN: flag,
+  // Rechtstexte im Entwurf (/sicherheit, security.txt): erst nach Anwaltsfreigabe auf true
+  LEGAL_PAGES_LIVE: flag,
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

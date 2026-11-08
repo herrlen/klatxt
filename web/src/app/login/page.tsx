@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, AuthShell } from "@/components/AuthShell";
 import { registrationOpen } from "@/lib/auth";
+import { env } from "@/lib/env";
 import { currentUser } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
@@ -18,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const notice = Object.keys(NOTICES).find((k) => k in params);
   const open = registrationOpen();
   return (
-    <AuthShell title="Willkommen bei Klatxt" intro="KI, betrieben in Deutschland – melde dich an, um weiterzuschreiben.">
+    <AuthShell legalLive={env().LEGAL_PAGES_LIVE} title="Willkommen bei Klatxt" intro="KI, betrieben in Deutschland – melde dich an, um weiterzuschreiben.">
       {notice && (
         <div className="mb-4">
           <Alert kind="ok">{NOTICES[notice]}</Alert>
