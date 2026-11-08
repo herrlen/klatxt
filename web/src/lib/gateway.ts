@@ -87,6 +87,16 @@ export async function usage(tenant: string): Promise<Usage> {
   return (await res.json()) as Usage;
 }
 
+/** Tarifzuordnung beim Gateway entfernen (Konto gelöscht). */
+export async function forgetTenant(tenant: string): Promise<void> {
+  const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, env().GATEWAY_URL), {
+    method: "DELETE",
+    headers: headers(),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok && res.status !== 404) return fail(res);
+}
+
 /** Verständliche Meldung für die Oberfläche. Sperrtexte des Gateways werden übernommen. */
 export function userMessage(err: unknown): { code: string; message: string } {
   if (err instanceof GatewayError) {

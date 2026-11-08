@@ -151,4 +151,14 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     await store.setTier({ app: "klatxt", tenant_id: "alt", tier: "legacy", anchor: null, updated_at: new Date() });
     expect((await usage("alt")).tier).toBe("free");
   });
+
+  it("vergisst die Tarifzuordnung, wenn die App das Konto löscht", async () => {
+    const { setTier, usage, app } = setup();
+    await setTier("weg", "pro");
+    const del = () =>
+      app.request("/v1/tenants/weg/tier", { method: "DELETE", headers: { authorization: `Bearer ${TOKENS.klatxt}` } });
+    expect((await del()).status).toBe(204);
+    expect((await usage("weg")).tier).toBe("free");
+    expect((await del()).status).toBe(404);
+  });
 });

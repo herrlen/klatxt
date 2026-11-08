@@ -441,6 +441,14 @@ export function createApp(deps: AppDeps): Hono<Env> {
     return c.json({ app: appName, tenant_id: tenant, tier: parsed.data.tier, anchor: anchor?.toISOString() ?? null });
   });
 
+  app.delete("/v1/tenants/:tenant/tier", async (c) => {
+    const appName = c.get("app");
+    const tenant = c.req.param("tenant");
+    const existed = await deps.store.deleteTier(appName, tenant);
+    deps.log("info", "tier.deleted", { app: appName, tenant, existed });
+    return c.body(null, existed ? 204 : 404);
+  });
+
   // --- POST /v1/embed -----------------------------------------------------
   app.post("/v1/embed", bodyLimit({ maxSize: 10 * MB }), async (c) => {
     const started = Date.now();

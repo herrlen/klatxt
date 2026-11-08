@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { conversation, message } from "@/db/schema";
+import { account, conversation, message, user, userSettings } from "@/db/schema";
 
 export type ConversationSummary = { id: string; title: string | null; updatedAt: Date };
 export type StoredMessage = typeof message.$inferSelect;
@@ -34,8 +34,11 @@ export async function getMessages(conversationId: string): Promise<StoredMessage
     .orderBy(asc(message.createdAt));
 }
 
-export async function createConversation(userId: string, model: string) {
-  const [c] = await db().insert(conversation).values({ id: randomUUID(), userId, model }).returning();
+export async function createConversation(userId: string, model: string, retentionDays: number | null) {
+  const [c] = await db()
+    .insert(conversation)
+    .values({ id: randomUUID(), userId, model, retentionDays })
+    .returning();
   return c!;
 }
 
@@ -51,7 +54,10 @@ export async function addMessage(values: Omit<typeof message.$inferInsert, "id" 
   return m!;
 }
 
-export async function updateConversation(id: string, set: { title?: string; model?: string }) {
+export async function updateConversation(
+  id: string,
+  set: { title?: string; model?: string; retentionDays?: number | null },
+) {
   await db().update(conversation).set(set).where(eq(conversation.id, id));
 }
 
@@ -65,4 +71,69 @@ export async function deleteConversation(userId: string, id: string): Promise<bo
     .where(and(eq(conversation.id, id), eq(conversation.userId, userId)))
     .returning({ id: conversation.id });
   return rows.length > 0;
+}
+
+// --- Konto ---------------------------------------------------------------------------------------
+
+export async function getSettings(userId: string) {
+  const [s] = await db().select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
+  return { defaultRetentionDays: s?.defaultRetentionDays ?? null };
+}
+
+export async function saveSettings(userId: string, defaultRetentionDays: number | null) {
+  await db()
+    .insert(userSettings)
+    .values({ userId, defaultRetentionDays })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { defaultRetentionDays, updatedAt: new Date() } });
+}
+
+/** Alle Daten eines Kontos für die Selbstauskunft (DSGVO Art. 15/20). */
+export async function exportUserData(userId: string) {
+  const [u] = await db()
+    .select({ name: user.name, email: user.email, createdAt: user.createdAt })
+    .from(user)
+    .where(eq(user.id, userId));
+  const convs = await db()
+    .select()
+    .from(conversation)
+    .where(eq(conversation.userId, userId))
+    .orderBy(asc(conversation.createdAt));
+  const unterhaltungen = [];
+  for (const c of convs) {
+    const msgs = await getMessages(c.id);
+    unterhaltungen.push({
+      titel: c.title,
+      angelegt: c.createdAt,
+      zuletzt: c.updatedAt,
+      loeschfrist_tage: c.retentionDays,
+      nachrichten: msgs.map((m) => ({
+        rolle: m.role === "user" ? "du" : "klatxt",
+        text: m.content,
+        modell: m.task,
+        credits: m.credits,
+        status: m.status,
+        zeit: m.createdAt,
+      })),
+    });
+  }
+  return {
+    exportiert_am: new Date().toISOString(),
+    konto: u ?? null,
+    einstellungen: await getSettings(userId),
+    unterhaltungen,
+  };
+}
+
+export async function passwordHashOf(userId: string): Promise<string | null> {
+  const [a] = await db()
+    .select({ password: account.password })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "credential")))
+    .limit(1);
+  return a?.password ?? null;
+}
+
+/** Löscht das Konto samt Sitzungen, Unterhaltungen, Nachrichten und Einstellungen (Cascade). */
+export async function deleteUser(userId: string) {
+  await db().delete(user).where(eq(user.id, userId));
 }

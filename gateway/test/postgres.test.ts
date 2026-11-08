@@ -48,5 +48,8 @@ describe.skipIf(!url)("PostgresStore", () => {
     await store.setTier({ app: "klatxt", tenant_id: "u", tier: "pro", anchor, updated_at: anchor });
     expect(await store.getTier("klatxt", "u")).toMatchObject({ tier: "pro", anchor });
     expect(await store.getTier("klatxt", "fehlt")).toBeUndefined();
+    expect(await store.deleteTier("klatxt", "u")).toBe(true);
+    expect(await store.getTier("klatxt", "u")).toBeUndefined();
+    expect(await store.deleteTier("klatxt", "u")).toBe(false);
   });
 });

@@ -5,8 +5,10 @@ import {
   deleteMessage,
   getConversation,
   getMessages,
+  getSettings,
   updateConversation,
 } from "@/lib/conversations";
+import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice } from "@/lib/models";
 import { buildMessages, cleanTitle, TITLE_PROMPT } from "@/lib/prompt";
@@ -22,6 +24,14 @@ const body = z.object({
   text: z.string().trim().min(1).max(MAX_TEXT).optional(),
   model: z.enum(CHOICES as [Choice, ...Choice[]]),
   regenerate: z.boolean().optional(),
+  /** Vergessen-Modus: nichts wird gespeichert; der Verlauf kommt vom Browser. */
+  ephemeral: z.boolean().optional(),
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TEXT) }))
+    .max(200)
+    .optional(),
+  /** Löschfrist für eine neue Unterhaltung (sonst die Standard-Frist des Kontos) */
+  retentionDays: z.union([z.literal(7), z.literal(30), z.null()]).optional(),
 });
 
 const json = (status: number, code: string, message: string) =>
@@ -35,6 +45,10 @@ const json = (status: number, code: string, message: string) =>
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return json(401, "unauthorized", "Bitte melde dich an.");
+
+  if (!chatLimiter.take(user.id)) {
+    return json(429, "rate_limited", "Du schreibst gerade sehr schnell. Bitte warte einen Moment.");
+  }
 
   let input: z.output<typeof body>;
   try {
@@ -61,23 +75,42 @@ export async function POST(req: Request) {
     return json(403, "task_not_in_tier", `${labelOf(input.model)} ist in deinem Tarif nicht enthalten. Mit ${plan} kannst du es nutzen – oder wähle „Klatxt wählt“.`);
   }
 
-  const conv = input.conversationId
-    ? await getConversation(user.id, input.conversationId)
-    : await createConversation(user.id, input.model);
-  if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
-  if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
-
-  const history = await getMessages(conv.id);
-  if (input.regenerate) {
-    const last = history.at(-1);
-    if (last?.role === "assistant") {
-      await deleteMessage(last.id);
-      history.pop();
+  // Vergessen-Modus: keine Unterhaltung, keine Nachrichten, kein Titel in der Datenbank.
+  const ephemeral = input.ephemeral === true;
+  let conv: Awaited<ReturnType<typeof getConversation>> = null;
+  let history: { id: string; role: "user" | "assistant"; content: string }[];
+  if (ephemeral) {
+    history = (input.history ?? []).map((m, i) => ({ id: `e${i}`, ...m }));
+    if (input.regenerate) {
+      if (history.at(-1)?.role === "assistant") history.pop();
+      if (history.at(-1)?.role !== "user") return json(400, "nothing_to_regenerate", "Es gibt nichts neu zu erzeugen.");
+    } else {
+      if (!input.text) return json(400, "invalid_request", "Bitte gib eine Nachricht ein.");
+      history.push({ id: "e-question", role: "user", content: input.text });
     }
-    if (history.at(-1)?.role !== "user") return json(400, "nothing_to_regenerate", "Es gibt nichts neu zu erzeugen.");
   } else {
-    if (!input.text) return json(400, "invalid_request", "Bitte gib eine Nachricht ein.");
-    history.push(await addMessage({ conversationId: conv.id, role: "user", content: input.text }));
+    conv = input.conversationId
+      ? await getConversation(user.id, input.conversationId)
+      : await createConversation(
+          user.id,
+          input.model,
+          input.retentionDays !== undefined ? input.retentionDays : (await getSettings(user.id)).defaultRetentionDays,
+        );
+    if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
+    if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
+
+    history = await getMessages(conv.id);
+    if (input.regenerate) {
+      const last = history.at(-1);
+      if (last?.role === "assistant") {
+        await deleteMessage(last.id);
+        history.pop();
+      }
+      if (history.at(-1)?.role !== "user") return json(400, "nothing_to_regenerate", "Es gibt nichts neu zu erzeugen.");
+    } else {
+      if (!input.text) return json(400, "invalid_request", "Bitte gib eine Nachricht ein.");
+      history.push(await addMessage({ conversationId: conv.id, role: "user", content: input.text }));
+    }
   }
   const question = history.at(-1)!;
 
@@ -87,7 +120,7 @@ export async function POST(req: Request) {
   const upstream = new AbortController();
   req.signal.addEventListener("abort", () => upstream.abort(), { once: true });
   const encoder = new TextEncoder();
-  const isFirstExchange = !conv.title && history.filter((m) => m.role === "user").length === 1;
+  const isFirstExchange = conv !== null && !conv.title && history.filter((m) => m.role === "user").length === 1;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -101,7 +134,7 @@ export async function POST(req: Request) {
         }
       };
 
-      send("meta", { conversationId: conv.id, task, questionId: question.id });
+      send("meta", { conversationId: conv?.id ?? null, task, questionId: ephemeral ? null : question.id, ephemeral });
 
       let text = "";
       let tokens: { prompt: number; completion: number } | null = null;
@@ -147,7 +180,9 @@ export async function POST(req: Request) {
       const t = tokens as { prompt: number; completion: number } | null;
       const credits = t ? Math.round((t.prompt + t.completion) * factorOf(task)) : null;
       let answerId: string | null = null;
-      if (text.trim()) {
+      if (ephemeral && text.trim()) {
+        answerId = `e-${Date.now()}`;
+      } else if (conv && text.trim()) {
         const saved = await addMessage({
           conversationId: conv.id,
           role: "assistant",
@@ -160,7 +195,7 @@ export async function POST(req: Request) {
       }
       send("done", { messageId: answerId, credits, task, status });
 
-      if (isFirstExchange && status === "done" && open) {
+      if (conv && isFirstExchange && status === "done" && open) {
         try {
           const raw = await chatOnce({
             tenant: user.id,

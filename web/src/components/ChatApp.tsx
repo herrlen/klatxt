@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { CHOICES, labelOf, MODELS, type Choice } from "@/lib/models";
+import { RETENTION_OPTIONS } from "@/lib/retention";
 import { createSseParser } from "@/lib/sse";
 import { Logo } from "./Logo";
 import { Markdown } from "./Markdown";
@@ -30,9 +31,10 @@ export type UiUsage = {
 type Props = {
   user: { name: string; email: string };
   conversations: UiConversation[];
-  conversation: { id: string; title: string | null; model: Choice } | null;
+  conversation: { id: string; title: string | null; model: Choice; retentionDays: number | null } | null;
   messages: UiMessage[];
   usage: UiUsage;
+  defaultRetention: number | null;
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
@@ -55,6 +57,10 @@ export function ChatApp(props: Props) {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [ephemeral, setEphemeral] = useState(false);
+  const [retention, setRetention] = useState<number | null>(
+    props.conversation ? props.conversation.retentionDays : props.defaultRetention,
+  );
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
@@ -85,8 +91,21 @@ export function ChatApp(props: Props) {
     setMessages([]);
     setNotice(null);
     setMenuOpen(false);
+    setEphemeral(false);
+    setRetention(props.defaultRetention);
     window.history.pushState(null, "", "/");
     textRef.current?.focus();
+  }
+
+  async function changeRetention(value: number | null) {
+    setRetention(value);
+    if (!convId) return;
+    const res = await fetch(`/api/conversations/${convId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ retentionDays: value }),
+    });
+    if (!res.ok) setNotice({ code: "error", message: "Die Löschfrist konnte nicht gespeichert werden." });
   }
 
   async function removeConversation(id: string) {
@@ -126,7 +145,18 @@ export function ChatApp(props: Props) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ conversationId: convId ?? undefined, text, model, regenerate: opts.regenerate }),
+        body: JSON.stringify({
+          conversationId: ephemeral ? undefined : (convId ?? undefined),
+          text,
+          model,
+          regenerate: opts.regenerate,
+          ephemeral: ephemeral || undefined,
+          // Im Vergessen-Modus kennt nur der Browser den Verlauf
+          history: ephemeral
+            ? before.filter((m) => m.content && m.status !== "streaming").map((m) => ({ role: m.role, content: m.content }))
+            : undefined,
+          retentionDays: !convId && !ephemeral ? retention : undefined,
+        }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -143,7 +173,7 @@ export function ChatApp(props: Props) {
         if (event === "meta") {
           const id = String(data.conversationId);
           patch((m) => ({ ...m, task: String(data.task) }));
-          if (!activeId) {
+          if (!activeId && data.conversationId) {
             activeId = id;
             setConvId(id);
             window.history.replaceState(null, "", `/c/${id}`);
@@ -254,13 +284,18 @@ export function ChatApp(props: Props) {
         <div className="border-t border-line p-3 text-sm">
           <div className="truncate font-medium">{props.user.name}</div>
           <div className="truncate text-xs text-muted">{props.user.email}</div>
-          <button
-            type="button"
-            className="mt-2 text-xs text-muted underline"
-            onClick={() => void authClient.signOut().then(() => (window.location.href = "/login"))}
-          >
-            Abmelden
-          </button>
+          <div className="mt-2 flex gap-3 text-xs text-muted">
+            <Link href="/konto" className="underline">
+              Konto &amp; Daten
+            </Link>
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void authClient.signOut().then(() => (window.location.href = "/login"))}
+            >
+              Abmelden
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -287,9 +322,28 @@ export function ChatApp(props: Props) {
               );
             })}
           </select>
-          <span className="hidden truncate text-sm text-muted sm:inline">
+          <span className="hidden truncate text-sm text-muted lg:inline">
             {model === "auto" ? "wählt passend zur Frage" : MODELS.find((m) => m.task === model)?.description}
           </span>
+          {ephemeral ? (
+            <span className="rounded-lg bg-warn-soft px-2 py-1 text-xs font-medium text-warn">Vergessen-Modus</span>
+          ) : (
+            <>
+              <label className="sr-only" htmlFor="retention">Löschfrist</label>
+              <select
+                id="retention"
+                value={retention === null ? "" : String(retention)}
+                onChange={(e) => void changeRetention(e.target.value === "" ? null : Number(e.target.value))}
+                className="hidden rounded-lg border border-line bg-bubble px-2 py-1.5 text-sm sm:block"
+              >
+                {RETENTION_OPTIONS.map((o) => (
+                  <option key={String(o.days)} value={o.days === null ? "" : String(o.days)}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <Quota usage={usage} />
         </header>
 
@@ -299,6 +353,14 @@ export function ChatApp(props: Props) {
               <div className="mt-[12vh] flex flex-col items-center gap-6 text-center">
                 <Logo className="size-14" />
                 <h1 className="text-2xl font-semibold">Wie kann ich dir helfen?</h1>
+                <button
+                  type="button"
+                  onClick={() => setEphemeral((v) => !v)}
+                  aria-pressed={ephemeral}
+                  className={`rounded-full border px-3 py-1 text-sm ${ephemeral ? "border-warn bg-warn-soft text-warn" : "border-line text-muted hover:border-brand"}`}
+                >
+                  {ephemeral ? "Vergessen-Modus an – nichts wird gespeichert" : "Vergessen-Modus einschalten"}
+                </button>
                 <div className="grid w-full gap-2 sm:grid-cols-2">
                   {EXAMPLES.map((ex) => (
                     <button
@@ -345,6 +407,11 @@ export function ChatApp(props: Props) {
               ),
             )}
 
+            {ephemeral && messages.length > 0 && (
+              <p className="text-center text-xs text-warn">
+                Vergessen-Modus: Dieser Chat wird nicht gespeichert und ist weg, sobald du die Seite verlässt.
+              </p>
+            )}
             {notice && (
               <div role="status" className="rounded-xl border border-line bg-warn-soft px-4 py-3 text-sm text-warn">
                 {notice.message}

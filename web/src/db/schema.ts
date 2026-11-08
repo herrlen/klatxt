@@ -79,6 +79,8 @@ export const conversation = pgTable(
     title: varchar({ length: 120 }),
     /** Gewählte Einstellung: "auto" oder ein Task (fast, assistant, german, quality) */
     model: varchar({ length: 32 }).notNull().default("auto"),
+    /** Löschfrist in Tagen nach der letzten Nachricht; null = behalten, bis der Nutzer löscht */
+    retentionDays: integer(),
     createdAt: ts().notNull().defaultNow(),
     updatedAt: ts().notNull().defaultNow(),
   },
@@ -105,4 +107,13 @@ export const message = pgTable(
   (t) => [index("message_conversation_created_idx").on(t.conversationId, t.createdAt)],
 );
 
-export const schema = { user, session, account, verification, conversation, message };
+export const userSettings = pgTable("user_settings", {
+  userId: id()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Löschfrist für neue Unterhaltungen; null = behalten */
+  defaultRetentionDays: integer(),
+  updatedAt: ts().notNull().defaultNow(),
+});
+
+export const schema = { user, session, account, verification, conversation, message, userSettings };

@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { deleteUser, passwordHashOf } from "@/lib/conversations";
+import { forgetTenant } from "@/lib/gateway";
+import { verifyPassword } from "@/lib/password";
+import { currentUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+const body = z.object({ password: z.string().min(1).max(256) });
+
+/**
+ * Konto löschen (DSGVO Art. 17): Passwort bestätigen, dann Konto, Sitzungen, Unterhaltungen,
+ * Nachrichten und Einstellungen löschen. Beim Gateway verschwindet die Tarifzuordnung; die
+ * Verbrauchszeilen dort tragen nur die zufällige Nutzer-ID und keine Inhalte – nach der Löschung
+ * lassen sie sich niemandem mehr zuordnen.
+ */
+export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return Response.json({ error: { code: "unauthorized" } }, { status: 401 });
+  const parsed = body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: { code: "invalid_request" } }, { status: 400 });
+
+  const hash = await passwordHashOf(user.id);
+  if (!hash || !(await verifyPassword(hash, parsed.data.password))) {
+    return Response.json(
+      { error: { code: "wrong_password", message: "Das Passwort stimmt nicht." } },
+      { status: 403 },
+    );
+  }
+  await deleteUser(user.id);
+  await forgetTenant(user.id).catch(() => {
+    console.error(JSON.stringify({ event: "account.gateway_forget_failed" }));
+  });
+  console.log(JSON.stringify({ event: "account.deleted" }));
+  return new Response(null, { status: 204 });
+}

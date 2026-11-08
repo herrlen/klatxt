@@ -32,6 +32,16 @@ pnpm test && pnpm typecheck
 - KI-Hinweis im System-Prompt (`src/lib/prompt.ts`) und unter dem Eingabefeld
 - Verlauf ans Modell gekürzt auf ≈ 24.000 Zeichen (schont das Kontingent)
 
+## E2 Teil 1 – Datenschutz als Funktion
+
+- **Vergessen-Modus** (Startseite): nichts in der Datenbank – der Verlauf lebt nur im Browser und geht
+  bei jeder Anfrage mit; kein Titel. Das Gateway bucht wie immer nur Metadaten.
+- **Löschfristen** je Unterhaltung (Behalten / 30 / 7 Tage ab der letzten Nachricht), Standard pro
+  Konto unter „Konto & Daten“. Gelöscht wird stündlich (`src/startup.node.ts`, SQL in `src/lib/retention.ts`).
+- **Export** aller eigenen Daten als JSON (`/api/account/export`), **Konto löschen** mit Passwort
+  (`/api/account/delete`) – löscht alles per Cascade und die Tarifzuordnung im Gateway.
+- **Begrenzung** 20 Chat-Anfragen pro Minute und 300 pro Stunde je Nutzer (`src/lib/rate-limit.ts`).
+
 ## Betrieb
 
 `Dockerfile` (Next standalone, ≈ 75 MB RAM), Image `ghcr.io/herrlen/klatxt-web` aus der CI.

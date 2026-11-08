@@ -42,6 +42,8 @@ export interface UsageStore {
   totals(since: Date, app: string, tenant: string, tenantSince?: Date): Promise<BudgetUsage>;
   getTier(app: string, tenant: string): Promise<TierAssignment | undefined>;
   setTier(assignment: TierAssignment): Promise<void>;
+  /** Tarifzuordnung entfernen (Konto in der App gelöscht). true = es gab eine. */
+  deleteTier(app: string, tenant: string): Promise<boolean>;
   report(since: Date): Promise<ReportRow[]>;
   close(): Promise<void>;
 }
@@ -74,6 +76,10 @@ export class MemoryStore implements UsageStore {
 
   async setTier(a: TierAssignment): Promise<void> {
     this.tiers.set(JSON.stringify([a.app, a.tenant_id]), a);
+  }
+
+  async deleteTier(app: string, tenant: string): Promise<boolean> {
+    return this.tiers.delete(JSON.stringify([app, tenant]));
   }
 
   async report(since: Date): Promise<ReportRow[]> {
@@ -145,6 +151,11 @@ export class PostgresStore implements UsageStore {
       values (${a.app}, ${a.tenant_id}, ${a.tier}, ${a.anchor}, ${a.updated_at})
       on conflict (app, tenant_id) do update
         set tier = excluded.tier, anchor = excluded.anchor, updated_at = excluded.updated_at`;
+  }
+
+  async deleteTier(app: string, tenant: string): Promise<boolean> {
+    const rows = await this.sql`delete from tenant_tiers where app = ${app} and tenant_id = ${tenant} returning 1`;
+    return rows.length > 0;
   }
 
   async report(since: Date): Promise<ReportRow[]> {

@@ -16,7 +16,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     <ChatApp
       key={conv.id}
       {...shell}
-      conversation={{ id: conv.id, title: conv.title, model: isChoice(conv.model) ? conv.model : "auto" }}
+      conversation={{
+        id: conv.id,
+        title: conv.title,
+        model: isChoice(conv.model) ? conv.model : "auto",
+        retentionDays: conv.retentionDays,
+      }}
       messages={messages.map((m) => ({
         id: m.id,
         role: m.role,
