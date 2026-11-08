@@ -109,3 +109,4 @@ LibreChat-Anbindung (Custom Endpoint): `baseURL: https://<gateway>/openai/v1`, `
 
 `Dockerfile` baut ein Image mit `node dist/server.js`; Migrationen laufen beim Start
 (`migrations/*.sql`, idempotent). Ohne `DATABASE_URL` startet der Echtbetrieb nicht.
+Ausgerollt wird zusammen mit der Klatxt-App über `../deploy/` (ein Stack im mittwald-Projekt klatxt).
