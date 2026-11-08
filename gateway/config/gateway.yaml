@@ -1,0 +1,58 @@
+# Routing und Budgets des AI-Gateways. Änderungen hier brauchen keinen Code,
+# nur einen Neustart. Modell-IDs und Faktoren laut mittwald AI Hosting.
+#
+# kind:     an welchem Endpunkt der Task erlaubt ist (chat, embed, transcribe, ocr)
+# factor:   weighted_tokens = (prompt + completion) × factor
+# priority: Standard, wenn die Anfrage keine eigene mitschickt
+#           high = ein Mensch wartet, low = Hintergrundjob
+
+tasks:
+  assistant:  { model: gpt-oss-120b,           factor: 1,   kind: chat,       priority: high }
+  summary:    { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: low  }
+  fast:       { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: high }   # „Klatxt Schnell“
+  german:     { model: Ministral-3-14B-Instruct-2512, factor: 1, kind: chat,  priority: high }   # „Klatxt Deutsch“
+  quality:    { model: Qwen3.5-122B-A10B-FP8,  factor: 3,   kind: chat,       priority: high }
+  classify:   { model: Qwen3.5-0.8B,           factor: 0.5, kind: chat,       priority: low  }
+  embed:      { model: Qwen3-Embedding-8B,     factor: 0.5, kind: embed,      priority: low  }
+  ocr:        { model: GLM-OCR,                factor: 0.5, kind: ocr,        priority: low  }
+  transcribe: { model: whisper-large-v3-turbo, factor: 0.5, kind: transcribe, priority: high }
+
+budgets:
+  # Das globale Monatsbudget kommt aus MONTHLY_TOKEN_BUDGET.
+  warn_at: 0.8          # ab 80 % global: Warn-Log und Webhook
+  # Pro App: monthly = Budget der App, tenant_monthly = Standard je Tenant der App,
+  # rpm = höchstens so viele Anfragen pro Minute (Anteil am globalen Limit).
+  # Fehlt ein Wert, gibt es auf dieser Stufe keine Grenze.
+  # Die Summe der App-Budgets darf über dem globalen liegen – global bleibt die harte Grenze.
+  apps:
+    wawisys:       { monthly: 2000000, tenant_monthly: 200000 }
+    emuchat:       { monthly: 1500000, tenant_monthly: 100000 }
+    inhouseticket: { monthly: 750000,  tenant_monthly: 100000 }
+    wytboard:      { monthly: 750000,  tenant_monthly: 100000 }
+    # Öffentlicher Chat: gedeckelt, damit er die anderen Apps nicht aushungert.
+    # Kontingente je Nutzer stehen unter tiers.klatxt, nicht hier.
+    klatxt:        { monthly: 1000000, rpm: 10 }
+  # Ausnahmen für einzelne Tenants, Schlüssel "app:tenant_id".
+  tenants: {}
+
+# Tarife je App. Der Billing-Dienst setzt den Tarif eines Nutzers per
+# PUT /v1/tenants/:id/tier; ohne Eintrag gilt default. Kontingente werden
+# gegen den Verbrauch im Zeitraum gezählt – Ansparen gibt es dadurch nicht.
+# priority: low = wird bei erschöpftem globalem Budget zuerst gesperrt.
+tiers:
+  klatxt:
+    default: free
+    time_zone: Europe/Berlin            # Tageskontingent beginnt um Mitternacht deutscher Zeit
+    groups:
+      free: { period: day,   budget: 15000,   priority: low,  tasks: [fast, classify] }
+      plus: { period: month, budget: 2000000, priority: high, tasks: [fast, assistant, german, classify, embed, ocr, transcribe] }
+      pro:  { period: month, budget: 6000000, priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
+    messages:
+      task_not_in_tier: "Dieses Modell ist in deinem Tarif nicht enthalten. Mit Klatxt Plus oder Pro kannst du es nutzen – oder wechsle zu „Klatxt Schnell“."
+      quota_exhausted: "Dein Kontingent für heute ist aufgebraucht. Morgen geht es weiter – oder du holst dir mit Klatxt Plus mehr."
+      unavailable: "Klatxt ist gerade stark ausgelastet. Bitte versuche es in ein paar Minuten noch einmal."
+
+cache:
+  ttl_seconds: 86400    # 24 h, nur im Arbeitsspeicher
+  max_entries: 1000
+  disabled_apps: [klatxt]   # persönliche Unterhaltungen nie aus dem Cache
