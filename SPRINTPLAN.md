@@ -155,6 +155,14 @@ Upgrade über `PUT /v1/tenants/:id/tier` schaltet frei, Titel über `classify`.
 
 ✅ Landingpage live ohne öffentliche Registrierung; PDF und Sprache mit Plus-Konto, Free bekommt den Upgrade-Hinweis.
 
+### Sprint 5a – Gedächtnis und Dateisuche (Plan: `docs/GEDAECHTNIS-DATEISUCHE.md`, 08.11.)
+- G Gedächtnis (Opt-in, manuell + „Merken“, später Vorschläge), sichtbar, löschbar, exportierbar, Schnelltest gegen Einschleusen
+- D1 Volltextsuche in Projektdateien (Postgres, deutsch) statt Kürzen bei 60.000 Zeichen
+- D2 Bedeutungssuche (Embeddings + pgvector) erst mit AI-Hosting-Schlüssel; ersetzt den Punkt „RAG-API über `embed`“ aus Sprint 5
+
+✅ Neue Chats kennen gespeicherte Fakten nur, wenn die Person das Gedächtnis eingeschaltet hat; große Projekte werden
+durchsucht statt gekürzt; Export und Löschung umfassen beides.
+
 ### Sprint 6 – Betrieb und geschlossene Beta
 - Tägliche Backups (MongoDB, pgvector, Uploads, 14 Tage), **Restore einmal tatsächlich testen** – auch für die Gateway-DB
 - Uptime-Monitoring; Verbrauch je Tarif und App über die Admin-Seite des Gateways
