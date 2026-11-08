@@ -1,7 +1,7 @@
 import { ExtractError, extractText, MAX_FILE_BYTES } from "@/lib/extract";
 import { usage } from "@/lib/gateway";
-import { MAX_FILES } from "@/lib/project-context";
-import { addFile, countFiles, getProject } from "@/lib/projects";
+import { MAX_FILES, MAX_PROJECT_CHARS } from "@/lib/project-context";
+import { addFile, countFiles, getProject, projectFileChars } from "@/lib/projects";
 import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   try {
     const { kind, text, truncated } = await extractText(name, Buffer.from(await file.arrayBuffer()));
+    if ((await projectFileChars(id)) + text.length > MAX_PROJECT_CHARS) {
+      return fail(400, "project_full", "Das Projekt ist voll (höchstens 1 Mio. Zeichen Dateitext). Entferne eine Datei.");
+    }
     const saved = await addFile(id, { name, kind, bytes: file.size, content: text });
     return Response.json({ id: saved.id, name, kind, bytes: file.size, chars: text.length, truncated }, { status: 201 });
   } catch (err) {

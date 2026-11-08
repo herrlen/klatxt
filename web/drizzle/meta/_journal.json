@@ -57,6 +57,13 @@
       "when": 1794170374143,
       "tag": "0007_gedaechtnis",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794171301528,
+      "tag": "0008_dateisuche",
+      "breakpoints": true
     }
   ]
 }

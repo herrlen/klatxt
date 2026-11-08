@@ -8,7 +8,10 @@ import {
   MAX_INSTRUCTIONS,
   MAX_SKILL_CHARS,
   MAX_SKILLS,
+  FULL_CONTEXT_FILE_CHARS,
+  MAX_PROJECT_CHARS,
   PROJECT_CONTEXT_CHARS,
+  SEARCH_BUDGET_CHARS,
 } from "@/lib/project-context";
 import {
   getProject,
@@ -43,7 +46,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       .then((u) => u.tier)
       .catch(() => null),
   ]);
-  const usedChars = ctx?.text.length ?? 0;
+  // Dateisuche (ab Plus): große Projekte werden pro Frage durchsucht statt gekürzt
+  const fileChars = files.reduce((n, f) => n + f.chars, 0);
+  const searched = (tier === "plus" || tier === "pro") && fileChars > FULL_CONTEXT_FILE_CHARS;
+  const cap = (n: number) => (searched ? Math.min(n, p.instructions.length + SEARCH_BUDGET_CHARS + 2_000) : n);
+  const usedChars = cap(ctx?.text.length ?? 0);
+  /** Was im Code-Bereich zusätzlich mitgeht: die aktiven Skills */
+  const skillChars = Math.max(0, (codeCtx?.text.length ?? 0) - (ctx?.text.length ?? 0));
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
@@ -78,12 +87,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         chats={chats.map((c) => ({ id: c.id, title: c.title }))}
         canUpload={tier === "plus" || tier === "pro"}
         creditsPerMessage={estimateCredits(usedChars)}
-        codeCreditsPerMessage={estimateCredits(codeCtx?.text.length ?? 0)}
+        codeCreditsPerMessage={estimateCredits(usedChars + skillChars)}
+        searched={searched}
+        fileChars={fileChars}
         truncated={ctx?.truncated ?? false}
         limits={{
           files: MAX_FILES,
           instructions: MAX_INSTRUCTIONS,
           context: PROJECT_CONTEXT_CHARS,
+          projectChars: MAX_PROJECT_CHARS,
           skills: MAX_SKILLS,
           skillChars: MAX_SKILL_CHARS,
         }}

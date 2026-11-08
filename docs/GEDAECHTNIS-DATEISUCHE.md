@@ -70,6 +70,15 @@ sind zufällig.
 
 ---
 
+## Stand
+
+| Schritt | Stand |
+|---|---|
+| G1, G2, G4–G6 Gedächtnis | ✅ `95045ab`, live seit 08.11.2026 (Entscheidungen 1–3 wie empfohlen; im Projekt-Chat wählt „Merken“ zwischen Gedächtnis und Projektanweisungen) |
+| D1 Volltextsuche | ✅ gebaut 08.11.2026 – ab Plus, ab 20.000 Zeichen Dateitext; 50 Dateien / 1 Mio. Zeichen je Projekt; PDF mit Seitenangabe (neue Uploads), Excel mit Zeilenbereich; Quellen unter der Antwort („Durchsucht: …“) |
+| G3 Vorschläge | offen – nach dem AI-Hosting-Schlüssel |
+| D2 Bedeutungssuche | offen – nach dem AI-Hosting-Schlüssel |
+
 ## Empfohlene Reihenfolge
 
 | Schritt | Was | Warum jetzt |

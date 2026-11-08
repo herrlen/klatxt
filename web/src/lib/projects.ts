@@ -2,8 +2,15 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { conversation, project, projectFile, projectSkill, skillAudit } from "@/db/schema";
-import { buildProjectContext, type ProjectContext } from "@/lib/project-context";
+import { conversation, project, projectChunk, projectFile, projectSkill, skillAudit } from "@/db/schema";
+import { chunkText, orQuery } from "@/lib/chunk";
+import {
+  buildProjectContext,
+  FULL_CONTEXT_FILE_CHARS,
+  SEARCH_BUDGET_CHARS,
+  type ContextExcerpt,
+  type ProjectContext,
+} from "@/lib/project-context";
 import { darfAktiv, PRUEF_VERSION, pruefeSkill, type Pruefung } from "@/lib/skill-check";
 
 export type ProjectSummary = { id: string; name: string };
@@ -68,11 +75,94 @@ export async function countFiles(projectId: string): Promise<number> {
   return r?.n ?? 0;
 }
 
+/** Summe des Dateitexts eines Projekts (Grenze MAX_PROJECT_CHARS). */
+export async function projectFileChars(projectId: string): Promise<number> {
+  const [r] = await db()
+    .select({ n: sql<number>`coalesce(sum(length(${projectFile.content})), 0)`.mapWith(Number) })
+    .from(projectFile)
+    .where(eq(projectFile.projectId, projectId));
+  return r?.n ?? 0;
+}
+
+async function insertChunks(projectId: string, fileId: string, kind: string, content: string) {
+  const chunks = chunkText(kind, content);
+  for (let i = 0; i < chunks.length; i += 200) {
+    await db()
+      .insert(projectChunk)
+      .values(chunks.slice(i, i + 200).map((c) => ({ id: randomUUID(), projectId, fileId, idx: c.idx, label: c.label.slice(0, 160), text: c.text })));
+  }
+}
+
+/** Dateien ohne Abschnitte (vor der Dateisuche hochgeladen) nachträglich zerlegen. */
+export async function ensureChunks(projectId: string) {
+  const missing = await db()
+    .select({ id: projectFile.id, kind: projectFile.kind, content: projectFile.content })
+    .from(projectFile)
+    .where(
+      and(
+        eq(projectFile.projectId, projectId),
+        sql`not exists (select 1 from ${projectChunk} where ${projectChunk.fileId} = ${projectFile.id})`,
+      ),
+    );
+  for (const f of missing) await insertChunks(projectId, f.id, f.kind, f.content);
+}
+
+/**
+ * Volltextsuche (deutsch) über die Abschnitte eines Projekts: die besten Abschnitte bis zum Budget,
+ * in Datei- und Abschnittsreihenfolge. Ohne Treffer: der Anfang jeder Datei.
+ */
+export async function searchChunks(projectId: string, question: string, budget = SEARCH_BUDGET_CHARS): Promise<ContextExcerpt[]> {
+  await ensureChunks(projectId);
+  const q = orQuery(question);
+  const rank = q ? sql<number>`ts_rank_cd(${projectChunk.tsv}, to_tsquery('german', ${q}))` : null;
+  const rows =
+    q && rank
+      ? await db()
+          .select({
+            name: projectFile.name,
+            label: projectChunk.label,
+            text: projectChunk.text,
+            fileAt: projectFile.createdAt,
+            idx: projectChunk.idx,
+            rank: rank.mapWith(Number),
+          })
+          .from(projectChunk)
+          .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
+          .where(and(eq(projectChunk.projectId, projectId), sql`${projectChunk.tsv} @@ to_tsquery('german', ${q})`))
+          .orderBy(desc(rank))
+          .limit(40)
+      : [];
+  let picked = rows;
+  if (picked.length === 0) {
+    // Nichts gefunden: von jeder Datei den Anfang, damit Klatxt wenigstens weiß, worum es geht
+    picked = (
+      await db()
+        .select({ name: projectFile.name, label: projectChunk.label, text: projectChunk.text, fileAt: projectFile.createdAt, idx: projectChunk.idx })
+        .from(projectChunk)
+        .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
+        .where(and(eq(projectChunk.projectId, projectId), eq(projectChunk.idx, 0)))
+        .orderBy(asc(projectFile.createdAt))
+    ).map((r) => ({ ...r, rank: 0 }));
+  }
+  const out: (ContextExcerpt & { fileAt: Date; idx: number })[] = [];
+  let used = 0;
+  for (const r of picked) {
+    if (used + r.text.length > budget && out.length > 0) continue;
+    out.push({ name: r.name, label: r.label, text: r.text, fileAt: r.fileAt, idx: r.idx });
+    used += r.text.length;
+    if (used >= budget) break;
+  }
+  // gut lesbar: nach Datei und Abschnitt sortiert
+  out.sort((a, b) => a.fileAt.getTime() - b.fileAt.getTime() || a.idx - b.idx);
+  return out.map(({ name, label, text }) => ({ name, label, text }));
+}
+
 export async function addFile(projectId: string, values: { name: string; kind: string; bytes: number; content: string }) {
   const [f] = await db()
     .insert(projectFile)
     .values({ id: randomUUID(), projectId, ...values })
     .returning({ id: projectFile.id });
+  await insertChunks(projectId, f!.id, values.kind, values.content);
   await db().update(project).set({ updatedAt: new Date() }).where(eq(project.id, projectId));
   return f!;
 }
@@ -297,7 +387,9 @@ export async function projectContext(
   userId: string,
   projectId: string,
   mode: "chat" | "code" = "chat",
-): Promise<(ProjectContext & { name: string }) | null> {
+  /** Dateisuche (ab Plus): Frage, nach der große Projekte durchsucht werden */
+  question?: string | null,
+): Promise<(ProjectContext & { name: string; searched: boolean; sources?: { datei: string; abschnitt: string }[] }) | null> {
   const p = await getProject(userId, projectId);
   if (!p) return null;
   const files = await db()
@@ -322,7 +414,18 @@ export async function projectContext(
             .orderBy(asc(projectSkill.createdAt))
         ).filter((s) => darfAktiv(pruefeSkill(s), s.bestaetigtHash === skillHash(s)))
       : [];
-  return { name: p.name, ...buildProjectContext(p.name, p.instructions, files, undefined, skills) };
+  const total = files.reduce((n, f) => n + f.content.length, 0);
+  if (question && total > FULL_CONTEXT_FILE_CHARS) {
+    const excerpts = await searchChunks(p.id, question);
+    const fileNames = files.map((f) => f.name);
+    return {
+      name: p.name,
+      searched: true,
+      sources: excerpts.map((e) => ({ datei: e.name, abschnitt: e.label })),
+      ...buildProjectContext(p.name, p.instructions, files, undefined, skills, { excerpts, fileNames }),
+    };
+  }
+  return { name: p.name, searched: false, ...buildProjectContext(p.name, p.instructions, files, undefined, skills) };
 }
 
 export async function projectConversations(userId: string, projectId: string) {

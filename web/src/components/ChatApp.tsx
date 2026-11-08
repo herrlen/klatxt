@@ -19,6 +19,8 @@ export type UiMessage = {
   task?: string | null;
   credits?: number | null;
   status?: "done" | "stopped" | "error" | "streaming";
+  /** Dateisuche: durchsuchte Abschnitte (nur in der laufenden Ansicht) */
+  quellen?: { datei: string; abschnitt: string }[];
 };
 export type UiUsage = {
   tier: string | null;
@@ -314,7 +316,11 @@ export function ChatApp(props: Props) {
         const data = JSON.parse(raw) as Record<string, unknown>;
         if (event === "meta") {
           const id = String(data.conversationId);
-          patch((m) => ({ ...m, task: String(data.task) }));
+          patch((m) => ({
+            ...m,
+            task: String(data.task),
+            ...(Array.isArray(data.quellen) ? { quellen: data.quellen as UiMessage["quellen"] } : {}),
+          }));
           // Frage hat jetzt ihre echte ID – damit gibt es „Merken“ auch ohne Neuladen
           if (data.questionId && !opts.regenerate) {
             const qid = String(data.questionId);
@@ -619,7 +625,7 @@ export function ChatApp(props: Props) {
           {mem.enabled && !ephemeral && (
             <Link
               href="/konto#gedaechtnis"
-              className="hidden rounded-lg border border-line px-2 py-1 text-xs text-muted hover:border-brand sm:inline"
+              className="hidden shrink-0 whitespace-nowrap rounded-lg border border-line px-2 py-1 text-xs text-muted hover:border-brand sm:inline"
               title="Klatxt berücksichtigt deine gespeicherten Einträge – ansehen und bearbeiten"
             >
               Gedächtnis · {mem.count}
@@ -656,7 +662,7 @@ export function ChatApp(props: Props) {
               );
             })}
           </select>
-          <span className="hidden truncate text-sm text-muted lg:inline">
+          <span className="hidden min-w-0 truncate text-sm text-muted xl:inline">
             {model === "auto" ? "wählt passend zur Frage" : MODELS.find((m) => m.task === model)?.description}
           </span>
           {ephemeral ? (
@@ -748,6 +754,12 @@ export function ChatApp(props: Props) {
                       <span>{labelOf(m.task)}</span>
                       {typeof m.credits === "number" && <span>≈ {fmt.format(m.credits)} Credits</span>}
                       {m.status === "stopped" && <span>angehalten</span>}
+                      {m.quellen && m.quellen.length > 0 && (
+                        <span title={m.quellen.map((q) => `${q.datei} · ${q.abschnitt}`).join("\n")}>
+                          Durchsucht: {[...new Set(m.quellen.map((q) => `${q.datei} · ${q.abschnitt}`))].slice(0, 3).join(", ")}
+                          {m.quellen.length > 3 ? ` und ${m.quellen.length - 3} weitere` : ""}
+                        </span>
+                      )}
                       <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(m.content)}>
                         Kopieren
                       </button>
@@ -847,7 +859,7 @@ function Quota({ usage }: { usage: UiUsage }) {
   const when = usage.period === "day" ? "heute" : "diesen Monat";
   return (
     <div className="ml-auto flex items-center gap-2 text-xs text-muted" title={`${fmt.format(usage.used)} von ${fmt.format(usage.budget)} Credits verbraucht`}>
-      <span className="hidden sm:inline">
+      <span className="hidden whitespace-nowrap sm:inline">
         {tier} · noch {fmt.format(Math.round(usage.remaining))} {when}
       </span>
       <span className="h-1.5 w-16 overflow-hidden rounded-full bg-line" aria-hidden>

@@ -67,9 +67,11 @@ export async function POST(req: Request) {
   // Tarif vorab prüfen: Bei einer Sperre wird nichts gespeichert, die Frage bleibt im Eingabefeld.
   // Das Gateway bleibt die letzte Instanz; diese Prüfung spart nur leere Unterhaltungen.
   let allowed: string[] = ["fast"];
+  let tier: string | null = null;
   try {
     const u = await usage(user.id);
     allowed = u.tasks ?? allowed;
+    tier = u.tier;
     if (u.remaining !== null && u.remaining <= 0) {
       const when = u.period === "day" ? "für heute" : "für diesen Monat";
       return json(429, "quota_exhausted", `Dein Kontingent ${when} ist aufgebraucht.`);
@@ -130,7 +132,17 @@ export async function POST(req: Request) {
   const task = resolveTask(input.model, question.content, history.length, allowed, mode);
   // Projektanweisungen und -dateien (nur eigene Projekte; projectContext prüft den Besitz)
   const projectId = conv ? conv.projectId : (input.projectId ?? null);
-  const ctx = projectId ? await projectContext(user.id, projectId, mode) : null;
+  // Dateisuche (ab Plus): große Projekte nach den letzten beiden Fragen durchsuchen
+  const searchText =
+    tier === "plus" || tier === "pro"
+      ? history
+          .filter((m) => m.role === "user")
+          .slice(-2)
+          .map((m) => m.content)
+          .join("\n")
+          .slice(-2_000)
+      : null;
+  const ctx = projectId ? await projectContext(user.id, projectId, mode, searchText) : null;
   if (ephemeral && input.projectId && !ctx) return json(404, "not_found", "Dieses Projekt gibt es nicht.");
   // Gedächtnis nur, wenn eingeschaltet – im Vergessen-Modus nie (Entscheidung Len, 08.11.2026)
   const mem = ephemeral ? null : await memoryContext(user.id);
@@ -157,7 +169,14 @@ export async function POST(req: Request) {
         }
       };
 
-      send("meta", { conversationId: conv?.id ?? null, task, questionId: ephemeral ? null : question.id, ephemeral });
+      send("meta", {
+        conversationId: conv?.id ?? null,
+        task,
+        questionId: ephemeral ? null : question.id,
+        ephemeral,
+        // Dateisuche: welche Abschnitte mitgegangen sind (Transparenz)
+        ...(ctx?.searched ? { quellen: ctx.sources ?? [] } : {}),
+      });
 
       let text = "";
       let tokens: { prompt: number; completion: number } | null = null;

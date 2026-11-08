@@ -1,4 +1,5 @@
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, customType, index, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { Pruefung } from "@/lib/skill-check/types";
 
 const ts = () => timestamp({ withTimezone: true, mode: "date" });
@@ -105,6 +106,31 @@ export const projectFile = pgTable(
     createdAt: ts().notNull().defaultNow(),
   },
   (t) => [index("project_file_project_idx").on(t.projectId)],
+);
+
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+/**
+ * Dateisuche (D1): Abschnitte der Projektdateien mit deutschem Volltextindex. Wird beim Upload
+ * angelegt (ältere Dateien beim ersten Durchsuchen) und mit der Datei gelöscht.
+ */
+export const projectChunk = pgTable(
+  "project_chunk",
+  {
+    id: id().primaryKey(),
+    projectId: id()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    fileId: id()
+      .notNull()
+      .references(() => projectFile.id, { onDelete: "cascade" }),
+    idx: integer().notNull(),
+    /** z. B. „Seite 3“, „Tabelle „Lager“, Zeilen 2–40“, „Abschnitt 4“ */
+    label: varchar({ length: 160 }).notNull(),
+    text: text().notNull(),
+    tsv: tsvector().generatedAlwaysAs(sql`to_tsvector('german', "text")`),
+  },
+  (t) => [index("project_chunk_project_idx").on(t.projectId), index("project_chunk_tsv_idx").using("gin", t.tsv)],
 );
 
 /**

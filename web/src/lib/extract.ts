@@ -9,6 +9,8 @@ export class ExtractError extends Error {}
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** Mehr Text als das wird pro Datei nicht gespeichert (≈ 50.000 Tokens). */
 export const MAX_FILE_CHARS = 200_000;
+/** Seitentrenner im gespeicherten PDF-Text */
+export const PAGE_BREAK = "\f";
 const MAX_SHEET_ROWS = 5_000;
 const TIMEOUT_MS = 20_000;
 
@@ -32,8 +34,9 @@ function cell(value: unknown): string {
 async function parse(kind: FileKind, data: Buffer): Promise<string> {
   switch (kind) {
     case "pdf": {
-      const { text } = await extractPdfText(new Uint8Array(data), { mergePages: true });
-      return text;
+      // Seiten mit Seitenvorschub (\f) trennen – die Dateisuche nennt so die Seite als Quelle
+      const { text } = await extractPdfText(new Uint8Array(data), { mergePages: false });
+      return text.map((p) => p.trim()).join(`\n${PAGE_BREAK}\n`);
     }
     case "docx":
       return (await mammoth.extractRawText({ buffer: data })).value;

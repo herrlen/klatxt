@@ -16,8 +16,11 @@ type Props = {
   canUpload: boolean;
   creditsPerMessage: number;
   codeCreditsPerMessage: number;
+  /** Dateisuche aktiv: pro Frage gehen nur passende Abschnitte mit */
+  searched: boolean;
+  fileChars: number;
   truncated: boolean;
-  limits: { files: number; instructions: number; context: number; skills: number; skillChars: number };
+  limits: { files: number; instructions: number; context: number; skills: number; skillChars: number; projectChars: number };
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
@@ -166,8 +169,8 @@ export function ProjectPanel(props: Props) {
           )}
         </div>
         <p className="mt-1 text-sm text-muted">
-          PDF, Word (.docx), Excel (.xlsx), .txt, .md oder .csv, bis 10 MB, höchstens {props.limits.files} Dateien. Klatxt speichert
-          nur den Text, nicht die Datei.
+          PDF, Word (.docx), Excel (.xlsx), .txt, .md oder .csv, bis 10 MB, höchstens {props.limits.files} Dateien und{" "}
+          {fmt.format(props.limits.projectChars)} Zeichen. Klatxt speichert nur den Text, nicht die Datei.
         </p>
         {!props.canUpload && (
           <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm">
@@ -182,11 +185,13 @@ export function ProjectPanel(props: Props) {
                   <div className="truncate font-medium">{f.name}</div>
                   <div className="text-xs text-muted">
                     {KIND[f.kind] ?? f.kind} · {size(f.bytes)} · {fmt.format(f.chars)} Zeichen
-                    {f.usedChars === 0
-                      ? " · passt nicht mehr in den Chat"
-                      : f.usedChars < f.chars
-                        ? ` · nur ${fmt.format(f.usedChars)} Zeichen gehen mit`
-                        : ""}
+                    {props.searched
+                      ? " · wird durchsucht"
+                      : f.usedChars === 0
+                        ? " · passt nicht mehr in den Chat"
+                        : f.usedChars < f.chars
+                          ? ` · nur ${fmt.format(f.usedChars)} Zeichen gehen mit`
+                          : ""}
                   </div>
                 </div>
                 <button type="button" onClick={() => void removeFile(f)} className="text-xs text-muted underline">
@@ -197,9 +202,19 @@ export function ProjectPanel(props: Props) {
           </ul>
         )}
         <p className="mt-4 text-xs text-muted">
-          Projektwissen pro Nachricht: ≈ {fmt.format(props.creditsPerMessage)} Credits (bei „Klatxt Pro“ das Dreifache).
-          {props.truncated &&
-            ` Es gehen höchstens ${fmt.format(props.limits.context)} Zeichen mit – Dateien weiter unten werden gekürzt oder weggelassen.`}
+          {props.searched ? (
+            <>
+              <strong className="font-medium text-fg">Dateisuche aktiv:</strong> {fmt.format(props.fileChars)} Zeichen Dateitext –
+              Klatxt sucht pro Frage die passenden Abschnitte heraus und nennt Datei und Seite. Projektwissen pro Nachricht:
+              höchstens ≈ {fmt.format(props.creditsPerMessage)} Credits (bei „Klatxt Pro“ das Dreifache).
+            </>
+          ) : (
+            <>
+              Projektwissen pro Nachricht: ≈ {fmt.format(props.creditsPerMessage)} Credits (bei „Klatxt Pro“ das Dreifache).
+              {props.truncated &&
+                ` Es gehen höchstens ${fmt.format(props.limits.context)} Zeichen mit – Dateien weiter unten werden gekürzt oder weggelassen.`}
+            </>
+          )}
         </p>
       </section>
 
