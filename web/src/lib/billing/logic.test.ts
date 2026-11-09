@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { decide, isExpiredCancellation, type ProviderPayment, type SubRow } from "./logic";
+import { addInterval, amountValue, description, euro, PRICES, vatOf } from "./plans";
+
+const now = new Date("2026-11-09T10:00:00Z");
+const pay = (p: Partial<ProviderPayment>): ProviderPayment => ({
+  id: "tr_1",
+  status: "paid",
+  sequenceType: "first",
+  customerId: "cst_1",
+  subscriptionId: null,
+  amountCents: 799,
+  chargedBackCents: 0,
+  refundedCents: 0,
+  paidAt: now,
+  metadata: {},
+  ...p,
+});
+const sub = (s: Partial<SubRow>): SubRow => ({
+  id: "s1",
+  userId: "u1",
+  plan: "plus",
+  interval: "month",
+  status: "pending",
+  providerSubscriptionId: null,
+  periodEnd: null,
+  ...s,
+});
+
+describe("Preise", () => {
+  it("brutto, Mollie-Format, enthaltene USt.", () => {
+    expect(PRICES.plus.month).toBe(799);
+    expect(amountValue(799)).toBe("7.99");
+    expect(amountValue(19_900)).toBe("199.00");
+    expect(euro(799).replace(/\s/g, " ")).toBe("7,99 €");
+    expect(vatOf(799)).toBe(128); // 7,99 € brutto = 6,71 € netto + 1,28 € USt.
+    expect(vatOf(19_900)).toBe(3_177);
+    expect(description("pro", "year")).toBe("Klatxt Pro (jährlich)");
+  });
+
+  it("Zeiträume: gleicher Tag, am Monatsende gekappt, Jahr", () => {
+    expect(addInterval(new Date("2026-11-09T10:00:00Z"), "month").toISOString()).toBe("2026-12-09T10:00:00.000Z");
+    expect(addInterval(new Date("2027-01-31T10:00:00Z"), "month").toISOString()).toBe("2027-02-28T10:00:00.000Z");
+    expect(addInterval(new Date("2028-02-29T10:00:00Z"), "year").toISOString()).toBe("2029-02-28T10:00:00.000Z");
+  });
+});
+
+describe("Was bei welcher Zahlung passiert", () => {
+  it("erste Zahlung bezahlt → freischalten, genau einmal", () => {
+    expect(decide(pay({}), sub({}), false, now)).toEqual({
+      kind: "activate",
+      periodStart: now,
+      periodEnd: new Date("2026-12-09T10:00:00Z"),
+    });
+    expect(decide(pay({}), sub({}), true, now).kind).toBe("ignore");
+    expect(decide(pay({}), sub({ status: "active" }), false, now).kind).toBe("ignore");
+  });
+
+  it("erste Zahlung offen → warten; abgebrochen, abgelaufen, fehlgeschlagen → Versuch beenden", () => {
+    expect(decide(pay({ status: "open" }), sub({}), false, now).kind).toBe("ignore");
+    for (const status of ["canceled", "expired", "failed"] as const) {
+      expect(decide(pay({ status }), sub({}), false, now).kind).toBe("abort");
+      expect(decide(pay({ status }), sub({ status: "ended" }), false, now).kind).toBe("ignore");
+    }
+  });
+
+  it("Folgezahlung bezahlt → Zeitraum verlängern (auch gekündigt bis Ende), genau einmal", () => {
+    const s = sub({ status: "active", periodEnd: new Date("2026-12-09T10:00:00Z") });
+    const p = pay({ sequenceType: "recurring", subscriptionId: "sub_1" });
+    expect(decide(p, s, false, now)).toEqual({ kind: "renew", periodEnd: new Date("2027-01-09T10:00:00Z") });
+    expect(decide(p, s, true, now).kind).toBe("ignore");
+    expect(decide(p, { ...s, status: "canceled" }, false, now).kind).toBe("renew");
+  });
+
+  it("Folgezahlung fehlgeschlagen → beenden, zurück auf Free", () => {
+    const s = sub({ status: "active", periodEnd: now });
+    expect(decide(pay({ sequenceType: "recurring", status: "failed" }), s, false, now)).toEqual({
+      kind: "terminate",
+      status: "failed",
+      reason: "payment_failed",
+    });
+    expect(decide(pay({ sequenceType: "recurring", status: "failed" }), { ...s, status: "failed" }, false, now).kind).toBe("ignore");
+  });
+
+  it("Rückbuchung → beenden, auch bei bezahlter erster Zahlung", () => {
+    expect(decide(pay({ chargedBackCents: 799 }), sub({ status: "active" }), true, now)).toMatchObject({
+      kind: "terminate",
+      reason: "chargeback",
+    });
+  });
+
+  it("ohne Abo → ignorieren", () => {
+    expect(decide(pay({}), null, false, now).kind).toBe("ignore");
+  });
+
+  it("gekündigt und Zeitraum vorbei → endet", () => {
+    expect(isExpiredCancellation({ status: "canceled", periodEnd: now }, now)).toBe(true);
+    expect(isExpiredCancellation({ status: "canceled", periodEnd: new Date("2026-12-01") }, now)).toBe(false);
+    expect(isExpiredCancellation({ status: "active", periodEnd: now }, now)).toBe(false);
+  });
+});

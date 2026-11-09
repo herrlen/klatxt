@@ -49,6 +49,9 @@ services:
       GATEWAY_TOKEN: ${KLATXT_GATEWAY_TOKEN}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
       LEGAL_PAGES_LIVE: ${LEGAL_PAGES_LIVE:-false}
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      BILLING_LIVE: ${BILLING_LIVE:-false}
+      MOLLIE_API_KEY: ${MOLLIE_API_KEY:-}
       SMTP_HOST: mail.agenturserver.de
       SMTP_PORT: "465"
       SMTP_USER: noreply@klatxt.de

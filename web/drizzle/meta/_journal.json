@@ -64,6 +64,13 @@
       "when": 1794171301528,
       "tag": "0008_dateisuche",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794208453447,
+      "tag": "0009_bezahlung",
+      "breakpoints": true
     }
   ]
 }

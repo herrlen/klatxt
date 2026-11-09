@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, customType, index, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, jsonb, pgSequence, pgTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 import type { Pruefung } from "@/lib/skill-check/types";
 
 const ts = () => timestamp({ withTimezone: true, mode: "date" });
@@ -275,3 +275,69 @@ export const schema = {
   message,
   userSettings,
 };
+
+// --- Bezahlung (Mollie, anbieterneutral; src/lib/billing) -------------------------------------
+
+/** Kunde beim Zahlungsanbieter; geht mit dem Konto (das Abo wird vorher gekündigt). */
+export const billingCustomer = pgTable("billing_customer", {
+  userId: id()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  provider: varchar({ length: 16 }).notNull(),
+  customerId: varchar({ length: 64 }).notNull(),
+  createdAt: ts().notNull().defaultNow(),
+});
+
+/**
+ * Abo. pending (Checkout läuft) → active → canceled (läuft bis periodEnd) → ended;
+ * failed bei fehlgeschlagener Folgezahlung oder Rückbuchung.
+ */
+export const billingSubscription = pgTable(
+  "billing_subscription",
+  {
+    id: id().primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: varchar({ length: 16 }).notNull(),
+    plan: varchar({ length: 16 }).notNull().$type<"plus" | "pro">(),
+    interval: varchar({ length: 8 }).notNull().$type<"month" | "year">(),
+    status: varchar({ length: 16 }).notNull().$type<"pending" | "active" | "canceled" | "ended" | "failed">(),
+    providerSubscriptionId: varchar({ length: 64 }),
+    periodStart: ts(),
+    periodEnd: ts(),
+    canceledAt: ts(),
+    endedAt: ts(),
+    createdAt: ts().notNull().defaultNow(),
+    updatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("billing_subscription_user_idx").on(t.userId), index("billing_subscription_provider_idx").on(t.providerSubscriptionId)],
+);
+
+export const invoiceSeq = pgSequence("billing_invoice_seq", { startWith: 1 });
+
+/**
+ * Zahlung und Rechnung. Bewusst OHNE Fremdschlüssel zum Konto: Rechnungen sind 10 Jahre
+ * aufzubewahren (§ 147 AO; DSGVO Art. 17 Abs. 3 b). Gespeichert sind nur Konto-ID, Tarif,
+ * Betrag, Datum und Rechnungsnummer – keine Inhalte.
+ */
+export const billingPayment = pgTable(
+  "billing_payment",
+  {
+    /** ID beim Anbieter (Mollie: tr_…) */
+    id: varchar({ length: 64 }).primaryKey(),
+    userId: varchar({ length: 36 }).notNull(),
+    subscriptionId: varchar({ length: 36 }).notNull(),
+    provider: varchar({ length: 16 }).notNull(),
+    kind: varchar({ length: 16 }).notNull().$type<"first" | "recurring">(),
+    description: varchar({ length: 120 }).notNull(),
+    amountCents: integer().notNull(),
+    status: varchar({ length: 16 }).notNull(),
+    chargedBackCents: integer().notNull().default(0),
+    paidAt: ts(),
+    invoiceNumber: varchar({ length: 32 }),
+    createdAt: ts().notNull().defaultNow(),
+    updatedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("billing_payment_user_idx").on(t.userId), uniqueIndex("billing_payment_invoice_idx").on(t.invoiceNumber)],
+);

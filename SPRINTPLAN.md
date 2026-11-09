@@ -134,18 +134,23 @@ Upgrade über `PUT /v1/tenants/:id/tier` schaltet frei, Titel über `classify`.
 
 ✅ Ein Free-Konto kommt nicht über 15.000 Credits am Tag und nur an „Schnell“ – automatisiert getestet.
 
-### Sprint 4 – Bezahlung (PayPal-Sandbox)
-- Billing-Dienst **anbieterneutral** (eine Schnittstelle, PayPal als erster Adapter), damit der Wechsel zu einem
-  deutschen Anbieter nur einen Adapter kostet
-- PayPal Subscriptions: Pläne Plus/Pro, monatlich und jährlich; Webhooks (aktiviert, bezahlt, gekündigt,
-  ausgesetzt, Zahlung fehlgeschlagen) → setzt die Tenant-Gruppe im Gateway, stuft auf Free zurück;
-  idempotent, Signatur über PayPal geprüft
-- **Rechnungen und USt. selbst:** PayPal stellt keine Rechnungen mit USt. aus und hat kein Kundenportal wie Stripe.
-  Der Billing-Dienst erzeugt Rechnungen (fortlaufende Nummer, 19 %) und bietet „Abo verwalten/kündigen“ selbst an
-  (§ 312k BGB). Für EU-Kunden außerhalb Deutschlands: OSS-Pflicht klären (Steuerberater).
-- Im Chat: Restguthaben (G7) und „Upgrade“-Knopf; „zahlungspflichtig bestellen“, Zustimmung zum sofortigen Leistungsbeginn
+### Sprint 4 – Bezahlung (Mollie) — **im Testmodus gebaut, 09.11.**
+- Len, 09.11.2026: **Mollie** (Amsterdam) statt PayPal/Unzer. Anbieterneutral gebaut (`web/src/lib/billing/provider.ts`,
+  Adapter `mollie.ts`), ein Wechsel kostet nur den Adapter
+- `/tarife`: Plus 7,99 €/Monat bzw. 79 €/Jahr, Pro 19,99 €/Monat bzw. 199 €/Jahr (brutto); Zustimmung zum sofortigen Beginn
+  (Widerruf), „zahlungspflichtig bestellen“ → Mollie-Checkout; erste Zahlung legt das Mandat an, danach Mollie-Abo
+- Webhook (nur ID, Status wird bei Mollie nachgeschlagen), idempotent und gegen Doppelverarbeitung gesperrt; Rückkehr aus dem
+  Checkout verarbeitet sofort; Tarif im Gateway (Anker = Abo-Beginn); stündlicher Abgleich
+- Kündigen nach § 312k: „Verträge hier kündigen“ → Bestätigungsseite → „Jetzt kündigen“, Bestätigungsmail, Leistung bis
+  Ende des Zeitraums; fehlgeschlagene Folgezahlung oder Rückbuchung → Free
+- Rechnungen selbst: fortlaufend `KX-JJJJ-NNNNNN`, Kleinbetragsrechnung (§ 33 UStDV) mit 19 % USt.; bleiben nach
+  Kontolöschung erhalten (§ 147 AO), das Abo wird vorher bei Mollie gekündigt
+- **Offen:** Mollie-Konto + Testschlüssel (Len), Test mit echtem Mollie-Testmodus; Tarifwechsel Plus↔Pro (heute: erst nach
+  Ablauf); Widerrufsbelehrung/AGB/Muster-Widerrufsformular (Anwalt); Kündigungsbutton auch ohne Anmeldung prüfen lassen;
+  OSS für EU-Kunden außerhalb Deutschlands (Steuerberater); Live nur mit Lens OK (`BILLING_LIVE=true`)
 
-✅ Upgrade, Verlängerung, Kündigung und Zahlungsausfall in der PayPal-Sandbox durchgespielt, Rechnung erzeugt.
+✅ Im Testmodus gegen einen lokalen Mollie-Nachbau durchgespielt: Abbruch, Buchung monatlich/jährlich, Doppel-Webhook,
+Verlängerung, fehlgeschlagene Folgezahlung, Rückbuchung, Kündigung mit Ablauf, Kontolöschung, Rechnungen, Mails.
 
 ### Sprint 5 – Landingpage, Recht, Dokumente und Sprache
 - Landingpage statisch: Hero, Vorteile, Preistabelle, FAQ, Footer, **Kündigungsbutton** (§ 312k BGB),
@@ -194,6 +199,8 @@ Analytics mit Consent · emuchat von `callClaude()`/eigenem `ai_usage` aufs Gate
 mittwald-Zugriff: mit dem Token aus `wawisys/deploy/.env` (Len, 07.11.) und SSH-Schlüssel `~/.ssh/mittwald_2026-11_ed25519`.
 
 ## 4. Zahlungsanbieter: Empfehlung
+
+**Entschieden (Len, 09.11.2026): Mollie** (Amsterdam). Die Übersicht unten war die Entscheidungsgrundlage.
 
 PayPal (PayPal Europe sitzt in Luxemburg, also EU) reicht für den Start. Für später:
 

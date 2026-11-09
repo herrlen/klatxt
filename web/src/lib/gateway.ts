@@ -87,7 +87,18 @@ export async function usage(tenant: string): Promise<Usage> {
   return (await res.json()) as Usage;
 }
 
-/** Tarifzuordnung beim Gateway entfernen (Konto gelöscht). */
+/** Tarif setzen (Abo gebucht). anchor = Beginn des Abo-Monats für das Monatskontingent. */
+export async function setTier(tenant: string, tier: string, anchor?: Date): Promise<void> {
+  const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, env().GATEWAY_URL), {
+    method: "PUT",
+    headers: { ...headers(), "content-type": "application/json" },
+    body: JSON.stringify(anchor ? { tier, anchor: anchor.toISOString() } : { tier }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return fail(res);
+}
+
+/** Tarifzuordnung beim Gateway entfernen (Konto gelöscht oder Abo beendet → Free). */
 export async function forgetTenant(tenant: string): Promise<void> {
   const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, env().GATEWAY_URL), {
     method: "DELETE",

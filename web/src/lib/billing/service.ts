@@ -1,0 +1,314 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { billingCustomer, billingPayment, billingSubscription, invoiceSeq } from "@/db/schema";
+import { env } from "@/lib/env";
+import { forgetTenant, setTier } from "@/lib/gateway";
+import { buttonMail, sendMail } from "@/lib/mail";
+import { decide, type SubRow } from "./logic";
+import { mollie } from "./mollie";
+import { description, euro, PRICES, type Interval, type Plan } from "./plans";
+import type { BillingProvider } from "./provider";
+
+/** Schaltet Bezahlen frei: Flag + Schlüssel; live nur mit BILLING_LIVE (Lens Freigabe). */
+export function billingProvider(): BillingProvider | null {
+  const e = env();
+  if (!e.BILLING_ENABLED || !e.MOLLIE_API_KEY) return null;
+  if (e.MOLLIE_API_KEY.startsWith("live_") && !e.BILLING_LIVE) return null;
+  if (!e.MOLLIE_API_KEY.startsWith("live_") && !e.MOLLIE_API_KEY.startsWith("test_")) return null;
+  return testProvider ?? mollie(e.MOLLIE_API_KEY, fetch, e.MOLLIE_API_URL);
+}
+
+// Für Tests: Anbieter austauschen
+let testProvider: BillingProvider | null = null;
+export const __setProvider = (p: BillingProvider | null) => {
+  testProvider = p;
+};
+
+const appUrl = () => env().APP_URL.replace(/\/$/, "");
+/** Mollie lehnt Webhooks an localhost ab – lokal verarbeitet die Rückkehrseite die Zahlung. */
+const webhookUrl = () => {
+  const host = new URL(appUrl()).hostname;
+  return host === "localhost" || host === "127.0.0.1" ? null : `${appUrl()}/api/billing/webhook`;
+};
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const dateDe = (d: Date) => new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(d);
+
+export type Subscription = typeof billingSubscription.$inferSelect;
+
+/** Abo, das gerade gilt (aktiv oder gekündigt, aber noch bezahlt). */
+export async function currentSubscription(userId: string): Promise<Subscription | null> {
+  const [s] = await db()
+    .select()
+    .from(billingSubscription)
+    .where(and(eq(billingSubscription.userId, userId), inArray(billingSubscription.status, ["active", "canceled"])))
+    .orderBy(desc(billingSubscription.createdAt))
+    .limit(1);
+  return s ?? null;
+}
+
+export async function listInvoices(userId: string) {
+  return db()
+    .select({
+      id: billingPayment.id,
+      invoiceNumber: billingPayment.invoiceNumber,
+      description: billingPayment.description,
+      amountCents: billingPayment.amountCents,
+      paidAt: billingPayment.paidAt,
+    })
+    .from(billingPayment)
+    .where(and(eq(billingPayment.userId, userId), sql`${billingPayment.invoiceNumber} is not null`))
+    .orderBy(desc(billingPayment.paidAt));
+}
+
+export async function getInvoice(userId: string, invoiceNumber: string) {
+  const [p] = await db()
+    .select()
+    .from(billingPayment)
+    .where(and(eq(billingPayment.userId, userId), eq(billingPayment.invoiceNumber, invoiceNumber)))
+    .limit(1);
+  return p ?? null;
+}
+
+export type CheckoutResult = { ok: true; checkoutUrl: string } | { ok: false; status: number; code: string; message: string };
+
+/** Buchung starten: Kunde anlegen, Abo „pending“, erste Zahlung beim Anbieter → Checkout-Adresse. */
+export async function startCheckout(
+  user: { id: string; name: string; email: string },
+  plan: Plan,
+  interval: Interval,
+): Promise<CheckoutResult> {
+  const provider = billingProvider();
+  if (!provider) return { ok: false, status: 503, code: "billing_off", message: "Buchen ist gerade nicht möglich." };
+  if (await currentSubscription(user.id)) {
+    return {
+      ok: false,
+      status: 409,
+      code: "has_subscription",
+      message: "Du hast schon ein Abo. Ein Wechsel geht, wenn das laufende Abo endet – kündige es dafür unter „Tarif & Abo“.",
+    };
+  }
+  let [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, user.id)).limit(1);
+  if (!cust) {
+    const customerId = await provider.createCustomer({ name: user.name, email: user.email, userId: user.id });
+    [cust] = await db().insert(billingCustomer).values({ userId: user.id, provider: provider.name, customerId }).returning();
+  }
+  const subId = randomUUID();
+  await db().insert(billingSubscription).values({ id: subId, userId: user.id, provider: provider.name, plan, interval, status: "pending" });
+  const amountCents = PRICES[plan][interval];
+  const desc = description(plan, interval);
+  const pay = await provider.createFirstPayment({
+    customerId: cust!.customerId,
+    amountCents,
+    description: desc,
+    redirectUrl: `${appUrl()}/tarife?abo=${subId}`,
+    webhookUrl: webhookUrl(),
+    metadata: { userId: user.id, subscriptionId: subId, plan, interval },
+  });
+  await db().insert(billingPayment).values({
+    id: pay.id,
+    userId: user.id,
+    subscriptionId: subId,
+    provider: provider.name,
+    kind: "first",
+    description: desc,
+    amountCents,
+    status: "open",
+  });
+  console.log(JSON.stringify({ event: "billing.checkout", plan, interval, test: provider.testMode }));
+  return { ok: true, checkoutUrl: pay.checkoutUrl };
+}
+
+const nextInvoiceNumber = async (tx: Pick<ReturnType<typeof db>, "execute">, paidAt: Date) => {
+  const rows = (await tx.execute(sql`select nextval(${invoiceSeq.seqName}) as n`)) as unknown as { n: string }[];
+  return `KX-${paidAt.getUTCFullYear()}-${String(rows[0]!.n).padStart(6, "0")}`;
+};
+
+/**
+ * Zahlung verarbeiten (Webhook oder Rückkehr aus dem Checkout). Status kommt immer frisch vom
+ * Anbieter – der Webhook liefert nur die ID. Idempotent und gegen gleichzeitige Aufrufe gesperrt.
+ */
+export async function processPayment(paymentId: string): Promise<string> {
+  const provider = billingProvider();
+  if (!provider) return "billing_off";
+  const p = await provider.getPayment(paymentId);
+  // Nach der Transaktion: Gateway und Mails (scheitern sie, bleibt die Buchung gültig; der
+  // stündliche Abgleich setzt den Tarif nach)
+  const after: (() => Promise<void>)[] = [];
+
+  const result = await db().transaction(async (tx) => {
+    // Folgezahlungen kennt Klatxt noch nicht: über die Abo-ID beim Anbieter zuordnen
+    let [row] = await tx.select().from(billingPayment).where(eq(billingPayment.id, p.id)).for("update").limit(1);
+    if (!row && p.sequenceType === "recurring" && p.subscriptionId) {
+      const [s] = await tx
+        .select()
+        .from(billingSubscription)
+        .where(eq(billingSubscription.providerSubscriptionId, p.subscriptionId))
+        .limit(1);
+      if (!s) return "unbekanntes Abo";
+      await tx
+        .insert(billingPayment)
+        .values({
+          id: p.id,
+          userId: s.userId,
+          subscriptionId: s.id,
+          provider: provider.name,
+          kind: "recurring",
+          description: description(s.plan, s.interval),
+          amountCents: p.amountCents,
+          status: "open",
+        })
+        .onConflictDoNothing();
+      [row] = await tx.select().from(billingPayment).where(eq(billingPayment.id, p.id)).for("update").limit(1);
+    }
+    if (!row) return "unbekannte Zahlung";
+
+    const [s] = await tx.select().from(billingSubscription).where(eq(billingSubscription.id, row.subscriptionId)).for("update").limit(1);
+    const sub: SubRow | null = s
+      ? { id: s.id, userId: s.userId, plan: s.plan, interval: s.interval, status: s.status, providerSubscriptionId: s.providerSubscriptionId, periodEnd: s.periodEnd }
+      : null;
+    const now = new Date();
+    const action = decide(p, sub, row.status === "paid", now);
+
+    // Zahlungszeile immer auf den Stand des Anbieters bringen; Rechnung beim ersten „bezahlt“
+    const invoiceNumber =
+      p.status === "paid" && !row.invoiceNumber ? await nextInvoiceNumber(tx, p.paidAt ?? now) : row.invoiceNumber;
+    await tx
+      .update(billingPayment)
+      .set({ status: p.status, chargedBackCents: p.chargedBackCents, paidAt: p.paidAt ?? row.paidAt, invoiceNumber, updatedAt: now })
+      .where(eq(billingPayment.id, row.id));
+
+    if (!s || action.kind === "ignore") return action.kind === "ignore" ? action.reason : "ok";
+    const [cust] = await tx.select().from(billingCustomer).where(eq(billingCustomer.userId, s.userId)).limit(1);
+
+    if (action.kind === "activate") {
+      const providerSubscriptionId = await provider.createSubscription({
+        customerId: cust!.customerId,
+        amountCents: PRICES[s.plan][s.interval],
+        interval: s.interval,
+        startDate: ymd(action.periodEnd),
+        description: `${description(s.plan, s.interval)} – seit ${ymd(action.periodStart)}`,
+        webhookUrl: webhookUrl(),
+        metadata: { userId: s.userId, subscriptionId: s.id },
+        idempotencyKey: `klatxt-sub-${s.id}`,
+      });
+      await tx
+        .update(billingSubscription)
+        .set({ status: "active", providerSubscriptionId, periodStart: action.periodStart, periodEnd: action.periodEnd, updatedAt: now })
+        .where(eq(billingSubscription.id, s.id));
+      after.push(() => setTier(s.userId, s.plan, action.periodStart));
+      after.push(() => mailActivated(s.userId, s.plan, s.interval, action.periodEnd, invoiceNumber));
+      return "aktiviert";
+    }
+    if (action.kind === "abort") {
+      await tx.update(billingSubscription).set({ status: "ended", endedAt: now, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+      return "abgebrochen";
+    }
+    if (action.kind === "renew") {
+      await tx.update(billingSubscription).set({ periodEnd: action.periodEnd, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+      return "verlängert";
+    }
+    // terminate: Abo beim Anbieter beenden, zurück auf Free
+    if (s.providerSubscriptionId && cust) await provider.cancelSubscription(cust.customerId, s.providerSubscriptionId);
+    await tx.update(billingSubscription).set({ status: "failed", endedAt: now, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+    after.push(() => forgetTenant(s.userId));
+    after.push(() => mailTerminated(s.userId, action.reason));
+    return `beendet (${action.reason})`;
+  });
+
+  for (const step of after) {
+    await step().catch((err) => console.error(JSON.stringify({ event: "billing.after_failed", error: (err as Error).name })));
+  }
+  console.log(JSON.stringify({ event: "billing.payment", status: p.status, sequence: p.sequenceType, result }));
+  return result;
+}
+
+/** Kündigen (§ 312k BGB): Abo beim Anbieter beenden, Leistung bis zum Ende des bezahlten Zeitraums. */
+export async function cancelSubscription(userId: string): Promise<{ ok: true; endsAt: Date } | { ok: false; message: string }> {
+  const s = await currentSubscription(userId);
+  if (!s || s.status !== "active") return { ok: false, message: "Es gibt kein laufendes Abo zum Kündigen." };
+  const provider = billingProvider();
+  const [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, userId)).limit(1);
+  if (provider && cust && s.providerSubscriptionId) await provider.cancelSubscription(cust.customerId, s.providerSubscriptionId);
+  const now = new Date();
+  await db().update(billingSubscription).set({ status: "canceled", canceledAt: now, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+  const endsAt = s.periodEnd ?? now;
+  await mailCanceled(userId, s.plan, endsAt, now).catch((err) =>
+    console.error(JSON.stringify({ event: "billing.mail_failed", error: (err as Error).name })),
+  );
+  console.log(JSON.stringify({ event: "billing.canceled", plan: s.plan }));
+  return { ok: true, endsAt };
+}
+
+/** Vor dem Löschen des Kontos: laufendes Abo beim Anbieter beenden (sonst würde weiter abgebucht). */
+export async function cancelBeforeAccountDeletion(userId: string) {
+  const provider = billingProvider();
+  const [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, userId)).limit(1);
+  const subs = await db()
+    .select()
+    .from(billingSubscription)
+    .where(and(eq(billingSubscription.userId, userId), inArray(billingSubscription.status, ["active", "canceled"])));
+  for (const s of subs) {
+    if (provider && cust && s.providerSubscriptionId) await provider.cancelSubscription(cust.customerId, s.providerSubscriptionId);
+  }
+}
+
+// --- Mails ---------------------------------------------------------------------------------
+
+async function recipient(userId: string): Promise<string | null> {
+  const rows = (await db().execute(sql`select email from "user" where id = ${userId}`)) as unknown as { email: string }[];
+  return rows[0]?.email ?? null;
+}
+
+async function mailActivated(userId: string, plan: Plan, interval: Interval, periodEnd: Date, invoiceNumber: string | null) {
+  const to = await recipient(userId);
+  if (!to) return;
+  const desc = description(plan, interval);
+  await sendMail(
+    to,
+    `Dein Abo ${desc} ist aktiv`,
+    buttonMail({
+      heading: `${desc} ist aktiv`,
+      intro: `Danke für deine Buchung! Du zahlst ${euro(PRICES[plan][interval])} ${interval === "month" ? "pro Monat" : "pro Jahr"}; der nächste Zeitraum beginnt am ${dateDe(periodEnd)}. ${invoiceNumber ? `Deine Rechnung ${invoiceNumber} findest du unter „Tarif & Abo“.` : ""}`,
+      button: "Tarif & Abo ansehen",
+      url: `${appUrl()}/tarife`,
+      outro: "Kündigen kannst du jederzeit zum Ende des laufenden Zeitraums unter „Tarif & Abo“ → „Abo kündigen“.",
+    }),
+  );
+}
+
+async function mailCanceled(userId: string, plan: Plan, endsAt: Date, at: Date) {
+  const to = await recipient(userId);
+  if (!to) return;
+  await sendMail(
+    to,
+    "Deine Kündigung ist eingegangen",
+    buttonMail({
+      heading: "Kündigung bestätigt",
+      intro: `Wir haben deine Kündigung von ${plan === "pro" ? "Klatxt Pro" : "Klatxt Plus"} am ${dateDe(at)} erhalten. Dein Abo endet am ${dateDe(endsAt)}; bis dahin kannst du alles weiter nutzen. Danach geht es mit Klatxt Free weiter, es wird nichts mehr abgebucht.`,
+      button: "Tarif & Abo ansehen",
+      url: `${appUrl()}/tarife`,
+      outro: "Diese Mail ist deine Bestätigung der Kündigung (§ 312k BGB).",
+    }),
+  );
+}
+
+async function mailTerminated(userId: string, reason: "payment_failed" | "chargeback") {
+  const to = await recipient(userId);
+  if (!to) return;
+  await sendMail(
+    to,
+    "Dein Klatxt-Abo wurde beendet",
+    buttonMail({
+      heading: "Abo beendet",
+      intro:
+        reason === "chargeback"
+          ? "Eine Zahlung wurde zurückgebucht. Dein Abo ist deshalb beendet, du nutzt jetzt Klatxt Free."
+          : "Die letzte Zahlung ist fehlgeschlagen. Dein Abo ist deshalb beendet, du nutzt jetzt Klatxt Free.",
+      button: "Neu buchen",
+      url: `${appUrl()}/tarife`,
+      outro: "Deine Chats, Projekte und dein Gedächtnis bleiben erhalten.",
+    }),
+  );
+}

@@ -74,3 +74,13 @@ Umgebung: `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `GATEWAY_URL`, `GATEWAY_TOKE
 `SMTP_HOST=mail.agenturserver.de`, `SMTP_PORT=465`, `SMTP_USER=noreply@klatxt.de`, `SMTP_PASSWORD`, `MAIL_FROM` (in Anführungszeichen).
 Die Credits je Antwort rechnet die App aus der `usage` des Streams × Faktor (`MODELS` in
 `src/lib/models.ts`); die Faktoren müssen zu `gateway/config/gateway.yaml` passen.
+
+## Bezahlung (Mollie)
+
+- Ein: `BILLING_ENABLED=true` und `MOLLIE_API_KEY=test_…` (Testmodus). Ein Live-Schlüssel wirkt nur zusätzlich mit
+  `BILLING_LIVE=true` – erst nach Lens Freigabe. Ohne Schlüssel zeigt `/tarife` „Buchen ist bald möglich“.
+- Webhook: `https://chat.klatxt.de/api/billing/webhook` wird pro Zahlung mitgegeben (lokal nicht – dort verarbeitet die
+  Rückkehrseite `/tarife?abo=…` die Zahlung).
+- Logik ohne Datenbank: `src/lib/billing/logic.ts` (Tests in `logic.test.ts`), Adapter `mollie.ts`, Ausführung `service.ts`,
+  stündlicher Abgleich `sweep.ts` (im Startcode).
+- Lokaler Test ohne Mollie-Konto: `MOLLIE_API_URL` auf einen Nachbau der API zeigen lassen (nur mit `test_`-Schlüssel).

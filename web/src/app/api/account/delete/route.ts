@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cancelBeforeAccountDeletion } from "@/lib/billing/service";
 import { deleteUser, passwordHashOf } from "@/lib/conversations";
 import { forgetTenant } from "@/lib/gateway";
 import { verifyPassword } from "@/lib/password";
@@ -25,6 +26,15 @@ export async function POST(req: Request) {
     return Response.json(
       { error: { code: "wrong_password", message: "Das Passwort stimmt nicht." } },
       { status: 403 },
+    );
+  }
+  // Laufendes Abo zuerst beim Zahlungsanbieter beenden – sonst würde nach der Löschung weiter abgebucht
+  try {
+    await cancelBeforeAccountDeletion(user.id);
+  } catch {
+    return Response.json(
+      { error: { code: "billing_cancel_failed", message: "Dein Abo konnte gerade nicht gekündigt werden. Bitte versuche es gleich noch einmal." } },
+      { status: 502 },
     );
   }
   await deleteUser(user.id);

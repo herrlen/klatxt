@@ -180,11 +180,11 @@ export default function SicherheitPage() {
             <td className={td}>ja (verarbeitet, AV-Vertrag)</td>
           </tr>
           <tr>
-            <td className={td}>PayPal</td>
+            <td className={td}>Mollie</td>
             <td className={td}>
-              <T>Zahlung [sobald kostenpflichtige Tarife starten]</T>
+              <T>Zahlung der Tarife (Karte, PayPal u. a.) [sobald kostenpflichtige Tarife starten]</T>
             </td>
-            <td className={td}>Luxemburg</td>
+            <td className={td}>Niederlande (Amsterdam)</td>
             <td className={td}>nein</td>
           </tr>
           <tr>

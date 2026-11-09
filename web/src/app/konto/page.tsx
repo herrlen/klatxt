@@ -45,7 +45,12 @@ export default async function KontoPage() {
           <dt className="text-muted">E-Mail</dt>
           <dd>{user.email}</dd>
           <dt className="text-muted">Tarif</dt>
-          <dd>{quota?.tier ? (TIER[quota.tier] ?? quota.tier) : "–"}</dd>
+          <dd>
+            {quota?.tier ? (TIER[quota.tier] ?? quota.tier) : "–"} ·{" "}
+            <Link href="/tarife" className="underline">
+              Tarif &amp; Abo
+            </Link>
+          </dd>
           {quota && quota.budget !== null && quota.remaining !== null && (
             <>
               <dt className="text-muted">Kontingent</dt>

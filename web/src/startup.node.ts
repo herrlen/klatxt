@@ -5,6 +5,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { billingSweep } from "./lib/billing/sweep";
 import { PURGE_SQL } from "./lib/retention";
 
 /** Die Datenbank startet im Stack evtl. nach der App: bis zu 2 Minuten auf sie warten. */
@@ -35,8 +36,25 @@ async function start() {
       console.error(JSON.stringify({ event: "retention.failed", error: (err as Error).name }));
     }
   };
+  // Abos: gekündigte beenden, Checkout-Reste aufräumen, Tarife im Gateway abgleichen
+  const sweep = async () => {
+    const gw = process.env.GATEWAY_URL;
+    const token = process.env.GATEWAY_TOKEN;
+    if (!gw || !token) return;
+    try {
+      const r = await billingSweep(sql, { url: gw, token });
+      if (r.ended > 0 || r.stale > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
+    } catch (err) {
+      console.error(JSON.stringify({ event: "billing.sweep_failed", error: (err as Error).name }));
+    }
+  };
+
   await purge();
-  setInterval(() => void purge(), 60 * 60 * 1000).unref();
+  await sweep();
+  setInterval(() => {
+    void purge();
+    void sweep();
+  }, 60 * 60 * 1000).unref();
 }
 
 await start();

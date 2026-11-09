@@ -15,6 +15,13 @@ const schema = z.object({
   NODE_ENV: z.string().default("development"),
   /** Selbstregistrierung. Zu, bis Len sie öffnet (Konten sonst per scripts/create-user.ts). */
   REGISTRATION_OPEN: flag,
+  // Bezahlung (Mollie). Ohne BILLING_ENABLED oder Schlüssel ist Buchen aus. Ein Live-Schlüssel
+  // (live_…) wirkt nur zusätzlich mit BILLING_LIVE=true – erst nach Lens Freigabe.
+  BILLING_ENABLED: flag,
+  BILLING_LIVE: flag,
+  MOLLIE_API_KEY: z.string().default(""),
+  /** Nur für lokale Tests gegen einen Nachbau; Live-Schlüssel nutzen immer api.mollie.com */
+  MOLLIE_API_URL: z.string().default("https://api.mollie.com/v2"),
   // Rechtstexte im Entwurf (/sicherheit, security.txt): erst nach Anwaltsfreigabe auf true
   LEGAL_PAGES_LIVE: flag,
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.

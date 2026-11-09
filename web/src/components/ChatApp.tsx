@@ -600,6 +600,9 @@ export function ChatApp(props: Props) {
             <Link href="/konto" className="underline">
               Konto &amp; Daten
             </Link>
+            <Link href="/tarife" className="underline">
+              Tarif
+            </Link>
             {props.legalLive && (
               <Link href="/sicherheit" className="underline">
                 KI &amp; Sicherheit
