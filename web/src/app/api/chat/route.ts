@@ -179,6 +179,7 @@ export async function POST(req: Request) {
       });
 
       let text = "";
+      let thinking = false;
       let tokens: { prompt: number; completion: number } | null = null;
       let status: "done" | "stopped" | "error" = "done";
       try {
@@ -188,10 +189,18 @@ export async function POST(req: Request) {
           if (data === "[DONE]") return;
           try {
             const chunk = JSON.parse(data) as {
-              choices?: { delta?: { content?: string } }[];
+              choices?: { delta?: { content?: string; reasoning_content?: string; reasoning?: string } }[];
               usage?: { prompt_tokens?: number; completion_tokens?: number };
             };
-            const delta = chunk.choices?.[0]?.delta?.content;
+            const d = chunk.choices?.[0]?.delta;
+            // Denkende Modelle (Qwen, gpt-oss) liefern erst Überlegungen – die zeigen wir nicht,
+            // melden aber einmal, dass das Modell nachdenkt, statt still zu warten.
+            if (!thinking && !text && (d?.reasoning_content || d?.reasoning)) {
+              thinking = true;
+              send("thinking", {});
+            }
+            // Leerzeilen am Anfang der Antwort weglassen
+            const delta = text ? d?.content : d?.content?.trimStart();
             if (delta) {
               text += delta;
               send("delta", { text: delta });

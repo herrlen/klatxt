@@ -34,7 +34,9 @@ services:
     build: ../gateway
     restart: unless-stopped
     environment:
-      AI_MOCK: "true"
+      # Echte Modelle lokal: AI_MOCK=false MITTWALD_AI_API_KEY=… docker compose up -d --build gateway
+      AI_MOCK: ${AI_MOCK:-true}
+      MITTWALD_AI_API_KEY: ${MITTWALD_AI_API_KEY:-}
       APP_TOKENS: klatxt:${GATEWAY_TOKEN}
       ADMIN_TOKEN: ${GATEWAY_TOKEN}
       DATABASE_URL: postgres://gateway:gateway@gateway-db:5432/gateway

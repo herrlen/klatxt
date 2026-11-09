@@ -19,6 +19,8 @@ export type UiMessage = {
   task?: string | null;
   credits?: number | null;
   status?: "done" | "stopped" | "error" | "streaming";
+  /** Modell denkt vor der Antwort nach (nur in der laufenden Ansicht) */
+  thinking?: boolean;
   /** Dateisuche: durchsuchte Abschnitte (nur in der laufenden Ansicht) */
   quellen?: { datei: string; abschnitt: string }[];
 };
@@ -332,6 +334,8 @@ export function ChatApp(props: Props) {
             window.history.replaceState(null, "", `/c/${id}`);
             setConversations((list) => [{ id, title: null, mode }, ...list]);
           }
+        } else if (event === "thinking") {
+          patch((m) => ({ ...m, thinking: true }));
         } else if (event === "delta") {
           patch((m) => ({ ...m, content: m.content + String(data.text ?? "") }));
         } else if (event === "error") {
@@ -750,7 +754,7 @@ export function ChatApp(props: Props) {
                   {m.content ? (
                     <Markdown text={m.content} />
                   ) : (
-                    <p className="animate-pulse text-muted">Klatxt schreibt …</p>
+                    <p className="animate-pulse text-muted">{m.thinking ? "Klatxt denkt nach …" : "Klatxt schreibt …"}</p>
                   )}
                   {m.status !== "streaming" && (
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
