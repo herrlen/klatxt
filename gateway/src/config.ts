@@ -11,6 +11,9 @@ const taskSchema = z.object({
   factor: z.number().positive(),
   kind: z.enum(KINDS),
   priority: z.enum(["high", "low"]).default("low"),
+  // Feste Modellparameter (z. B. chat_template_kwargs gegen das Nachdenken);
+  // Werte aus der Anfrage haben Vorrang.
+  params: z.record(z.string(), z.unknown()).default({}),
 });
 
 const configSchema = z.object({

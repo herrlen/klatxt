@@ -47,7 +47,7 @@ describe("Mock-Modus: /v1/chat", () => {
     expect(differentMessages.headers.get("x-gateway-cache")).toBe("miss");
   });
 
-  it("schickt die richtige Modell-ID an mittwald und keine Gateway-Felder", async () => {
+  it("schickt Modell-ID und Task-Parameter an mittwald, keine Gateway-Felder; Anfrage hat Vorrang", async () => {
     const seen: unknown[] = [];
     const { post } = setup({
       transport: async (path, init) => {
@@ -60,6 +60,10 @@ describe("Mock-Modus: /v1/chat", () => {
       model: "Qwen3.6-35B-A3B-FP8",
       messages: [{ role: "user", content: "Welche Artikel laufen leer?" }],
       temperature: 0.2,
+      chat_template_kwargs: { enable_thinking: false },
+      top_p: 0.8,
+      top_k: 20,
+      presence_penalty: 1.5,
     });
   });
 

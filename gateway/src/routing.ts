@@ -5,6 +5,7 @@ export interface Route {
   model: string;
   factor: number;
   priority: Priority;
+  params: Record<string, unknown>;
 }
 
 export class RoutingError extends Error {
@@ -23,7 +24,7 @@ export function resolveRoute(config: GatewayConfig, task: string, kind: Kind): R
   if (t.kind !== kind) {
     throw new RoutingError("wrong_endpoint", `Task ${task} gehört an /v1/${t.kind}`);
   }
-  return { task, model: t.model, factor: t.factor, priority: t.priority };
+  return { task, model: t.model, factor: t.factor, priority: t.priority, params: t.params };
 }
 
 export function weightedTokens(promptTokens: number, completionTokens: number, factor: number): number {

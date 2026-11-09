@@ -6,13 +6,28 @@
 # priority: Standard, wenn die Anfrage keine eigene mitschickt
 #           high = ein Mensch wartet, low = Hintergrundjob
 
+# Qwen denkt standardmäßig vor jeder Antwort nach (reasoning_content). Das kostet
+# Tokens und Wartezeit; bei kleinem max_tokens bleibt die Antwort sogar leer.
+# Werte laut mittwald-Doku (temperature nie 0). Anfragen können sie überschreiben.
+qwen_direkt: &qwen_direkt
+  chat_template_kwargs: { enable_thinking: false }
+  temperature: 0.7
+  top_p: 0.8
+  top_k: 20
+  presence_penalty: 1.5
+qwen_denken: &qwen_denken
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+
 tasks:
   assistant:  { model: gpt-oss-120b,           factor: 1,   kind: chat,       priority: high }
-  summary:    { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: low  }
-  fast:       { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: high }   # „Klatxt Schnell“
+  summary:    { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: low,  params: *qwen_direkt }
+  fast:       { model: Qwen3.6-35B-A3B-FP8,    factor: 1,   kind: chat,       priority: high, params: *qwen_direkt }   # „Klatxt Schnell“
   german:     { model: Ministral-3-14B-Instruct-2512, factor: 1, kind: chat,  priority: high }   # „Klatxt Deutsch“
-  quality:    { model: Qwen3.5-122B-A10B-FP8,  factor: 3,   kind: chat,       priority: high }
-  classify:   { model: Qwen3.5-0.8B,           factor: 0.5, kind: chat,       priority: low  }
+  # mittwald schaltet Qwen3.5-122B am 28.12.2026 ab – vorher Ersatz wählen.
+  quality:    { model: Qwen3.5-122B-A10B-FP8,  factor: 3,   kind: chat,       priority: high, params: *qwen_denken }
+  classify:   { model: Qwen3.5-0.8B,           factor: 0.5, kind: chat,       priority: low,  params: *qwen_direkt }
   embed:      { model: Qwen3-Embedding-8B,     factor: 0.5, kind: embed,      priority: low  }
   ocr:        { model: GLM-OCR,                factor: 0.5, kind: ocr,        priority: low  }
   transcribe: { model: whisper-large-v3-turbo, factor: 0.5, kind: transcribe, priority: high }

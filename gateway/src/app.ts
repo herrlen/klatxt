@@ -277,7 +277,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
   ): Promise<Response> {
     const started = Date.now();
     const { appName, tenant, r, priority, params, stream } = opts;
-    const upstreamBody = { model: r.model, ...params };
+    const upstreamBody = { ...r.params, ...params, model: r.model };
     const promptEstimate = estimate(JSON.stringify(params.messages).length);
     const cacheable = opts.cache && !stream && !deps.config.cache.disabled_apps.includes(appName);
     const key = cacheable ? ResponseCache.key(appName, r.model, params) : "";
