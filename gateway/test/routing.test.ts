@@ -14,7 +14,7 @@ describe("Routing", () => {
   it.each([
     ["assistant", "chat", "gpt-oss-120b", 1],
     ["summary", "chat", "Qwen3.6-35B-A3B-FP8", 1],
-    ["quality", "chat", "Qwen3.5-122B-A10B-FP8", 3],
+    ["quality", "chat", "Qwen3.8-27B-NVFP4", 3],
     ["classify", "chat", "Qwen3.5-0.8B", 0.5],
     ["embed", "embed", "Qwen3-Embedding-8B", 0.5],
     ["ocr", "ocr", "GLM-OCR", 0.5],

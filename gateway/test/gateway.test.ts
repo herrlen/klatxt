@@ -10,12 +10,12 @@ describe("Mock-Modus: /v1/chat", () => {
     const body = await res.json();
     expect(body).toMatchObject({
       object: "chat.completion",
-      model: "Qwen3.5-122B-A10B-FP8",
+      model: "Qwen3.8-27B-NVFP4",
       choices: [{ message: { role: "assistant" } }],
       usage: { prompt_tokens: expect.any(Number), completion_tokens: expect.any(Number) },
     });
     const [row] = store.rows;
-    expect(row).toMatchObject({ app: "wawisys", tenant_id: "nordfaden", task: "quality", model: "Qwen3.5-122B-A10B-FP8" });
+    expect(row).toMatchObject({ app: "wawisys", tenant_id: "nordfaden", task: "quality", model: "Qwen3.8-27B-NVFP4" });
     expect(row!.weighted_tokens).toBe((body.usage.prompt_tokens + body.usage.completion_tokens) * 3);
     expect(res.headers.get("x-gateway-weighted-tokens")).toBe(String(row!.weighted_tokens));
   });

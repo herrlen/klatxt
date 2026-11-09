@@ -44,7 +44,7 @@ LibreChat hat **keine eingebaute Bezahlfunktion** → kleiner Billing-Dienst mit
 | **Klatxt Schnell** | `Qwen3.6-35B-A3B-FP8` | 1 | ✅ | ✅ | ✅ |
 | **Klatxt Standard** | `gpt-oss-120b` (LTS) | 1 | – | ✅ (Default) | ✅ |
 | **Klatxt Deutsch** | `Ministral-3-14B-Instruct-2512` (LTS) | 1 | – | ✅ | ✅ |
-| **Klatxt Pro** | `Qwen3.5-122B-A10B-FP8` | 3 | – | – | ✅ |
+| **Klatxt Pro** | `Qwen3.8-27B-NVFP4` | 3 | – | – | ✅ |
 | intern: Chat-Titel | `Qwen3.5-0.8B` | 0,5 | | | |
 | intern: Dokumente | `Qwen3-Embedding-8B` + `Qwen3-VL-Reranker-2B` | 0,5 | – | ✅ | ✅ |
 | intern: Scans/OCR | `GLM-OCR` | 0,5 | – | ✅ | ✅ |

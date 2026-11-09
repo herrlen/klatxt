@@ -23,14 +23,14 @@ Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Aus
 | Architektur | Browser → `web` (chat.klatxt.de) → `ai-gateway` (ai.klatxt.de, Routing, Kontingente, Kennzeichnung) → mittwald AI Hosting (Deutschland). Datenbanken je Dienst im selben mittwald-Projekt, ohne Zugang aus dem Internet |
 | Daten | Konto, Unterhaltungen, Projekte (Anweisungen, Dateitext), Skills mit Prüfprotokoll, Gedächtnis (Opt-in) in `web-db`; im Gateway nur Metadaten (`ai_usage`), keine Inhalte |
 
-## 2. Modelle (Stand 08.11.2026)
+## 2. Modelle (Stand 09.11.2026 – Klatxt Pro von Qwen3.5-122B auf Qwen3.8-27B umgestellt, mittwald schaltet das alte Modell am 28.12.2026 ab)
 
 | Klatxt-Name | Task | Modell (mittwald) | Hersteller | Faktor |
 |---|---|---|---|---|
 | Klatxt Schnell | `fast` | Qwen3.6-35B-A3B-FP8 | Alibaba (Qwen) | 1 |
 | Klatxt Standard | `assistant` | gpt-oss-120b | OpenAI (offenes Modell) | 1 |
 | Klatxt Deutsch | `german` | Ministral-3-14B-Instruct-2512 | Mistral AI | 1 |
-| Klatxt Pro | `quality` | Qwen3.5-122B-A10B-FP8 | Alibaba (Qwen) | 3 |
+| Klatxt Pro | `quality` | Qwen3.8-27B-NVFP4 | Alibaba (Qwen) | 3 |
 | (Titel) | `classify` | Qwen3.5-0.8B | Alibaba (Qwen) | 0,5 |
 | (Zusammenfassung, intern) | `summary` | Qwen3.6-35B-A3B-FP8 | Alibaba (Qwen) | 1 |
 | (Embeddings, noch ungenutzt) | `embed` | Qwen3-Embedding-8B | Alibaba (Qwen) | 0,5 |

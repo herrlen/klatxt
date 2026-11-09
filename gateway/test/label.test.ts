@@ -21,7 +21,7 @@ describe("KI-Kennzeichnung im Gateway (K2)", () => {
     const res = await post("/v1/chat", chat({ task: "quality" }));
     expectHeaders(res);
     const body = await res.json();
-    expect(body).toMatchObject({ object: "chat.completion", model: "Qwen3.5-122B-A10B-FP8", choices: [{ message: { role: "assistant" } }] });
+    expect(body).toMatchObject({ object: "chat.completion", model: "Qwen3.8-27B-NVFP4", choices: [{ message: { role: "assistant" } }] });
     expect(body.klatxt).toEqual({
       ai_generated: true,
       digital_source_type: "trainedAlgorithmicMedia",
