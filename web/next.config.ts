@@ -2,15 +2,16 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
 
-// Wie emuchat: script-src braucht 'unsafe-inline' (RSC-Payload des App Routers). Keine fremden
-// Hosts – Klatxt lädt nichts von Dritten, auch kein Tracking.
+// Wie emuchat: script-src braucht 'unsafe-inline' (RSC-Payload des App Routers). Einziger weiterer
+// Host: das eigene Matomo (analytics.klatxt.de, cookielos) – sonst lädt Klatxt nichts von Dritten.
+const MATOMO = "https://analytics.klatxt.de";
 const base = [
   "default-src 'self'",
   "SCRIPT",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${MATOMO}`,
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${MATOMO}`,
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -20,9 +21,9 @@ const base = [
   ...(dev ? [] : ["upgrade-insecure-requests"]),
 ];
 
-const script = `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`;
+const script = `script-src 'self' 'unsafe-inline' ${MATOMO}${dev ? " 'unsafe-eval'" : ""}`;
 
-// Überall dieselbe Richtlinie ohne fremde Hosts – auch das Captcha (ALTCHA) ist selbst gehostet.
+// Überall dieselbe Richtlinie – auch das Captcha (ALTCHA) ist selbst gehostet.
 const csp = base
   .map((d) => (d === "SCRIPT" ? script : d === "FRAME" ? "frame-src 'none'" : d))
   .join("; ");

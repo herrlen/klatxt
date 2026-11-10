@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { Matomo } from "@/components/Matomo";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +21,17 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const { MATOMO_URL, MATOMO_SITE_ID } = env();
   return (
     <html lang="de">
-      <body>{children}</body>
+      <body>
+        {children}
+        {MATOMO_URL && MATOMO_SITE_ID && (
+          <Suspense fallback={null}>
+            <Matomo url={MATOMO_URL} siteId={MATOMO_SITE_ID} />
+          </Suspense>
+        )}
+      </body>
     </html>
   );
 }
