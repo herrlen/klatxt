@@ -17,7 +17,7 @@ das den Workspace verbunden hat.
      `tools`, `tool_choice`, `stream`, `max_tokens` … werden durchgereicht. Sperren kommen als 403/429 mit
      `error.code` (`task_not_in_tier`, `quota_exhausted`) und Header `x-klatxt-blocked`.
    - `GET /api/v1/usage` – Tarif, Verbrauch, Rest, erlaubte Modelle, Ende des Zeitraums.
-6. Trennen unter „Konto & Daten → Verbundene Apps“: Schlüssel gilt sofort nicht mehr (401 `invalid_key`).
+6. Trennen unter „Konto & Daten → Verbundene Apps“ oder von der App aus mit `DELETE /api/v1/connection` (Bearer): Schlüssel gilt sofort nicht mehr (401 `invalid_key`).
 
 ## Einstellungen
 
