@@ -1,0 +1,11 @@
+# Platzhalter: jede Adresse zeigt index.html
+DirectoryIndex index.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.html [L]
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Einziger fremder Host: das eigene Matomo (cookielos, tracking.js)
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self' https://analytics.klatxt.de; connect-src https://analytics.klatxt.de; style-src 'unsafe-inline'; img-src 'self' https://analytics.klatxt.de; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+</IfModule>
