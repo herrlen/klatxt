@@ -30,3 +30,14 @@ export function pageName(pathname: string): string {
   for (const [re, , name] of ID_ROUTES) if (re.test(pathname)) return name;
   return NAMES[pathname] ?? "Seite";
 }
+
+/**
+ * Matomo-Einstellungen aus der Umgebung – ohne env(), weil das Layout auch beim Bauen (statische
+ * Fehlerseite) läuft, wo die übrige Umgebung fehlt. Ungültig oder leer = kein Tracking.
+ */
+export function matomoConfig(e: Record<string, string | undefined> = process.env): { url: string; siteId: string } | null {
+  const url = e.MATOMO_URL ?? "";
+  const siteId = e.MATOMO_SITE_ID ?? "";
+  if (!/^https:\/\/[a-z0-9.-]+\/$/.test(url) || !/^\d+$/.test(siteId)) return null;
+  return { url, siteId };
+}

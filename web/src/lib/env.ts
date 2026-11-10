@@ -24,9 +24,7 @@ const schema = z.object({
   MOLLIE_API_URL: z.string().default("https://api.mollie.com/v2"),
   // Rechtstexte im Entwurf (/sicherheit, security.txt): erst nach Anwaltsfreigabe auf true
   LEGAL_PAGES_LIVE: flag,
-  // Matomo (analytics.klatxt.de, cookielos). Leer = kein Tracking (lokal, Tests).
-  MATOMO_URL: z.union([z.url().refine((u) => u.endsWith("/")), z.literal("")]).default(""),
-  MATOMO_SITE_ID: z.string().regex(/^\d*$/).default(""),
+  // MATOMO_URL / MATOMO_SITE_ID liest src/lib/matomo.ts selbst (auch beim Bauen)
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

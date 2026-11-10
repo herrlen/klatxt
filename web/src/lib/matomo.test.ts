@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageName, trackedPath } from "./matomo";
+import { matomoConfig, pageName, trackedPath } from "./matomo";
 
 describe("Matomo – keine Inhalte, keine IDs", () => {
   it("ersetzt IDs von Unterhaltungen, Projekten und Rechnungen", () => {
@@ -17,5 +17,13 @@ describe("Matomo – keine Inhalte, keine IDs", () => {
     expect(pageName("/c/123")).toBe("Unterhaltung");
     expect(pageName("/registrieren")).toBe("Registrieren");
     expect(pageName("/unbekannt")).toBe("Seite");
+  });
+});
+
+describe("Matomo-Einstellungen", () => {
+  it("nur mit https-Adresse und Zahl als ID", () => {
+    expect(matomoConfig({ MATOMO_URL: "https://analytics.klatxt.de/", MATOMO_SITE_ID: "2" })).toEqual({ url: "https://analytics.klatxt.de/", siteId: "2" });
+    expect(matomoConfig({})).toBeNull();
+    expect(matomoConfig({ MATOMO_URL: "http://x/", MATOMO_SITE_ID: "2" })).toBeNull();
   });
 });
