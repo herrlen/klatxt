@@ -364,3 +364,30 @@ export const billingPayment = pgTable(
   },
   (t) => [index("billing_payment_user_idx").on(t.userId), uniqueIndex("billing_payment_invoice_idx").on(t.invoiceNumber)],
 );
+
+/**
+ * Verbundene Apps (z. B. ein emuchat-Workspace): dürfen über /api/v1 mit dem Kontingent des Kontos
+ * fragen. Gespeichert sind nur Hashes von Code und Schlüssel; der Schlüssel selbst geht einmal an die App.
+ * Klatxt speichert keine Inhalte der Anfragen. Geht mit dem Konto.
+ */
+export const appConnection = pgTable(
+  "app_connection",
+  {
+    id: id().primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    app: varchar({ length: 32 }).notNull(),
+    /** Was die App verbindet, z. B. der Workspace-Name – nur zur Anzeige */
+    label: varchar({ length: 120 }).notNull(),
+    /** Einmal-Code (SHA-256) zwischen Zustimmung und Abholung, 5 Minuten gültig */
+    codeHash: varchar({ length: 64 }),
+    codeExpiresAt: ts(),
+    /** Zugangsschlüssel (SHA-256); null, solange der Code nicht eingelöst ist */
+    keyHash: varchar({ length: 64 }),
+    createdAt: ts().notNull().defaultNow(),
+    lastUsedAt: ts(),
+    revokedAt: ts(),
+  },
+  (t) => [uniqueIndex("app_connection_code_idx").on(t.codeHash), uniqueIndex("app_connection_key_idx").on(t.keyHash), index("app_connection_user_idx").on(t.userId)],
+);

@@ -95,6 +95,19 @@ export async function chatOnce(opts: { tenant: string; task: string; messages: C
   return data.choices?.[0]?.message?.content ?? "";
 }
 
+/**
+ * Chat für verbundene Apps (/api/v1): Anfrage wie OpenAI, gebucht auf das Konto. Gibt die Antwort des
+ * Gateways unverändert zurück (auch Fehler und Streams) – der Aufrufer reicht sie weiter.
+ */
+export async function chatProxy(tenant: string, body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
+  return fetch(new URL("/v1/chat", env().GATEWAY_URL), {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ ...body, app: "klatxt", tenant_id: tenant }),
+    signal,
+  });
+}
+
 export async function usage(tenant: string): Promise<Usage> {
   const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/usage`, env().GATEWAY_URL), {
     headers: headers(),

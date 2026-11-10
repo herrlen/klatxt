@@ -5,6 +5,8 @@ import { getSettings } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
 import { TIER_LABEL } from "@/lib/billing/plans";
 import { hasBusiness } from "@/lib/billing/service";
+import { listConnections } from "@/lib/connect";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AccountPanel } from "./AccountPanel";
@@ -30,6 +32,7 @@ export default async function KontoPage() {
     listMemories(user.id),
     getBillingProfile(user.id),
   ]);
+  const apps = await listConnections(user.id);
   const business = await hasBusiness(user.id, quota?.tier);
 
   return (
@@ -67,6 +70,10 @@ export default async function KontoPage() {
 
       <BillingProfilePanel profile={firma} avLive={env().LEGAL_PAGES_LIVE} business={business} />
 
+      <ConnectionsPanel
+        initial={apps.map((a) => ({ ...a, createdAt: a.createdAt.toISOString(), lastUsedAt: a.lastUsedAt?.toISOString() ?? null }))}
+      />
+
       <MemoryPanel
         enabled={memOn}
         limit={memoryLimit(quota?.tier)}
@@ -78,6 +85,7 @@ export default async function KontoPage() {
       <section className="rounded-2xl border border-line bg-bubble p-5 text-sm text-muted">
         <h2 className="font-semibold text-fg">Was Klatxt speichert</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Verbundene Apps: Name, Zeitpunkte und ein Hash des Schlüssels – keine Inhalte ihrer Anfragen.</li>
           <li>Dein Konto (Name, E-Mail, Passwort als Argon2id-Hash) und deine Anmeldungen.</li>
           <li>Deine Unterhaltungen – bis du sie löschst oder ihre Löschfrist abläuft. Im Vergessen-Modus nichts.</li>
           <li>Deine Projekte (Anweisungen, Text deiner Dateien, Skills) – bis du sie löschst.</li>

@@ -25,6 +25,10 @@ const schema = z.object({
   // Rechtstexte im Entwurf (/sicherheit, security.txt): erst nach Anwaltsfreigabe auf true
   LEGAL_PAGES_LIVE: flag,
   // MATOMO_URL / MATOMO_SITE_ID liest src/lib/matomo.ts selbst (auch beim Bauen)
+  // Verbundene Apps (/verbinden, /api/v1): je App die genaue Rückkehr-Adresse und ein gemeinsames
+  // Geheimnis zum Einlösen des Codes. Leer = App kann sich nicht verbinden.
+  CONNECT_EMUCHAT_REDIRECT: z.string().default(""),
+  CONNECT_EMUCHAT_SECRET: z.string().default(""),
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

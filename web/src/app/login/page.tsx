@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Alert, AuthShell } from "@/components/AuthShell";
 import { registrationOpen } from "@/lib/auth";
 import { env } from "@/lib/env";
+import { safeNext } from "@/lib/connect-rules";
 import { currentUser } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
@@ -14,8 +15,9 @@ const NOTICES: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  if (await currentUser()) redirect("/");
   const params = await searchParams;
+  const next = safeNext(params.next);
+  if (await currentUser()) redirect(next);
   const notice = Object.keys(NOTICES).find((k) => k in params);
   const open = registrationOpen();
   return (
@@ -30,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Alert>Der Bestätigungslink ist ungültig oder abgelaufen. Melde dich an, um einen neuen zu bekommen.</Alert>
         </div>
       )}
-      <LoginForm />
+      <LoginForm next={next} />
       <div className="mt-6 flex flex-col items-center gap-2 text-sm">
         <Link href="/passwort-vergessen" className="text-muted underline">
           Passwort vergessen?

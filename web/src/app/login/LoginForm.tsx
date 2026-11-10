@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert, authPost, buttonClass, inputClass } from "@/components/AuthShell";
 
-export function LoginForm() {
+export function LoginForm({ next = "/" }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
@@ -19,7 +19,7 @@ export function LoginForm() {
     const res = await authPost("/sign-in/email", { email, password: String(form.get("password") ?? "") });
     setBusy(false);
     if (res.ok) {
-      window.location.href = "/";
+      window.location.href = next;
       return;
     }
     if (res.code === "EMAIL_NOT_VERIFIED") setUnverified(email);
