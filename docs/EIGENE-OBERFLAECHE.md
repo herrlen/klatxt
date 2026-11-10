@@ -12,8 +12,8 @@ kleine Teams). Fünf Dinge machen Klatxt anders:
 1. **Vorlagen als Formulare, nicht als Prompts.** Produkttext, SEO, Social-Post, E-Mail, Gegenrede:
    Man füllt Felder aus (Produkt, Zielgruppe, Ton), Klatxt schreibt. Danach geht es im Chat weiter.
    Ergebnisse lassen sich als **Entwurf** mit Versionen speichern.
-2. **„Klatxt wählt“.** Standardmäßig sucht Klatxt das Modell selbst aus: Kurzes und Einfaches geht an
-   „Schnell“, Längeres an „Standard“ (ab Plus). Das spart Kontingent. Wer will, wählt selbst.
+2. **„Klatxt wählt“.** Vorauswahl; nimmt seit 10.11.2026 immer „Schnell“ (Len). Das spart Kontingent.
+   „Standard“, „Deutsch“ und „Pro“ wählt man selbst.
 3. **Ehrliches Kontingent.** Unter jeder Antwort steht, was sie gekostet hat („≈ 1.200 Credits“). Oben zeigt
    ein Balken den Rest des Tages bzw. Monats. Keine Überraschungen, kein „Limit erreicht“ aus heiterem Himmel.
 4. **Datenschutz als Funktion, nicht als Fußnote.** Ein *Vergessen-Modus* speichert nichts. Jeder Chat

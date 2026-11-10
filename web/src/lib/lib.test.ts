@@ -8,23 +8,15 @@ const PLUS = ["fast", "assistant", "german", "classify"];
 const FREE = ["fast", "classify"];
 
 describe("Klatxt wählt", () => {
-  it("nimmt für kurze Alltagsfragen „Schnell“", () => {
+  it("nimmt immer „Schnell“ – auch bei langen, anspruchsvollen Fragen und mit Plus/Pro", () => {
     expect(chooseTask("Wie spät ist es in Tokio?", 1, PLUS)).toBe("fast");
+    expect(chooseTask("Analysiere bitte die Vor- und Nachteile von Dropshipping.", 1, PLUS)).toBe("fast");
+    expect(chooseTask("x".repeat(700), 9, PLUS)).toBe("fast");
+    expect(resolveTask("auto", "x".repeat(5000), 20, [...PLUS, "quality"])).toBe("fast");
   });
 
-  it("nimmt für anspruchsvolle Aufgaben „Standard“, wenn der Tarif es hat", () => {
-    expect(chooseTask("Analysiere bitte die Vor- und Nachteile von Dropshipping.", 1, PLUS)).toBe("assistant");
-    expect(chooseTask("x".repeat(700), 1, PLUS)).toBe("assistant");
-    expect(chooseTask("Und jetzt?", 9, PLUS)).toBe("assistant");
-    expect(chooseTask("Was macht dieser Code?\n```js\nfoo()\n```", 1, PLUS)).toBe("assistant");
-  });
-
-  it("bleibt bei Free immer bei „Schnell“", () => {
-    expect(chooseTask("Analysiere ausführlich meinen Businessplan.", 1, FREE)).toBe("fast");
-  });
-
-  it("wählt „Pro“ nie von selbst, eine bewusste Wahl bleibt bestehen", () => {
-    expect(resolveTask("auto", "x".repeat(5000), 20, [...PLUS, "quality"])).toBe("assistant");
+  it("eine bewusste Wahl bleibt bestehen", () => {
+    expect(resolveTask("assistant", "Hallo", 1, PLUS)).toBe("assistant");
     expect(resolveTask("quality", "Hallo", 1, FREE)).toBe("quality");
   });
 });

@@ -6,9 +6,8 @@ import { likePattern, snippetOf } from "./search";
 describe("Code-Bereich", () => {
   const PLUS = ["fast", "assistant", "german"];
 
-  it("„Klatxt wählt“ nimmt im Code-Bereich Standard, sofern der Tarif es hat", () => {
-    expect(chooseTask("hallo", 1, PLUS, "code")).toBe("assistant");
-    expect(chooseTask("hallo", 1, ["fast"], "code")).toBe("fast");
+  it("„Klatxt wählt“ nimmt auch im Code-Bereich „Schnell“", () => {
+    expect(chooseTask("hallo", 1, PLUS, "code")).toBe("fast");
     expect(chooseTask("hallo", 1, PLUS, "chat")).toBe("fast");
     expect(resolveTask("german", "hallo", 1, PLUS, "code")).toBe("german");
   });

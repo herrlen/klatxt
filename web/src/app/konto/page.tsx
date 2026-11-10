@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AppShell } from "@/components/AppShell";
+import { loadShell } from "@/lib/shell";
 import { getSettings } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
 import { requireUser } from "@/lib/session";
@@ -17,6 +18,7 @@ const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "sh
 
 export default async function KontoPage() {
   const user = await requireUser();
+  const shell = await loadShell();
   const [settings, quota, memOn, memories] = await Promise.all([
     getSettings(user.id),
     usage(user.id).catch((): Usage | null => null),
@@ -25,15 +27,8 @@ export default async function KontoPage() {
   ]);
 
   return (
+    <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive}>
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Logo className="size-7" /> Klatxt
-        </Link>
-        <Link href="/" className="text-sm text-muted underline">
-          Zurück zum Chat
-        </Link>
-      </header>
 
       <h1 className="text-2xl font-semibold">Konto &amp; Daten</h1>
 
@@ -89,5 +84,6 @@ export default async function KontoPage() {
         </p>
       </section>
     </main>
+    </AppShell>
   );
 }

@@ -183,6 +183,22 @@ durchsucht statt gekürzt; Export und Löschung umfassen beides.
 
 ✅ Live.
 
+### Sprint 8 – Nach der Öffnung der Registrierung (Plan vom 10.11.2026)
+Registrierung ist seit 10.11. offen (Lens Freigabe), nur Free. Reihenfolge nach Aufwand und Abhängigkeit:
+
+| # | Punkt | Wer | Aufwand | Hängt an |
+| --- | --- | --- | --- | --- |
+| 8.1 | **Navigation bleibt sichtbar**: Projektseite `/p/[id]` (und Konto, Tarife) mit derselben linken Leiste wie der Chat | Claude | klein | – |
+| 8.2 | **„Klatxt wählt“ als Vorauswahl, nimmt „Schnell“** (Auslegung klären, s. u.) | Claude | klein | Lens Antwort |
+| 8.3 | **Firmendaten im Konto**: „Ich nutze Klatxt für meine Firma“ – Firmenname, Anschrift, USt-ID (Format prüfen); erscheinen auf Rechnungen (§ 14 UStG statt Kleinbetragsrechnung); Preise weiter brutto | Claude | mittel | – |
+| 8.4 | **AV-Vertrag (Art. 28 DSGVO)** als Entwurf + Download im Konto für Firmen; Unterauftragnehmer: mittwald (Hosting + KI), Mollie, SMTP-Anbieter | Claude → Anwalt | mittel | 8.3 |
+| 8.5 | **Mollie einrichten**: Website-Profil chat.klatxt.de im Konto der Studio Luy UG, Testschlüssel in `deploy/.env` → Testlauf in Produktion; live erst mit Rechtstexten + Lens OK (`BILLING_LIVE=true`) | Len, dann Claude | klein | Testschlüssel; live: 8.7 |
+| 8.6 | **Google-Anmeldung**: OAuth-Client in der Google Cloud Console (Typ Webanwendung, Weiterleitung `https://chat.klatxt.de/api/auth/callback/google`), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` in `deploy/.env`; Knopf auf Anmelden/Registrieren, Zustimmung zu Bedingungen bleibt Pflicht, Konto-Verknüpfung bei gleicher E-Mail | Len, dann Claude | klein–mittel | Client-Daten; Datenschutz nennt Google |
+| 8.7 | **Website klatxt.de**: Landingpage statt „bald verfügbar“ (Sprint 5) **mit Impressum, Datenschutzerklärung, Nutzungsbedingungen**; das Anmeldeformular verlinkt sie bereits. Klären, wo klatxt.de heute ausgeliefert wird (alte klatxt-App – Matomo hängt daran, nicht löschen) | Claude → Anwalt | mittel–groß | Lens Inhalte/Bilder |
+
+Außerdem offen: D2 ausrollen (`662bf63`), App-Budget im Gateway anheben (1 Mio./Monat, 10 Anfragen/Min. für alle).
+Team/B2B mit mehreren Nutzern bleibt im Backlog.
+
 **Backlog:** Team/B2B · Credit-Pakete · Websuche · Agenten/MCP-Konnektoren (Shopify, WooCommerce, wawisys) · PWA ·
 Analytics mit Consent · emuchat von `callClaude()`/eigenem `ai_usage` aufs Gateway umziehen (ADR 003)
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AppShell } from "@/components/AppShell";
+import { loadShell } from "@/lib/shell";
 import { billingProvider, currentSubscription, listInvoices, processPayment } from "@/lib/billing/service";
 import { euro, INTERVAL_LABEL, PLAN_LABEL } from "@/lib/billing/plans";
 import { db } from "@/db";
@@ -32,6 +33,7 @@ async function afterCheckout(userId: string, subId: string) {
 
 export default async function TarifePage({ searchParams }: { searchParams: Promise<{ abo?: string }> }) {
   const user = await requireUser();
+  const shell = await loadShell();
   const { abo } = await searchParams;
   const returned = abo && /^[0-9a-f-]{36}$/.test(abo) ? await afterCheckout(user.id, abo) : null;
   const [sub, invoices, tier] = await Promise.all([
@@ -44,15 +46,8 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
   const provider = billingProvider();
 
   return (
+    <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive}>
     <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Logo className="size-7" /> Klatxt
-        </Link>
-        <Link href="/" className="text-sm text-muted underline">
-          Zurück zum Chat
-        </Link>
-      </header>
 
       <h1 className="text-2xl font-semibold">Tarif &amp; Abo</h1>
 
@@ -117,5 +112,6 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
         </section>
       )}
     </main>
+    </AppShell>
   );
 }

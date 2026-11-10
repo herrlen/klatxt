@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Logo } from "@/components/Logo";
+import { AppShell } from "@/components/AppShell";
+import { loadShell } from "@/lib/shell";
 import { usage } from "@/lib/gateway";
 import {
   estimateCredits,
@@ -31,6 +31,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
+  const shell = await loadShell();
   const { id } = await params;
   const p = await getProject(user.id, id);
   if (!p) notFound();
@@ -57,15 +58,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const skillChars = Math.max(0, (codeCtx?.text.length ?? 0) - (ctx?.text.length ?? 0));
 
   return (
+    <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive} activeProjectId={p.id}>
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Logo className="size-7" /> Klatxt
-        </Link>
-        <Link href="/" className="text-sm text-muted underline">
-          Zurück zum Chat
-        </Link>
-      </header>
       <ProjectPanel
         project={{ id: p.id, name: p.name, instructions: p.instructions }}
         files={files.map((f) => ({
@@ -104,5 +98,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         }}
       />
     </main>
+    </AppShell>
   );
 }
