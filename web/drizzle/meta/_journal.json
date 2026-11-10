@@ -78,6 +78,13 @@
       "when": 1794295943781,
       "tag": "0010_bedeutungssuche",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794336500311,
+      "tag": "0011_firmendaten",
+      "breakpoints": true
     }
   ]
 }

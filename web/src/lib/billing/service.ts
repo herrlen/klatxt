@@ -2,13 +2,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { billingCustomer, billingPayment, billingSubscription, invoiceSeq } from "@/db/schema";
+import { billingCustomer, billingPayment, billingProfile, billingSubscription, invoiceSeq } from "@/db/schema";
 import { env } from "@/lib/env";
 import { forgetTenant, setTier } from "@/lib/gateway";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { decide, type SubRow } from "./logic";
 import { mollie } from "./mollie";
 import { description, euro, PRICES, type Interval, type Plan } from "./plans";
+import { recipientText } from "./profile-rules";
 import type { BillingProvider } from "./provider";
 
 /** Schaltet Bezahlen frei: Flag + Schlüssel; live nur mit BILLING_LIVE (Lens Freigabe). */
@@ -172,11 +173,17 @@ export async function processPayment(paymentId: string): Promise<string> {
     const action = decide(p, sub, row.status === "paid", now);
 
     // Zahlungszeile immer auf den Stand des Anbieters bringen; Rechnung beim ersten „bezahlt“
-    const invoiceNumber =
-      p.status === "paid" && !row.invoiceNumber ? await nextInvoiceNumber(tx, p.paidAt ?? now) : row.invoiceNumber;
+    const newInvoice = p.status === "paid" && !row.invoiceNumber;
+    const invoiceNumber = newInvoice ? await nextInvoiceNumber(tx, p.paidAt ?? now) : row.invoiceNumber;
+    // Firmendaten zum Zeitpunkt der Rechnung festhalten – spätere Änderungen ändern die Rechnung nicht
+    let recipient = row.recipient;
+    if (newInvoice) {
+      const [bp] = await tx.select().from(billingProfile).where(eq(billingProfile.userId, row.userId)).limit(1);
+      recipient = bp ? recipientText({ ...bp, country: "DE" }) : null;
+    }
     await tx
       .update(billingPayment)
-      .set({ status: p.status, chargedBackCents: p.chargedBackCents, paidAt: p.paidAt ?? row.paidAt, invoiceNumber, updatedAt: now })
+      .set({ status: p.status, chargedBackCents: p.chargedBackCents, paidAt: p.paidAt ?? row.paidAt, invoiceNumber, recipient, updatedAt: now })
       .where(eq(billingPayment.id, row.id));
 
     if (!s || action.kind === "ignore") return action.kind === "ignore" ? action.reason : "ok";

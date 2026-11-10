@@ -172,6 +172,7 @@ export async function exportUserData(userId: string) {
     kennzeichnung: EXPORT_KENNZEICHNUNG,
     konto: u ?? null,
     einstellungen: await getSettings(userId),
+    firmendaten: await (await import("@/lib/billing/profile")).getBillingProfile(userId),
     projekte: await exportProjects(userId),
     skill_protokoll: await exportSkillAudit(userId),
     gedaechtnis: await (await import("@/lib/memories")).exportMemories(userId),

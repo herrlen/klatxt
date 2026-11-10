@@ -12,7 +12,8 @@ const dateDe = (d: Date) => new Intl.DateTimeFormat("de-DE", { dateStyle: "long"
 
 /**
  * Rechnung als Kleinbetragsrechnung (§ 33 UStDV, bis 250 € brutto): Leistender, Datum, Leistung,
- * Bruttobetrag und Steuersatz. Alle Klatxt-Preise liegen darunter. Zum Speichern: Drucken → PDF.
+ * Bruttobetrag und Steuersatz. Alle Klatxt-Preise liegen darunter. Mit Firmendaten (Konto) steht
+ * zusätzlich der Empfänger darauf – Stand zum Zeitpunkt der Rechnung. Zum Speichern: Drucken → PDF.
  */
 export default async function RechnungPage({ params }: { params: Promise<{ nr: string }> }) {
   const user = await requireUser();
@@ -38,7 +39,14 @@ export default async function RechnungPage({ params }: { params: Promise<{ nr: s
         </div>
       </div>
 
-      <p className="mt-8">Rechnung an: {user.email}</p>
+      <div className="mt-8">
+        <p className="text-muted">Rechnung an:</p>
+        {inv.recipient ? (
+          inv.recipient.split("\n").map((l) => <p key={l}>{l}</p>)
+        ) : (
+          <p>{user.email}</p>
+        )}
+      </div>
 
       <table className="mt-6 w-full border-collapse">
         <thead>

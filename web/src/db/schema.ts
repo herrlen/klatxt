@@ -318,6 +318,23 @@ export const billingSubscription = pgTable(
   (t) => [index("billing_subscription_user_idx").on(t.userId), index("billing_subscription_provider_idx").on(t.providerSubscriptionId)],
 );
 
+/**
+ * Rechnungsangaben für Firmen (freiwillig). Erscheinen auf neuen Rechnungen; ältere Rechnungen
+ * behalten den Stand von damals (billing_payment.recipient). Geht mit dem Konto.
+ */
+export const billingProfile = pgTable("billing_profile", {
+  userId: id()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  company: varchar({ length: 160 }).notNull(),
+  street: varchar({ length: 160 }).notNull(),
+  postalCode: varchar({ length: 10 }).notNull(),
+  city: varchar({ length: 80 }).notNull(),
+  country: varchar({ length: 2 }).notNull().default("DE"),
+  vatId: varchar({ length: 20 }),
+  updatedAt: ts().notNull().defaultNow(),
+});
+
 export const invoiceSeq = pgSequence("billing_invoice_seq", { startWith: 1 });
 
 /**
@@ -340,6 +357,8 @@ export const billingPayment = pgTable(
     chargedBackCents: integer().notNull().default(0),
     paidAt: ts(),
     invoiceNumber: varchar({ length: 32 }),
+    /** Rechnungsempfänger (Firma) zum Zeitpunkt der Rechnung – bleibt wie die Rechnung erhalten */
+    recipient: text(),
     createdAt: ts().notNull().defaultNow(),
     updatedAt: ts().notNull().defaultNow(),
   },

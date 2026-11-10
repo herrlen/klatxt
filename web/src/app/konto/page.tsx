@@ -3,9 +3,12 @@ import { AppShell } from "@/components/AppShell";
 import { loadShell } from "@/lib/shell";
 import { getSettings } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
+import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AccountPanel } from "./AccountPanel";
 import { MemoryPanel } from "./MemoryPanel";
+import { BillingProfilePanel } from "./BillingProfilePanel";
+import { getBillingProfile } from "@/lib/billing/profile";
 import { listMemories, memoryEnabled } from "@/lib/memories";
 import { memoryLimit } from "@/lib/memory-rules";
 
@@ -19,11 +22,12 @@ const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "sh
 export default async function KontoPage() {
   const user = await requireUser();
   const shell = await loadShell();
-  const [settings, quota, memOn, memories] = await Promise.all([
+  const [settings, quota, memOn, memories, firma] = await Promise.all([
     getSettings(user.id),
     usage(user.id).catch((): Usage | null => null),
     memoryEnabled(user.id),
     listMemories(user.id),
+    getBillingProfile(user.id),
   ]);
 
   return (
@@ -59,6 +63,8 @@ export default async function KontoPage() {
         </dl>
       </section>
 
+      <BillingProfilePanel profile={firma} avLive={env().LEGAL_PAGES_LIVE} />
+
       <MemoryPanel
         enabled={memOn}
         limit={memoryLimit(quota?.tier)}
@@ -73,6 +79,7 @@ export default async function KontoPage() {
           <li>Dein Konto (Name, E-Mail, Passwort als Argon2id-Hash) und deine Anmeldungen.</li>
           <li>Deine Unterhaltungen – bis du sie löschst oder ihre Löschfrist abläuft. Im Vergessen-Modus nichts.</li>
           <li>Deine Projekte (Anweisungen, Text deiner Dateien, Skills) – bis du sie löschst.</li>
+          <li>Wenn du Klatxt für eine Firma nutzt: Firmenname, Anschrift und USt-IdNr. für Rechnungen.</li>
           <li>Dein Gedächtnis – nur Einträge, die du selbst gespeichert hast; genutzt nur, wenn es eingeschaltet ist.</li>
           <li>
             Für die Abrechnung: wie viele Credits du wann mit welchem Modell verbraucht hast – ohne Inhalte.
