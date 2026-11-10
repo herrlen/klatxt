@@ -198,7 +198,7 @@ Registrierung ist seit 10.11. offen (Lens Freigabe), nur Free. Reihenfolge nach 
 
 Außerdem offen: D2 ausrollen (`662bf63`), App-Budget im Gateway anheben (1 Mio./Monat, 10 Anfragen/Min. für alle).
 Team/B2B mit mehreren Nutzern bleibt im Backlog.
-Matomo (10.11.): cookielos in chat.klatxt.de (Website-ID 2, ohne IDs/Titel) und im Platzhalter klatxt.de (`deploy/platzhalter/`, Upload per SSH nach Lens OK).
+Matomo (10.11.): cookielos in chat.klatxt.de (Website-ID 2, ohne IDs/Titel) und im Platzhalter klatxt.de (`deploy/platzhalter/`, auf dem Server seit 10.11., Sicherung `platzhalter.bak-2026-11-10`).
 
 **Backlog:** Team/B2B · Credit-Pakete · Websuche · Agenten/MCP-Konnektoren (Shopify, WooCommerce, wawisys) · PWA ·
 Analytics mit Consent · emuchat von `callClaude()`/eigenem `ai_usage` aufs Gateway umziehen (ADR 003)
