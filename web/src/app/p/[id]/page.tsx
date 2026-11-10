@@ -14,6 +14,7 @@ import {
   SEARCH_BUDGET_CHARS,
 } from "@/lib/project-context";
 import {
+  embeddingProgress,
   getProject,
   listFiles,
   listSkillAudit,
@@ -49,6 +50,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   // Dateisuche (ab Plus): große Projekte werden pro Frage durchsucht statt gekürzt
   const fileChars = files.reduce((n, f) => n + f.chars, 0);
   const searched = (tier === "plus" || tier === "pro") && fileChars > FULL_CONTEXT_FILE_CHARS;
+  const meaning = searched ? await embeddingProgress(p.id) : null;
   const cap = (n: number) => (searched ? Math.min(n, p.instructions.length + SEARCH_BUDGET_CHARS + 2_000) : n);
   const usedChars = cap(ctx?.text.length ?? 0);
   /** Was im Code-Bereich zusätzlich mitgeht: die aktiven Skills */
@@ -89,6 +91,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         creditsPerMessage={estimateCredits(usedChars)}
         codeCreditsPerMessage={estimateCredits(usedChars + skillChars)}
         searched={searched}
+        meaning={meaning}
         fileChars={fileChars}
         truncated={ctx?.truncated ?? false}
         limits={{

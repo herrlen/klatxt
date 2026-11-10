@@ -135,6 +135,20 @@ describe("Mock-Modus: embed, transcribe, ocr", () => {
     expect(store.rows[0]!.weighted_tokens).toBe(body.usage.prompt_tokens * 0.5);
   });
 
+  it("/v1/embed reicht dimensions an mittwald durch", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const { post } = setup({
+      transport: async (path, init) => {
+        seen.push(JSON.parse(String(init.body)));
+        return mockTransport(path, init);
+      },
+    });
+    const res = await post("/v1/embed", { app: "wawisys", tenant_id: "t", input: ["Leinen"], dimensions: 1024 });
+    expect(seen[0]).toEqual({ model: "Qwen3-Embedding-8B", input: ["Leinen"], dimensions: 1024 });
+    expect((await res.json()).data[0].embedding).toHaveLength(1024);
+    expect((await post("/v1/embed", { app: "wawisys", tenant_id: "t", input: ["x"], dimensions: 5 })).status).toBe(400);
+  });
+
   it("/v1/transcribe schickt die Datei als multipart und gibt Text zurück", async () => {
     const { post, store } = setup();
     const audio = Buffer.from("RIFF....WAVEfmt ").toString("base64");

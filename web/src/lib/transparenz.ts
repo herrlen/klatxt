@@ -14,8 +14,9 @@ export const BASISMODELLE: { task: Task; basis: string; hersteller: string }[] =
 /** Hilfsmodelle, die keine Antworten an Nutzer schreiben bzw. Eingaben nur umwandeln (K3). */
 export const HILFSMODELLE = [
   { zweck: "Titel für Unterhaltungen", basis: "Qwen3.5-0.8B", hersteller: "Alibaba (Qwen)" },
+  { zweck: "Bedeutungssuche in Projektdateien (ab Plus)", basis: "Qwen3-Embedding-8B", hersteller: "Alibaba (Qwen)" },
   { zweck: "Texterkennung in Bildern (OCR, geplant)", basis: "GLM-OCR", hersteller: "Zhipu AI" },
   { zweck: "Spracheingabe (geplant)", basis: "Whisper large-v3 turbo", hersteller: "OpenAI (offenes Modell)" },
 ];
 
-export const SICHERHEIT_STAND = "08.11.2026";
+export const SICHERHEIT_STAND = "10.11.2026";

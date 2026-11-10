@@ -64,6 +64,24 @@ export async function chatStream(opts: {
   return res.body;
 }
 
+/** Vektoren für die Bedeutungssuche (Reihenfolge wie `input`). */
+export async function embed(opts: { tenant: string; input: string[]; dimensions: number }): Promise<number[][]> {
+  const res = await fetch(new URL("/v1/embed", env().GATEWAY_URL), {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ app: "klatxt", tenant_id: opts.tenant, input: opts.input, dimensions: opts.dimensions, priority: "low" }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) return fail(res);
+  const data = (await res.json()) as { data?: { index: number; embedding: number[] }[] };
+  const out: number[][] = [];
+  for (const d of data.data ?? []) out[d.index] = d.embedding;
+  if (out.length !== opts.input.length || out.some((v) => !Array.isArray(v))) {
+    throw new GatewayError(502, "embed_incomplete", "Unvollständige Antwort beim Einbetten");
+  }
+  return out;
+}
+
 /** Kurze Antwort ohne Stream (z. B. Titel). */
 export async function chatOnce(opts: { tenant: string; task: string; messages: ChatMessage[] }): Promise<string> {
   const res = await fetch(new URL("/v1/chat", env().GATEWAY_URL), {

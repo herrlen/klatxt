@@ -77,7 +77,7 @@ sind zufällig.
 | G1, G2, G4–G6 Gedächtnis | ✅ `95045ab`, live seit 08.11.2026 (Entscheidungen 1–3 wie empfohlen; im Projekt-Chat wählt „Merken“ zwischen Gedächtnis und Projektanweisungen) |
 | D1 Volltextsuche | ✅ gebaut 08.11.2026 – ab Plus, ab 20.000 Zeichen Dateitext; 50 Dateien / 1 Mio. Zeichen je Projekt; PDF mit Seitenangabe (neue Uploads), Excel mit Zeilenbereich; Quellen unter der Antwort („Durchsucht: …“) |
 | G3 Vorschläge | offen – nach dem AI-Hosting-Schlüssel |
-| D2 Bedeutungssuche | offen – nach dem AI-Hosting-Schlüssel |
+| D2 Bedeutungssuche | ✅ gebaut 10.11.2026 – **ohne pgvector**: Vektoren (1.024 Dim., mittwald kürzt per `dimensions`) als `bytea` in `project_chunk.embedding`, Vergleich in der App (ein Projekt ≤ ≈ 700 Abschnitte); hybrid mit Volltext per RRF; Einbetten im Hintergrund nach Upload und nach Fragen, gebucht auf den Tenant der Person; ohne Vektoren bzw. bei Fehlern bleibt es beim Volltext |
 
 ## Empfohlene Reihenfolge
 

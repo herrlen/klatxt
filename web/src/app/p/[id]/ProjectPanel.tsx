@@ -18,6 +18,8 @@ type Props = {
   codeCreditsPerMessage: number;
   /** Dateisuche aktiv: pro Frage gehen nur passende Abschnitte mit */
   searched: boolean;
+  /** Bedeutungssuche: eingebettete Abschnitte (null = keine Dateisuche) */
+  meaning: { total: number; embedded: number } | null;
   fileChars: number;
   truncated: boolean;
   limits: { files: number; instructions: number; context: number; skills: number; skillChars: number; projectChars: number };
@@ -205,8 +207,16 @@ export function ProjectPanel(props: Props) {
           {props.searched ? (
             <>
               <strong className="font-medium text-fg">Dateisuche aktiv:</strong> {fmt.format(props.fileChars)} Zeichen Dateitext –
-              Klatxt sucht pro Frage die passenden Abschnitte heraus und nennt Datei und Seite. Projektwissen pro Nachricht:
-              höchstens ≈ {fmt.format(props.creditsPerMessage)} Credits (bei „Klatxt Pro“ das Dreifache).
+              Klatxt sucht pro Frage die passenden Abschnitte heraus – nach Wörtern und nach Bedeutung („Rücksendung“ findet
+              auch „Retoure“) – und nennt Datei und Seite. Projektwissen pro Nachricht: höchstens ≈{" "}
+              {fmt.format(props.creditsPerMessage)} Credits (bei „Klatxt Pro“ das Dreifache).
+              {props.meaning && props.meaning.embedded < props.meaning.total && (
+                <>
+                  {" "}
+                  Bedeutungssuche wird vorbereitet: {fmt.format(props.meaning.embedded)} von {fmt.format(props.meaning.total)}{" "}
+                  Abschnitten – bis dahin sucht Klatxt nach Wörtern.
+                </>
+              )}
             </>
           ) : (
             <>

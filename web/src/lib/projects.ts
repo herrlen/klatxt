@@ -1,9 +1,11 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { conversation, project, projectChunk, projectFile, projectSkill, skillAudit } from "@/db/schema";
 import { chunkText, orQuery } from "@/lib/chunk";
+import { embed, GatewayError } from "@/lib/gateway";
+import { EMBED_BATCH, EMBED_DIM, fuse, normalize, packVector, queryText, topBySimilarity, unpackVector } from "@/lib/semantic";
 import {
   buildProjectContext,
   FULL_CONTEXT_FILE_CHARS,
@@ -107,48 +109,148 @@ export async function ensureChunks(projectId: string) {
   for (const f of missing) await insertChunks(projectId, f.id, f.kind, f.content);
 }
 
-/**
- * Volltextsuche (deutsch) über die Abschnitte eines Projekts: die besten Abschnitte bis zum Budget,
- * in Datei- und Abschnittsreihenfolge. Ohne Treffer: der Anfang jeder Datei.
- */
-export async function searchChunks(projectId: string, question: string, budget = SEARCH_BUDGET_CHARS): Promise<ContextExcerpt[]> {
-  await ensureChunks(projectId);
+type ChunkRow = { id: string; name: string; label: string; text: string; fileAt: Date; idx: number };
+
+const chunkCols = {
+  id: projectChunk.id,
+  name: projectFile.name,
+  label: projectChunk.label,
+  text: projectChunk.text,
+  fileAt: projectFile.createdAt,
+  idx: projectChunk.idx,
+};
+
+/** Volltext (deutsch): die besten 40 Abschnitte, beste zuerst. */
+async function textRanked(projectId: string, question: string): Promise<string[]> {
   const q = orQuery(question);
-  const rank = q ? sql<number>`ts_rank_cd(${projectChunk.tsv}, to_tsquery('german', ${q}))` : null;
-  const rows =
-    q && rank
-      ? await db()
-          .select({
-            name: projectFile.name,
-            label: projectChunk.label,
-            text: projectChunk.text,
-            fileAt: projectFile.createdAt,
-            idx: projectChunk.idx,
-            rank: rank.mapWith(Number),
-          })
-          .from(projectChunk)
-          .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
-          .where(and(eq(projectChunk.projectId, projectId), sql`${projectChunk.tsv} @@ to_tsquery('german', ${q})`))
-          .orderBy(desc(rank))
-          .limit(40)
-      : [];
-  let picked = rows;
-  if (picked.length === 0) {
-    // Nichts gefunden: von jeder Datei den Anfang, damit Klatxt wenigstens weiß, worum es geht
-    picked = (
-      await db()
-        .select({ name: projectFile.name, label: projectChunk.label, text: projectChunk.text, fileAt: projectFile.createdAt, idx: projectChunk.idx })
-        .from(projectChunk)
-        .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
-        .where(and(eq(projectChunk.projectId, projectId), eq(projectChunk.idx, 0)))
-        .orderBy(asc(projectFile.createdAt))
-    ).map((r) => ({ ...r, rank: 0 }));
+  if (!q) return [];
+  const rank = sql<number>`ts_rank_cd(${projectChunk.tsv}, to_tsquery('german', ${q}))`;
+  const rows = await db()
+    .select({ id: projectChunk.id })
+    .from(projectChunk)
+    .where(and(eq(projectChunk.projectId, projectId), sql`${projectChunk.tsv} @@ to_tsquery('german', ${q})`))
+    .orderBy(desc(rank))
+    .limit(40);
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Bedeutung (D2): Frage einbetten und mit den gespeicherten Vektoren des Projekts vergleichen.
+ * Schlägt das Einbetten fehl (Kontingent, Störung), bleibt es bei der Volltextsuche.
+ */
+async function semanticRanked(tenant: string, projectId: string, question: string): Promise<string[]> {
+  const rows = await db()
+    .select({ id: projectChunk.id, embedding: projectChunk.embedding })
+    .from(projectChunk)
+    .where(and(eq(projectChunk.projectId, projectId), isNotNull(projectChunk.embedding)));
+  if (rows.length === 0) return [];
+  let query: Float32Array;
+  try {
+    const [v] = await embed({ tenant, input: [queryText(question)], dimensions: EMBED_DIM });
+    query = normalize(v!);
+  } catch (err) {
+    console.error(JSON.stringify({ event: "project.embed_query_failed", error: (err as Error).name }));
+    return [];
   }
-  const out: (ContextExcerpt & { fileAt: Date; idx: number })[] = [];
+  const items = rows.map((r) => ({ id: r.id, vec: unpackVector(r.embedding!) }));
+  return topBySimilarity(query, items).map((r) => r.id);
+}
+
+/**
+ * Abschnitte ohne Vektor nachträglich einbetten (nach dem Upload und nach Fragen, im Hintergrund).
+ * Gebucht auf den Tenant der Person; ohne Plus/Pro oder bei leerem Kontingent hört es still auf.
+ */
+const embedding = new Set<string>();
+
+export async function embedMissing(tenant: string, projectId: string, max = 800): Promise<number> {
+  // ein Lauf je Projekt gleichzeitig – sonst würde doppelt eingebettet (und doppelt gebucht)
+  if (embedding.has(projectId)) return 0;
+  embedding.add(projectId);
+  try {
+    return await embedLoop(tenant, projectId, max);
+  } finally {
+    embedding.delete(projectId);
+  }
+}
+
+async function embedLoop(tenant: string, projectId: string, max: number): Promise<number> {
+  let done = 0;
+  while (done < max) {
+    const batch = await db()
+      .select({ id: projectChunk.id, text: projectChunk.text })
+      .from(projectChunk)
+      .where(and(eq(projectChunk.projectId, projectId), isNull(projectChunk.embedding)))
+      .orderBy(asc(projectChunk.fileId), asc(projectChunk.idx))
+      .limit(EMBED_BATCH);
+    if (batch.length === 0) break;
+    let vectors: number[][];
+    try {
+      vectors = await embed({ tenant, input: batch.map((c) => c.text), dimensions: EMBED_DIM });
+    } catch (err) {
+      const code = err instanceof GatewayError ? err.code : (err as Error).name;
+      console.error(JSON.stringify({ event: "project.embed_failed", code }));
+      break;
+    }
+    for (let i = 0; i < batch.length; i++) {
+      await db().update(projectChunk).set({ embedding: packVector(vectors[i]!) }).where(eq(projectChunk.id, batch[i]!.id));
+    }
+    done += batch.length;
+  }
+  return done;
+}
+
+/** Wie viele Abschnitte eines Projekts schon eingebettet sind (für die Projektseite). */
+export async function embeddingProgress(projectId: string): Promise<{ total: number; embedded: number }> {
+  const [r] = await db()
+    .select({
+      total: count(),
+      embedded: sql<number>`count(${projectChunk.embedding})`.mapWith(Number),
+    })
+    .from(projectChunk)
+    .where(eq(projectChunk.projectId, projectId));
+  return { total: r?.total ?? 0, embedded: r?.embedded ?? 0 };
+}
+
+/**
+ * Dateisuche über die Abschnitte eines Projekts: Volltext (deutsch) und – mit `tenant` – Bedeutung,
+ * zusammengeführt per Reciprocal Rank Fusion. Die besten Abschnitte bis zum Budget, in Datei- und
+ * Abschnittsreihenfolge. Ohne Treffer: der Anfang jeder Datei.
+ */
+export async function searchChunks(
+  projectId: string,
+  question: string,
+  opts: { tenant?: string; budget?: number } = {},
+): Promise<ContextExcerpt[]> {
+  const budget = opts.budget ?? SEARCH_BUDGET_CHARS;
+  await ensureChunks(projectId);
+  const [byText, byMeaning] = await Promise.all([
+    textRanked(projectId, question),
+    opts.tenant ? semanticRanked(opts.tenant, projectId, question) : Promise.resolve([]),
+  ]);
+  const order = fuse([byText, byMeaning]).slice(0, 60);
+  let picked: ChunkRow[] = [];
+  if (order.length > 0) {
+    const rows = await db()
+      .select(chunkCols)
+      .from(projectChunk)
+      .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
+      .where(inArray(projectChunk.id, order));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    picked = order.map((id) => byId.get(id)).filter((r): r is ChunkRow => r !== undefined);
+  } else {
+    // Nichts gefunden: von jeder Datei den Anfang, damit Klatxt wenigstens weiß, worum es geht
+    picked = await db()
+      .select(chunkCols)
+      .from(projectChunk)
+      .innerJoin(projectFile, eq(projectFile.id, projectChunk.fileId))
+      .where(and(eq(projectChunk.projectId, projectId), eq(projectChunk.idx, 0)))
+      .orderBy(asc(projectFile.createdAt));
+  }
+  const out: ChunkRow[] = [];
   let used = 0;
   for (const r of picked) {
     if (used + r.text.length > budget && out.length > 0) continue;
-    out.push({ name: r.name, label: r.label, text: r.text, fileAt: r.fileAt, idx: r.idx });
+    out.push(r);
     used += r.text.length;
     if (used >= budget) break;
   }
@@ -416,7 +518,7 @@ export async function projectContext(
       : [];
   const total = files.reduce((n, f) => n + f.content.length, 0);
   if (question && total > FULL_CONTEXT_FILE_CHARS) {
-    const excerpts = await searchChunks(p.id, question);
+    const excerpts = await searchChunks(p.id, question, { tenant: userId });
     const fileNames = files.map((f) => f.name);
     return {
       name: p.name,

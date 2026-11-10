@@ -1,7 +1,8 @@
 import { ExtractError, extractText, MAX_FILE_BYTES } from "@/lib/extract";
 import { usage } from "@/lib/gateway";
 import { MAX_FILES, MAX_PROJECT_CHARS } from "@/lib/project-context";
-import { addFile, countFiles, getProject, projectFileChars } from "@/lib/projects";
+import { after } from "next/server";
+import { addFile, countFiles, embedMissing, getProject, projectFileChars } from "@/lib/projects";
 import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       return fail(400, "project_full", "Das Projekt ist voll (höchstens 1 Mio. Zeichen Dateitext). Entferne eine Datei.");
     }
     const saved = await addFile(id, { name, kind, bytes: file.size, content: text });
+    // Bedeutungssuche: Abschnitte nach der Antwort im Hintergrund einbetten
+    after(() => embedMissing(user.id, id).catch(() => undefined));
     return Response.json({ id: saved.id, name, kind, bytes: file.size, chars: text.length, truncated }, { status: 201 });
   } catch (err) {
     if (err instanceof ExtractError) return fail(422, "unreadable", err.message);

@@ -13,7 +13,8 @@ import { memoryContext } from "@/lib/memories";
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
-import { getProject, projectContext } from "@/lib/projects";
+import { after } from "next/server";
+import { embedMissing, getProject, projectContext } from "@/lib/projects";
 import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, TITLE_PROMPT } from "@/lib/prompt";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
@@ -144,6 +145,8 @@ export async function POST(req: Request) {
       : null;
   const ctx = projectId ? await projectContext(user.id, projectId, mode, searchText) : null;
   if (ephemeral && input.projectId && !ctx) return json(404, "not_found", "Dieses Projekt gibt es nicht.");
+  // Bedeutungssuche: noch nicht eingebettete Abschnitte (z. B. ältere Uploads) im Hintergrund nachholen
+  if (ctx?.searched && projectId) after(() => embedMissing(user.id, projectId).catch(() => undefined));
   // Gedächtnis nur, wenn eingeschaltet – im Vergessen-Modus nie (Entscheidung Len, 08.11.2026)
   const mem = ephemeral ? null : await memoryContext(user.id);
   const messages = buildMessages(

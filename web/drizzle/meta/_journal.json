@@ -71,6 +71,13 @@
       "when": 1794208453447,
       "tag": "0009_bezahlung",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794295943781,
+      "tag": "0010_bedeutungssuche",
+      "breakpoints": true
     }
   ]
 }

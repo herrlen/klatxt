@@ -1,0 +1,1 @@
+ALTER TABLE "project_chunk" ADD COLUMN "embedding" "bytea";

@@ -63,7 +63,12 @@ const chatBody = z.object({
   seed: z.number().int().optional(),
 });
 
-const embedBody = z.object({ ...base, input: z.array(z.string().min(1)).min(1).max(256) });
+const embedBody = z.object({
+  ...base,
+  input: z.array(z.string().min(1)).min(1).max(256),
+  /** Kürzere Vektoren (Matryoshka), z. B. 1024 statt 4096 */
+  dimensions: z.number().int().min(32).max(4096).optional(),
+});
 
 const transcribeBody = z.object({
   ...base,
@@ -467,7 +472,9 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const body = await parse(c, embedBody);
     const r = route("embed", "embed");
     const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
-    const res = await call(c, body.app, r, priority, "/embeddings", () => JSON.stringify({ model: r.model, input: body.input }));
+    const res = await call(c, body.app, r, priority, "/embeddings", () =>
+      JSON.stringify({ model: r.model, input: body.input, ...(body.dimensions ? { dimensions: body.dimensions } : {}) }),
+    );
     const data = (await res.json()) as { usage?: unknown };
     const u = usageOf(data.usage, estimate(body.input.join("").length), 0);
     const weighted = await record(body.app, body.tenant_id, r, u.prompt, 0, started, { estimated: u.estimated });

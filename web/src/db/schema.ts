@@ -109,6 +109,8 @@ export const projectFile = pgTable(
 );
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+/** Rohbytes (Bedeutungssuche: float32-Vektor, siehe lib/semantic.ts) */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 /**
  * Dateisuche (D1): Abschnitte der Projektdateien mit deutschem Volltextindex. Wird beim Upload
@@ -129,6 +131,8 @@ export const projectChunk = pgTable(
     label: varchar({ length: 160 }).notNull(),
     text: text().notNull(),
     tsv: tsvector().generatedAlwaysAs(sql`to_tsvector('german', "text")`),
+    /** Bedeutungssuche (ab Plus): Qwen3-Embedding, 1.024 Dimensionen, normalisiert; null = noch nicht berechnet */
+    embedding: bytea(),
   },
   (t) => [index("project_chunk_project_idx").on(t.projectId), index("project_chunk_tsv_idx").using("gin", t.tsv)],
 );

@@ -33,7 +33,7 @@ Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Aus
 | Klatxt Pro | `quality` | Qwen3.8-27B-NVFP4 | Alibaba (Qwen) | 3 |
 | (Titel) | `classify` | Qwen3.5-0.8B | Alibaba (Qwen) | 0,5 |
 | (Zusammenfassung, intern) | `summary` | Qwen3.6-35B-A3B-FP8 | Alibaba (Qwen) | 1 |
-| (Embeddings, noch ungenutzt) | `embed` | Qwen3-Embedding-8B | Alibaba (Qwen) | 0,5 |
+| Bedeutungssuche in Projektdateien (ab Plus, seit 10.11.2026) | `embed` | Qwen3-Embedding-8B | Alibaba (Qwen) | 0,5 |
 | (OCR, geplant) | `ocr` | GLM-OCR | Zhipu AI | 0,5 |
 | (Spracheingabe, geplant) | `transcribe` | whisper-large-v3-turbo | OpenAI (offenes Modell) | 0,5 |
 

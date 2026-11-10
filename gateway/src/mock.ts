@@ -81,10 +81,10 @@ function chat(body: {
   return new Response(stream, { headers: { "content-type": "text/event-stream" } });
 }
 
-function embeddings(body: { model: string; input: string[] }): Response {
+function embeddings(body: { model: string; input: string[]; dimensions?: number }): Response {
   const data = body.input.map((text, index) => {
     const seed = createHash("sha256").update(text).digest();
-    const embedding = Array.from({ length: EMBEDDING_DIMENSIONS }, (_, i) => (seed[i % seed.length]! - 128) / 128);
+    const embedding = Array.from({ length: body.dimensions ?? EMBEDDING_DIMENSIONS }, (_, i) => (seed[i % seed.length]! - 128) / 128);
     return { object: "embedding", index, embedding };
   });
   const prompt = body.input.reduce((n, t) => n + estimate(t), 0);
