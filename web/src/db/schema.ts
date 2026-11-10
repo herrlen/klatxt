@@ -131,7 +131,7 @@ export const projectChunk = pgTable(
     label: varchar({ length: 160 }).notNull(),
     text: text().notNull(),
     tsv: tsvector().generatedAlwaysAs(sql`to_tsvector('german', "text")`),
-    /** Bedeutungssuche (ab Plus): Qwen3-Embedding, 1.024 Dimensionen, normalisiert; null = noch nicht berechnet */
+    /** Bedeutungssuche (ab Pro): Qwen3-Embedding, 1.024 Dimensionen, normalisiert; null = noch nicht berechnet */
     embedding: bytea(),
   },
   (t) => [index("project_chunk_project_idx").on(t.projectId), index("project_chunk_tsv_idx").using("gin", t.tsv)],
@@ -304,7 +304,7 @@ export const billingSubscription = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     provider: varchar({ length: 16 }).notNull(),
-    plan: varchar({ length: 16 }).notNull().$type<"plus" | "pro">(),
+    plan: varchar({ length: 16 }).notNull().$type<"pro" | "max" | "business">(),
     interval: varchar({ length: 8 }).notNull().$type<"month" | "year">(),
     status: varchar({ length: 16 }).notNull().$type<"pending" | "active" | "canceled" | "ended" | "failed">(),
     providerSubscriptionId: varchar({ length: 64 }),

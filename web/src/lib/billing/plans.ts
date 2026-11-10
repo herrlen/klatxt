@@ -1,20 +1,28 @@
 // Tarife und Preise (KONZEPT.md §4, brutto inkl. 19 % USt.). Rein – im Browser und auf dem Server.
 
-export type Plan = "plus" | "pro";
+export type Plan = "pro" | "max" | "business";
 export type Interval = "month" | "year";
+
+/** Tarife zum Buchen, in Reihenfolge (Tarife seit 10.11.2026, Entscheidung Len) */
+export const PLANS: Plan[] = ["pro", "max", "business"];
 
 export const VAT_RATE = 19;
 
-/** Preise in Cent, brutto */
+/** Preise in Cent, brutto; jährlich = 10 Monate */
 export const PRICES: Record<Plan, Record<Interval, number>> = {
-  plus: { month: 799, year: 7_900 },
-  pro: { month: 1_999, year: 19_900 },
+  pro: { month: 990, year: 9_900 },
+  max: { month: 1_990, year: 19_900 },
+  business: { month: 8_990, year: 89_900 },
 };
 
-export const PLAN_LABEL: Record<Plan, string> = { plus: "Klatxt Plus", pro: "Klatxt Pro" };
+export const PLAN_LABEL: Record<Plan, string> = { pro: "Klatxt Pro", max: "Klatxt Max", business: "Klatxt Business" };
+/** Kurzname je Gateway-Tarif (auch Free) */
+export const TIER_LABEL: Record<string, string> = { free: "Free", pro: "Pro", max: "Max", business: "Business" };
+/** Tarife mit allen Modellen, Dateien und Dateisuche */
+export const isPaidTier = (tier: string | null | undefined): boolean => tier === "pro" || tier === "max" || tier === "business";
 export const INTERVAL_LABEL: Record<Interval, string> = { month: "monatlich", year: "jährlich" };
 
-export const isPlan = (v: unknown): v is Plan => v === "plus" || v === "pro";
+export const isPlan = (v: unknown): v is Plan => v === "pro" || v === "max" || v === "business";
 export const isInterval = (v: unknown): v is Interval => v === "month" || v === "year";
 
 /** „7,99 €“ */
@@ -44,14 +52,31 @@ export const providerInterval = (i: Interval) => (i === "month" ? "1 month" : "1
 
 export const description = (plan: Plan, interval: Interval) => `${PLAN_LABEL[plan]} (${INTERVAL_LABEL[interval]})`;
 
-/** Leistungen je Tarif für die Tarifseite (aus gateway.yaml und den Grenzen der Web-App) */
-export const FEATURES: Record<"free" | Plan, string[]> = {
-  free: ["15.000 Credits pro Tag", "Klatxt Schnell", "Projekte mit Anweisungen", "Gedächtnis mit 10 Einträgen"],
-  plus: [
-    "2 Mio. Credits pro Monat",
-    "Klatxt Schnell, Standard und Deutsch",
-    "Dateien in Projekten (PDF, Word, Excel) mit Dateisuche",
-    "Gedächtnis mit 30 Einträgen",
-  ],
-  pro: ["6 Mio. Credits pro Monat", "alle Modelle inkl. Klatxt Pro", "alles aus Plus", "Vorrang bei hoher Auslastung"],
+/** Monatliches Kontingent in Credits (= gateway.yaml tiers.klatxt; „Klatxt Pro“ zählt dreifach) */
+export const VOLUME: Record<"free" | Plan, number> = { free: 100_000, pro: 5_000_000, max: 20_000_000, business: 100_000_000 };
+
+/** Richtwert Wörter je Token für deutschen Text */
+export const WORDS_PER_TOKEN = 0.6;
+
+/** Tarifkarten (Gestaltung Len, 10.11.2026) */
+export const CARDS: Record<"free" | Plan, { tagline: string; features: string[] }> = {
+  free: { tagline: "Zum Testen und für gelegentliche Aufgaben.", features: ["Text und Code", "Vergessen-Modus", "Server in Deutschland"] },
+  pro: {
+    tagline: "Für alle, die regelmäßig schreiben oder entwickeln.",
+    features: ["Alles aus Free", "Alle Modelle inkl. Klatxt Pro", "Dateien in Projekten mit Dateisuche"],
+  },
+  max: {
+    tagline: "Für Vielnutzer, Agenturen und große Projekte.",
+    features: ["Alles aus Pro", "4-faches Kontingent von Pro", "Ideal für lange Code-Dateien"],
+  },
+  business: {
+    tagline: "Für Unternehmen mit hohem Textvolumen.",
+    features: ["Alles aus Max", "AVV nach Art. 28 DSGVO", "Persönlicher Ansprechpartner"],
+  },
 };
+
+/** „5 Mio.“, „100.000“ */
+export function amount(n: number): string {
+  if (n >= 1_000_000) return `${new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(n / 1_000_000)} Mio.`;
+  return new Intl.NumberFormat("de-DE").format(n);
+}

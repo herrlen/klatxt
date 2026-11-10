@@ -6,7 +6,7 @@ export const MAX_INSTRUCTIONS = 8_000;
 export const MAX_FILES = 50;
 /** Dateitext je Projekt insgesamt (Dateisuche macht große Projekte möglich) */
 export const MAX_PROJECT_CHARS = 1_000_000;
-/** Bis zu dieser Menge Dateitext geht alles mit; darüber wird durchsucht (ab Plus). */
+/** Bis zu dieser Menge Dateitext geht alles mit; darüber wird durchsucht (ab Pro). */
 export const FULL_CONTEXT_FILE_CHARS = 20_000;
 /** So viele Zeichen Auszüge gehen bei der Suche höchstens mit (≈ 3.000 Tokens). */
 export const SEARCH_BUDGET_CHARS = 12_000;

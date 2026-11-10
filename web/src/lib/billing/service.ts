@@ -8,7 +8,7 @@ import { forgetTenant, setTier } from "@/lib/gateway";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { decide, type SubRow } from "./logic";
 import { mollie } from "./mollie";
-import { description, euro, PRICES, type Interval, type Plan } from "./plans";
+import { description, euro, PLAN_LABEL, PRICES, type Interval, type Plan } from "./plans";
 import { recipientText } from "./profile-rules";
 import type { BillingProvider } from "./provider";
 
@@ -47,6 +47,15 @@ export async function currentSubscription(userId: string): Promise<Subscription 
     .orderBy(desc(billingSubscription.createdAt))
     .limit(1);
   return s ?? null;
+}
+
+/**
+ * Klatxt Business? Gilt, wenn der Gateway den Tarif meldet (auch von Hand freigeschaltet)
+ * oder ein Business-Abo läuft – so bleibt der AV-Vertrag erreichbar, wenn der Gateway kurz nicht antwortet.
+ */
+export async function hasBusiness(userId: string, tier: string | null | undefined): Promise<boolean> {
+  if (tier === "business") return true;
+  return (await currentSubscription(userId))?.plan === "business";
 }
 
 export async function listInvoices(userId: string) {
@@ -293,7 +302,7 @@ async function mailCanceled(userId: string, plan: Plan, endsAt: Date, at: Date) 
     "Deine Kündigung ist eingegangen",
     buttonMail({
       heading: "Kündigung bestätigt",
-      intro: `Wir haben deine Kündigung von ${plan === "pro" ? "Klatxt Pro" : "Klatxt Plus"} am ${dateDe(at)} erhalten. Dein Abo endet am ${dateDe(endsAt)}; bis dahin kannst du alles weiter nutzen. Danach geht es mit Klatxt Free weiter, es wird nichts mehr abgebucht.`,
+      intro: `Wir haben deine Kündigung von ${PLAN_LABEL[plan]} am ${dateDe(at)} erhalten. Dein Abo endet am ${dateDe(endsAt)}; bis dahin kannst du alles weiter nutzen. Danach geht es mit Klatxt Free weiter, es wird nichts mehr abgebucht.`,
       button: "Tarif & Abo ansehen",
       url: `${appUrl()}/tarife`,
       outro: "Diese Mail ist deine Bestätigung der Kündigung (§ 312k BGB).",

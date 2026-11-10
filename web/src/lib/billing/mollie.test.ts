@@ -22,7 +22,7 @@ describe("Mollie-Adapter", () => {
     const r = await m.createFirstPayment({
       customerId: "cst_1",
       amountCents: 799,
-      description: "Klatxt Plus (monatlich)",
+      description: "Klatxt Pro (monatlich)",
       redirectUrl: "https://chat.klatxt.de/tarife?abo=x",
       webhookUrl: null,
       metadata: { userId: "u1" },

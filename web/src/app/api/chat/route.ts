@@ -12,6 +12,7 @@ import { AI_HEADERS, aiLabel } from "@/lib/ai-label";
 import { memoryContext } from "@/lib/memories";
 import { chatLimiter } from "@/lib/rate-limit";
 import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
+import { isPaidTier } from "@/lib/billing/plans";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
 import { after } from "next/server";
 import { embedMissing, getProject, projectContext } from "@/lib/projects";
@@ -81,8 +82,7 @@ export async function POST(req: Request) {
     // ohne Auskunft: „Schnell“ geht in jedem Tarif; das Gateway entscheidet
   }
   if (input.model !== "auto" && !allowed.includes(input.model)) {
-    const plan = input.model === "quality" ? "Klatxt Pro" : "Klatxt Plus oder Pro";
-    return json(403, "task_not_in_tier", `${labelOf(input.model)} ist in deinem Tarif nicht enthalten. Mit ${plan} kannst du es nutzen – oder wähle „Klatxt wählt“.`);
+    return json(403, "task_not_in_tier", `${labelOf(input.model)} ist in deinem Tarif nicht enthalten. Ab Klatxt Pro kannst du alle Modelle nutzen – oder wähle „Klatxt wählt“.`);
   }
 
   // Vergessen-Modus: keine Unterhaltung, keine Nachrichten, kein Titel in der Datenbank.
@@ -133,9 +133,9 @@ export async function POST(req: Request) {
   const task = resolveTask(input.model, question.content, history.length, allowed, mode);
   // Projektanweisungen und -dateien (nur eigene Projekte; projectContext prüft den Besitz)
   const projectId = conv ? conv.projectId : (input.projectId ?? null);
-  // Dateisuche (ab Plus): große Projekte nach den letzten beiden Fragen durchsuchen
+  // Dateisuche (ab Pro): große Projekte nach den letzten beiden Fragen durchsuchen
   const searchText =
-    tier === "plus" || tier === "pro"
+    isPaidTier(tier)
       ? history
           .filter((m) => m.role === "user")
           .slice(-2)

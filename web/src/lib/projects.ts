@@ -158,7 +158,7 @@ async function semanticRanked(tenant: string, projectId: string, question: strin
 
 /**
  * Abschnitte ohne Vektor nachträglich einbetten (nach dem Upload und nach Fragen, im Hintergrund).
- * Gebucht auf den Tenant der Person; ohne Plus/Pro oder bei leerem Kontingent hört es still auf.
+ * Gebucht auf den Tenant der Person; ohne bezahlten Tarif oder bei leerem Kontingent hört es still auf.
  */
 const embedding = new Set<string>();
 
@@ -489,7 +489,7 @@ export async function projectContext(
   userId: string,
   projectId: string,
   mode: "chat" | "code" = "chat",
-  /** Dateisuche (ab Plus): Frage, nach der große Projekte durchsucht werden */
+  /** Dateisuche (ab Pro): Frage, nach der große Projekte durchsucht werden */
   question?: string | null,
 ): Promise<(ProjectContext & { name: string; searched: boolean; sources?: { datei: string; abschnitt: string }[] }) | null> {
   const p = await getProject(userId, projectId);

@@ -7,7 +7,7 @@ export const MEMORY_MAX_CHARS = 300;
 /** Höchstens so viele Zeichen Gedächtnis gehen pro Nachricht mit (≈ 750 Tokens). */
 export const MEMORY_PROMPT_CHARS = 3_000;
 /** Einträge je Tarif (Entscheidung Len, 08.11.2026) */
-export const MEMORY_LIMITS: Record<string, number> = { free: 10, plus: 30, pro: 30 };
+export const MEMORY_LIMITS: Record<string, number> = { free: 10, pro: 30, max: 30, business: 30 };
 
 export const memoryLimit = (tier: string | null | undefined) => MEMORY_LIMITS[tier ?? "free"] ?? MEMORY_LIMITS.free!;
 

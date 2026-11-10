@@ -195,8 +195,9 @@ Registrierung ist seit 10.11. offen (Lens Freigabe), nur Free. Reihenfolge nach 
 | 8.5 | **Mollie einrichten**: Website-Profil chat.klatxt.de im Konto der Studio Luy UG, Testschlüssel in `deploy/.env` → Testlauf in Produktion; live erst mit Rechtstexten + Lens OK (`BILLING_LIVE=true`) | Len, dann Claude | klein | Testschlüssel; live: 8.7 |
 | 8.6 | **Google-Anmeldung**: OAuth-Client in der Google Cloud Console (Typ Webanwendung, Weiterleitung `https://chat.klatxt.de/api/auth/callback/google`), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` in `deploy/.env`; Knopf auf Anmelden/Registrieren, Zustimmung zu Bedingungen bleibt Pflicht, Konto-Verknüpfung bei gleicher E-Mail | Len, dann Claude | klein–mittel | Client-Daten; Datenschutz nennt Google |
 | 8.7 | **Website klatxt.de**: Landingpage statt „bald verfügbar“ (Sprint 5) **mit Impressum, Datenschutzerklärung, Nutzungsbedingungen**; das Anmeldeformular verlinkt sie bereits. Klären, wo klatxt.de heute ausgeliefert wird (alte klatxt-App – Matomo hängt daran, nicht löschen) | Claude → Anwalt | mittel–groß | Lens Inhalte/Bilder |
+| 8.8 | ✅ **Neue Tarife** (10.11., Lens Gestaltung): Free 0 € / 100.000 im Monat · Pro 9,90 € / 5 Mio. · Max 19,90 € / 20 Mio. · Business 89,90 € / 100 Mio.; jährlich = 10 Monate. Bezahlte Tarife haben alle Modelle und Dateien; AV-Vertrag nur mit Business. Gateway-Tarife `free/pro/max/business` statt `free/plus/pro` | Claude | mittel | – |
 
-Außerdem offen: D2 ausrollen (`662bf63`), App-Budget im Gateway anheben (1 Mio./Monat, 10 Anfragen/Min. für alle).
+Außerdem offen: App-Budget im Gateway anheben (1 Mio./Monat, 10 Anfragen/Min. für alle) – mit den neuen Tarifen reicht es nicht einmal für ein Pro-Abo.
 Team/B2B mit mehreren Nutzern bleibt im Backlog.
 Matomo (10.11.): cookielos in chat.klatxt.de (Website-ID 2, ohne IDs/Titel) und im Platzhalter klatxt.de (`deploy/platzhalter/`, auf dem Server seit 10.11., Sicherung `platzhalter.bak-2026-11-10`).
 

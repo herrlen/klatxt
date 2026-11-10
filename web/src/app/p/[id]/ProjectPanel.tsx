@@ -176,7 +176,7 @@ export function ProjectPanel(props: Props) {
         </p>
         {!props.canUpload && (
           <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm">
-            Dateien im Projekt gibt es ab <strong>Klatxt Plus</strong>. Anweisungen kannst du in jedem Tarif hinterlegen.
+            Dateien im Projekt gibt es ab <strong>Klatxt Pro</strong>. Anweisungen kannst du in jedem Tarif hinterlegen.
           </p>
         )}
         {props.files.length > 0 && (

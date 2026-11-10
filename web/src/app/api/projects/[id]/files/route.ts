@@ -1,5 +1,6 @@
 import { ExtractError, extractText, MAX_FILE_BYTES } from "@/lib/extract";
 import { usage } from "@/lib/gateway";
+import { isPaidTier } from "@/lib/billing/plans";
 import { MAX_FILES, MAX_PROJECT_CHARS } from "@/lib/project-context";
 import { after } from "next/server";
 import { addFile, countFiles, embedMissing, getProject, projectFileChars } from "@/lib/projects";
@@ -12,7 +13,7 @@ const fail = (status: number, code: string, message: string) =>
 
 /**
  * Datei ins Projekt: Text auslesen und speichern – die Originaldatei wird nicht aufbewahrt.
- * Nur ab Klatxt Plus (Konzept: Dateien sind ein Plus-Merkmal).
+ * Nur in bezahlten Tarifen (ab Klatxt Pro).
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
@@ -23,8 +24,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const tier = await usage(user.id)
     .then((u) => u.tier)
     .catch(() => null);
-  if (tier !== "plus" && tier !== "pro") {
-    return fail(403, "tier", "Dateien im Projekt gibt es ab Klatxt Plus. Anweisungen kannst du in jedem Tarif hinterlegen.");
+  if (!isPaidTier(tier)) {
+    return fail(403, "tier", "Dateien im Projekt gibt es ab Klatxt Pro. Anweisungen kannst du in jedem Tarif hinterlegen.");
   }
   if ((await countFiles(id)) >= MAX_FILES) return fail(400, "limit", `Höchstens ${MAX_FILES} Dateien pro Projekt.`);
 

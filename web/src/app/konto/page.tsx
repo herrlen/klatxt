@@ -3,6 +3,8 @@ import { AppShell } from "@/components/AppShell";
 import { loadShell } from "@/lib/shell";
 import { getSettings } from "@/lib/conversations";
 import { usage, type Usage } from "@/lib/gateway";
+import { TIER_LABEL } from "@/lib/billing/plans";
+import { hasBusiness } from "@/lib/billing/service";
 import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AccountPanel } from "./AccountPanel";
@@ -15,7 +17,6 @@ import { memoryLimit } from "@/lib/memory-rules";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Konto & Daten – Klatxt" };
 
-const TIER: Record<string, string> = { free: "Free", plus: "Plus", pro: "Pro" };
 const fmt = new Intl.NumberFormat("de-DE");
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Berlin" });
 
@@ -29,6 +30,7 @@ export default async function KontoPage() {
     listMemories(user.id),
     getBillingProfile(user.id),
   ]);
+  const business = await hasBusiness(user.id, quota?.tier);
 
   return (
     <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive}>
@@ -45,7 +47,7 @@ export default async function KontoPage() {
           <dd>{user.email}</dd>
           <dt className="text-muted">Tarif</dt>
           <dd>
-            {quota?.tier ? (TIER[quota.tier] ?? quota.tier) : "–"} ·{" "}
+            {quota?.tier ? (TIER_LABEL[quota.tier] ?? quota.tier) : "–"} ·{" "}
             <Link href="/tarife" className="underline">
               Tarif &amp; Abo
             </Link>
@@ -63,7 +65,7 @@ export default async function KontoPage() {
         </dl>
       </section>
 
-      <BillingProfilePanel profile={firma} avLive={env().LEGAL_PAGES_LIVE} />
+      <BillingProfilePanel profile={firma} avLive={env().LEGAL_PAGES_LIVE} business={business} />
 
       <MemoryPanel
         enabled={memOn}

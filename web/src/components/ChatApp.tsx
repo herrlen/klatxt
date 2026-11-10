@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CHOICES, labelOf, MODELS, type Choice, type Mode } from "@/lib/models";
 import { MEMORY_MAX_CHARS, normalizeMemory, pruefeEintrag } from "@/lib/memory-rules";
+import { TIER_LABEL } from "@/lib/billing/plans";
 import { RETENTION_OPTIONS } from "@/lib/retention";
 import { createSseParser } from "@/lib/sse";
 import { Logo } from "./Logo";
@@ -54,7 +55,6 @@ type Props = {
 const fmt = new Intl.NumberFormat("de-DE");
 /** Pflichthinweis nach Art. 50 Abs. 1 AI Act – steht in jeder Chat-Ansicht unter dem Eingabefeld. */
 export const KI_HINWEIS = "Du chattest mit einer KI. Antworten können falsch sein – prüfe Wichtiges nach.";
-const TIER_LABEL: Record<string, string> = { free: "Free", plus: "Plus", pro: "Pro" };
 const EXAMPLES = [
   "Schreib mir eine freundliche Absage auf eine Terminanfrage.",
   "Erklär mir den Unterschied zwischen Brutto und Netto – einfach.",
@@ -452,7 +452,7 @@ export function ChatApp(props: Props) {
               return (
                 <option key={c} value={c} disabled={locked}>
                   {labelOf(c)}
-                  {locked ? (c === "quality" ? " (nur Pro)" : " (ab Plus)") : ""}
+                  {locked ? " (ab Pro)" : ""}
                 </option>
               );
             })}

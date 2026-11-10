@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { loadShell } from "@/lib/shell";
 import { billingProvider, currentSubscription, listInvoices, processPayment } from "@/lib/billing/service";
-import { euro, INTERVAL_LABEL, PLAN_LABEL } from "@/lib/billing/plans";
+import { euro, INTERVAL_LABEL, isPlan, PLAN_LABEL } from "@/lib/billing/plans";
 import { db } from "@/db";
 import { billingPayment, billingSubscription } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -47,7 +47,7 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
 
   return (
     <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive}>
-    <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
 
       <h1 className="text-2xl font-semibold">Tarif &amp; Abo</h1>
 
@@ -85,14 +85,14 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
           </div>
         ) : (
           <p className="mt-2 text-sm">
-            {tier === "plus" || tier === "pro"
+            {isPlan(tier)
               ? `${PLAN_LABEL[tier]} (von Klatxt freigeschaltet, ohne Abo).`
-              : "Klatxt Free – kostenlos, mit Tageskontingent."}
+              : "Klatxt Free – kostenlos, mit Monatskontingent."}
           </p>
         )}
       </section>
 
-      {!sub && <PlanPicker enabled={Boolean(provider)} />}
+      {!sub && <PlanPicker enabled={Boolean(provider)} current={tier} />}
 
       {invoices.length > 0 && (
         <section className="rounded-2xl border border-line bg-bubble p-5">

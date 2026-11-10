@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/app/tarife/rechnung/[nr]/PrintButton";
 import { getBillingProfile } from "@/lib/billing/profile";
+import { hasBusiness } from "@/lib/billing/service";
+import { usage } from "@/lib/gateway";
 import { recipientText } from "@/lib/billing/profile-rules";
 import { OPERATOR } from "@/lib/company";
 import { env } from "@/lib/env";
@@ -10,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Auftragsverarbeitungsvertrag – Klatxt" };
 
 /**
- * Auftragsverarbeitungsvertrag nach Art. 28 Abs. 3 DSGVO für Firmenkunden – ENTWURF (Sprint 8.4).
+ * Auftragsverarbeitungsvertrag nach Art. 28 Abs. 3 DSGVO – ENTWURF (Sprint 8.4).
+ * Nur für Klatxt Business mit hinterlegten Firmendaten (Entscheidung Len, 10.11.2026).
  * Gilt erst nach Anwaltsfreigabe (LEGAL_PAGES_LIVE); bis dahin mit Hinweis und nur über den direkten Link.
  * Unterauftragnehmer und TOM müssen dem tatsächlichen Betrieb entsprechen – bei Änderungen hier mitziehen.
  */
@@ -24,6 +27,10 @@ export default async function AvVertragPage() {
   const user = await requireUser();
   const firma = await getBillingProfile(user.id);
   if (!firma) notFound();
+  const tier = await usage(user.id)
+    .then((u) => u.tier)
+    .catch(() => null);
+  if (!(await hasBusiness(user.id, tier))) notFound();
   const entwurf = !env().LEGAL_PAGES_LIVE;
   const anbieter = `${OPERATOR.name}, ${OPERATOR.anschrift.join(", ")}`;
 

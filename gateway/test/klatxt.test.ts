@@ -48,7 +48,7 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("x-gateway-blocked")).toBe("task_not_in_tier");
     const body = await res.json();
-    expect(body.choices[0].message.content).toContain("Klatxt Plus oder Pro");
+    expect(body.choices[0].message.content).toContain("Ab Klatxt Pro");
     expect(upstream).toBe(0);
     expect(store.rows).toHaveLength(0);
   });
@@ -58,45 +58,45 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     const res = await klatxt("u-1", msg("assistant", { stream: true }));
     const text = await res.text();
     expect(res.headers.get("content-type")).toContain("text/event-stream");
-    expect(text).toContain("Klatxt Plus oder Pro");
+    expect(text).toContain("Ab Klatxt Pro");
     expect(text.trim().endsWith("data: [DONE]")).toBe(true);
   });
 
-  it("sperrt Free nach 15.000 Credits am Tag und gibt am nächsten Tag wieder frei", async () => {
-    let now = new Date("2026-11-08T20:00:00Z"); // 21 Uhr in Berlin
+  it("sperrt Free nach 100.000 Credits im Monat und gibt am 1. wieder frei", async () => {
+    let now = new Date("2026-11-30T20:00:00Z"); // 21 Uhr in Berlin
     const { klatxt, store } = setup({ now: () => now });
-    await store.record(row("u-1", 15_000, new Date("2026-11-08T08:00:00Z")));
+    await store.record(row("u-1", 100_000, new Date("2026-11-08T08:00:00Z")));
     const blocked = await klatxt("u-1", msg("fast"));
     expect(blocked.headers.get("x-gateway-blocked")).toBe("quota_exhausted");
-    expect((await blocked.json()).choices[0].message.content).toContain("für heute");
+    expect((await blocked.json()).choices[0].message.content).toContain("für diesen Monat");
 
-    now = new Date("2026-11-08T23:05:00Z"); // 00:05 am 09.11. in Berlin
+    now = new Date("2026-12-01T00:05:00Z"); // neuer Kalendermonat (UTC)
     const next = await klatxt("u-1", msg("fast"));
     expect(next.headers.get("x-gateway-blocked")).toBeNull();
   });
 
-  it("spart nichts an: gestern ungenutzt heißt heute trotzdem nur 15.000", async () => {
+  it("spart nichts an: voriger Monat ungenutzt heißt trotzdem nur 100.000", async () => {
     const now = new Date("2026-11-08T12:00:00Z");
     const { usage } = setup({ now: () => now });
     const u = await usage("neu");
-    expect(u).toMatchObject({ tier: "free", period: "day", used: 0, budget: 15_000, remaining: 15_000 });
-    expect(u.period_start).toBe("2026-11-07T23:00:00.000Z");
+    expect(u).toMatchObject({ tier: "free", period: "month", used: 0, budget: 100_000, remaining: 100_000 });
+    expect(u.period_start).toBe("2026-11-01T00:00:00.000Z"); // Monat ohne Abo: Kalendermonat (UTC)
   });
 
-  it("schaltet nach dem Upgrade auf Plus frei – mit frischem Monatskontingent ab Abo-Beginn", async () => {
+  it("schaltet nach dem Upgrade auf Pro frei – mit frischem Monatskontingent ab Abo-Beginn", async () => {
     const now = new Date("2026-11-08T12:00:00Z");
     const { klatxt, setTier, usage, store } = setup({ now: () => now });
     await store.record(row("u-2", 15_000, new Date("2026-11-08T09:00:00Z")));
-    expect((await setTier("u-2", "plus")).status).toBe(200);
+    expect((await setTier("u-2", "pro")).status).toBe(200);
     expect((await klatxt("u-2", msg("assistant"))).headers.get("x-gateway-blocked")).toBeNull();
     const u = await usage("u-2");
-    expect(u).toMatchObject({ tier: "plus", period: "month", budget: 2_000_000, period_start: now.toISOString() });
-    expect(u.used).toBeLessThan(1000); // die 15.000 von heute Morgen zählen nicht mit
+    expect(u).toMatchObject({ tier: "pro", period: "month", budget: 5_000_000, period_start: now.toISOString() });
+    expect(u.used).toBeLessThan(1000); // die 15.000 aus Free zählen nicht mit
   });
 
   it("stuft bei Kündigung wieder auf Free zurück", async () => {
     const { klatxt, setTier } = setup();
-    await setTier("u-3", "pro");
+    await setTier("u-3", "max");
     expect((await klatxt("u-3", msg("quality"))).headers.get("x-gateway-blocked")).toBeNull();
     await setTier("u-3", "free");
     expect((await klatxt("u-3", msg("quality"))).headers.get("x-gateway-blocked")).toBe("task_not_in_tier");
@@ -108,15 +108,15 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     const res = await app.request("/v1/tenants/x/tier", {
       method: "PUT",
       headers: { "content-type": "application/json", authorization: `Bearer ${TOKENS.wawisys}` },
-      body: JSON.stringify({ tier: "plus" }),
+      body: JSON.stringify({ tier: "pro" }),
     });
     expect(res.status).toBe(409);
   });
 
-  it("sperrt bei erschöpftem globalem Budget zuerst Free, Plus läuft weiter", async () => {
+  it("sperrt bei erschöpftem globalem Budget zuerst Free, Pro läuft weiter", async () => {
     const { klatxt, setTier, store } = setup({ globalBudget: 1000 });
     await store.record({ ...row("x", 1000, new Date()), app: "emuchat" });
-    await setTier("zahlt", "plus");
+    await setTier("zahlt", "pro");
     const free = await klatxt("gratis", msg("fast"));
     expect(free.headers.get("x-gateway-blocked")).toBe("budget_exceeded");
     expect((await free.json()).choices[0].message.content).toContain("ausgelastet");
@@ -130,7 +130,7 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     expect(second.headers.get("x-gateway-cache")).toBe("off");
   });
 
-  it("setzt Tarife auch an /v1-Endpunkten durch (z. B. OCR nur ab Plus)", async () => {
+  it("setzt Tarife auch an /v1-Endpunkten durch (z. B. OCR nur ab Pro)", async () => {
     const { post } = setup();
     const res = await post("/v1/ocr", { app: "klatxt", tenant_id: "u-1", file: "iVBORw0KGgo=" }, TOKENS.klatxt);
     expect(res.status).toBe(403);

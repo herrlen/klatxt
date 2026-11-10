@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { loadShell } from "@/lib/shell";
 import { usage } from "@/lib/gateway";
+import { isPaidTier } from "@/lib/billing/plans";
 import {
   estimateCredits,
   MAX_FILES,
@@ -48,9 +49,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       .then((u) => u.tier)
       .catch(() => null),
   ]);
-  // Dateisuche (ab Plus): große Projekte werden pro Frage durchsucht statt gekürzt
+  // Dateisuche (ab Pro): große Projekte werden pro Frage durchsucht statt gekürzt
   const fileChars = files.reduce((n, f) => n + f.chars, 0);
-  const searched = (tier === "plus" || tier === "pro") && fileChars > FULL_CONTEXT_FILE_CHARS;
+  const searched = isPaidTier(tier) && fileChars > FULL_CONTEXT_FILE_CHARS;
   const meaning = searched ? await embeddingProgress(p.id) : null;
   const cap = (n: number) => (searched ? Math.min(n, p.instructions.length + SEARCH_BUDGET_CHARS + 2_000) : n);
   const usedChars = cap(ctx?.text.length ?? 0);
@@ -81,7 +82,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         }))}
         audit={auditRows.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() }))}
         chats={chats.map((c) => ({ id: c.id, title: c.title }))}
-        canUpload={tier === "plus" || tier === "pro"}
+        canUpload={isPaidTier(tier)}
         creditsPerMessage={estimateCredits(usedChars)}
         codeCreditsPerMessage={estimateCredits(usedChars + skillChars)}
         searched={searched}

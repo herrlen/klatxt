@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const body = z.object({
-  plan: z.enum(["plus", "pro"]),
+  plan: z.enum(["pro", "max", "business"]),
   interval: z.enum(["month", "year"]),
   /** Ausdrücklicher Wunsch nach sofortigem Beginn (Widerrufsrecht, § 356 Abs. 4 BGB) */
   sofortBeginn: z.literal(true),

@@ -56,6 +56,8 @@ LibreChat hat **keine eingebaute Bezahlfunktion** → kleiner Billing-Dienst mit
 
 ## 4. Preismodell
 
+> **Stand 10.11.2026 (Entscheidung Len):** Free 0 € (100.000 Credits/Monat) · Pro 9,90 € (5 Mio.) · Max 19,90 € (20 Mio.) · Business 89,90 € (100 Mio., mit AV-Vertrag); jährlich = 10 Monatspreise. Bezahlte Tarife haben alle Modelle. Die Rechnung unten gilt für die alten Pakete Plus/Pro und ist überholt; maßgeblich sind `web/src/lib/billing/plans.ts` und `gateway/config/gateway.yaml`.
+
 ### 4.1 Einkaufspreis Mittwald (pro 1 Mio. Tokens)
 | Tarif | Preis | Tokens | € / Mio. | RPM |
 |---|---|---|---|---|

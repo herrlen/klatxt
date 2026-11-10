@@ -8,7 +8,7 @@ const PLUS = ["fast", "assistant", "german", "classify"];
 const FREE = ["fast", "classify"];
 
 describe("Klatxt wählt", () => {
-  it("nimmt immer „Schnell“ – auch bei langen, anspruchsvollen Fragen und mit Plus/Pro", () => {
+  it("nimmt immer „Schnell“ – auch bei langen, anspruchsvollen Fragen und in bezahlten Tarifen", () => {
     expect(chooseTask("Wie spät ist es in Tokio?", 1, PLUS)).toBe("fast");
     expect(chooseTask("Analysiere bitte die Vor- und Nachteile von Dropshipping.", 1, PLUS)).toBe("fast");
     expect(chooseTask("x".repeat(700), 9, PLUS)).toBe("fast");

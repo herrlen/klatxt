@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { euro, FEATURES, INTERVAL_LABEL, PLAN_LABEL, PRICES, type Interval, type Plan } from "@/lib/billing/plans";
+import { amount, CARDS, euro, INTERVAL_LABEL, PLAN_LABEL, PLANS, PRICES, VOLUME, WORDS_PER_TOKEN, type Interval, type Plan } from "@/lib/billing/plans";
 
-/** Tarifkarten mit Monat/Jahr, Zustimmung zum sofortigen Beginn und „zahlungspflichtig bestellen“. */
-export function PlanPicker({ enabled }: { enabled: boolean }) {
+const POPULAR: Plan = "pro";
+
+/** Tarifkarten (Free, Pro, Max, Business) mit Monat/Jahr, Zustimmung zum sofortigen Beginn und „zahlungspflichtig bestellen“. */
+export function PlanPicker({ enabled, current }: { enabled: boolean; current: string | null }) {
   const [interval, setInterval] = useState<Interval>("month");
   const [chosen, setChosen] = useState<Plan | null>(null);
   const [sofort, setSofort] = useState(false);
@@ -29,13 +31,42 @@ export function PlanPicker({ enabled }: { enabled: boolean }) {
     setError(b.error?.message ?? "Die Buchung konnte nicht gestartet werden.");
   }
 
-  const card = (active: boolean) =>
-    `flex flex-col rounded-2xl border p-5 text-left ${active ? "border-brand ring-2 ring-brand/30" : "border-line"} bg-bubble`;
+  const max = VOLUME.business;
+  const Volume = ({ tier }: { tier: "free" | Plan }) => (
+    <div className="mt-5 rounded-xl bg-panel px-4 py-3">
+      <p className="text-sm">
+        <strong>{amount(VOLUME[tier])} Tokens</strong> / Monat
+      </p>
+      <p className="text-xs text-muted">≈ {amount(Math.round(VOLUME[tier] * WORDS_PER_TOKEN))} Wörter</p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(1.5, (VOLUME[tier] / max) * 100)}%` }} />
+      </div>
+    </div>
+  );
+  const Features = ({ list }: { list: string[] }) => (
+    <ul className="mt-5 flex flex-1 flex-col gap-2 text-sm">
+      {list.map((f) => (
+        <li key={f} className="flex gap-2">
+          <span className="font-bold text-brand" aria-hidden>
+            ✓
+          </span>
+          {f}
+        </li>
+      ))}
+    </ul>
+  );
+  const per = interval === "month" ? "Monat" : "Jahr";
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">Tarife</h2>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold sm:text-2xl">Kostenlos anfangen. Bezahlen, wenn du mehr brauchst.</h2>
+          <p className="mt-1 text-sm text-muted">
+            {interval === "month" ? "Monatlich kündbar." : "Jährlich zahlen, zwei Monate sparen."} Ungenutzte Tokens verfallen am
+            Monatsende.
+          </p>
+        </div>
         <div className="flex rounded-xl bg-panel p-0.5 text-sm" role="group" aria-label="Zahlweise">
           {(["month", "year"] as const).map((i) => (
             <button
@@ -52,32 +83,63 @@ export function PlanPicker({ enabled }: { enabled: boolean }) {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className={card(false)}>
-          <h3 className="font-semibold">Klatxt Free</h3>
-          <p className="mt-1 text-2xl font-semibold">0 €</p>
-          <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
-            {FEATURES.free.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
+      <div className="grid gap-5 pt-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-col rounded-2xl border border-line bg-bubble p-6">
+          <h3 className="text-lg font-semibold">Free</h3>
+          <p className="mt-2 min-h-10 text-sm text-muted">{CARDS.free.tagline}</p>
+          <p className="mt-4 text-3xl font-semibold">
+            0 € <span className="text-sm font-normal text-muted">/ {per}</span>
+          </p>
+          <Volume tier="free" />
+          <Features list={CARDS.free.features} />
+          <p className="mt-6 rounded-xl border border-line px-4 py-2 text-center text-sm font-medium text-muted">
+            {current === "free" || current === null ? "Dein aktueller Tarif" : "Immer kostenlos"}
+          </p>
         </div>
-        {(["plus", "pro"] as const).map((p) => (
-          <button key={p} type="button" disabled={!enabled} onClick={() => setChosen(p)} className={card(chosen === p)} aria-pressed={chosen === p}>
-            <span className="font-semibold">{PLAN_LABEL[p]}</span>
-            <span className="mt-1 text-2xl font-semibold">
-              {euro(PRICES[p][interval])}
-              <span className="text-sm font-normal text-muted"> / {interval === "month" ? "Monat" : "Jahr"}</span>
-            </span>
-            <span className="text-xs text-muted">inkl. 19 % USt.</span>
-            <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
-              {FEATURES[p].map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </button>
-        ))}
+        {PLANS.map((p) => {
+          const popular = p === POPULAR;
+          const active = chosen === p;
+          return (
+            <div
+              key={p}
+              className={`relative flex flex-col rounded-2xl border bg-bubble p-6 ${
+                active ? "border-brand ring-2 ring-brand/30" : popular ? "border-2 border-brand" : "border-line"
+              }`}
+            >
+              {popular && (
+                <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-0.5 text-xs font-semibold text-brand-fg">
+                  Am beliebtesten
+                </span>
+              )}
+              <h3 className="text-lg font-semibold">{PLAN_LABEL[p].replace("Klatxt ", "")}</h3>
+              <p className="mt-2 min-h-10 text-sm text-muted">{CARDS[p].tagline}</p>
+              <p className="mt-4 text-3xl font-semibold">
+                {euro(PRICES[p][interval])} <span className="text-sm font-normal text-muted">/ {per}</span>
+              </p>
+              <Volume tier={p} />
+              <Features list={CARDS[p].features} />
+              <button
+                type="button"
+                disabled={!enabled || current === p}
+                onClick={() => {
+                  setChosen(p);
+                  setError(null);
+                }}
+                aria-pressed={active}
+                className={`mt-6 rounded-xl px-4 py-2 font-semibold disabled:opacity-50 ${
+                  popular || active ? "bg-brand text-brand-fg" : "border border-line hover:border-brand"
+                }`}
+              >
+                {current === p ? "Dein aktueller Tarif" : `${PLAN_LABEL[p].replace("Klatxt ", "")} wählen`}
+              </button>
+            </div>
+          );
+        })}
       </div>
+
+      <p className="text-xs text-muted">
+        Alle Preise inkl. 19 % MwSt. Die Wortangaben sind Richtwerte für deutschen Text. „Klatxt Pro“ verbraucht das Dreifache.
+      </p>
 
       {!enabled && <p className="text-sm text-muted">Buchen ist bald möglich.</p>}
 

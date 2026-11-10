@@ -44,7 +44,7 @@ describe.skipIf(!url)("PostgresStore", () => {
 
   it("speichert und überschreibt den Tarif eines Tenants", async () => {
     const anchor = new Date("2026-11-08T12:00:00Z");
-    await store.setTier({ app: "klatxt", tenant_id: "u", tier: "plus", anchor, updated_at: anchor });
+    await store.setTier({ app: "klatxt", tenant_id: "u", tier: "pro", anchor, updated_at: anchor });
     await store.setTier({ app: "klatxt", tenant_id: "u", tier: "pro", anchor, updated_at: anchor });
     expect(await store.getTier("klatxt", "u")).toMatchObject({ tier: "pro", anchor });
     expect(await store.getTier("klatxt", "fehlt")).toBeUndefined();

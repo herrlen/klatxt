@@ -6,7 +6,7 @@ import type { BillingProfile } from "@/lib/billing/profile-rules";
 const EMPTY = { company: "", street: "", postalCode: "", city: "", vatId: "" };
 
 /** „Ich nutze Klatxt für meine Firma“: Rechnungsangaben und AV-Vertrag */
-export function BillingProfilePanel({ profile, avLive }: { profile: BillingProfile | null; avLive: boolean }) {
+export function BillingProfilePanel({ profile, avLive, business: hasBusiness }: { profile: BillingProfile | null; avLive: boolean; business: boolean }) {
   const [business, setBusiness] = useState(profile !== null);
   const [saved, setSaved] = useState(profile !== null);
   const [form, setForm] = useState(profile ? { ...profile, vatId: profile.vatId ?? "" } : EMPTY);
@@ -63,8 +63,8 @@ export function BillingProfilePanel({ profile, avLive }: { profile: BillingProfi
         <span>
           Ich nutze Klatxt für meine Firma
           <span className="block text-xs text-muted">
-            Dann stehen Firmenname, Anschrift und USt-IdNr. auf deinen Rechnungen, und du bekommst unseren
-            Auftragsverarbeitungsvertrag (AV-Vertrag).
+            Dann stehen Firmenname, Anschrift und USt-IdNr. auf deinen Rechnungen. Mit Klatxt Business bekommst du
+            außerdem unseren Auftragsverarbeitungsvertrag (AV-Vertrag).
           </span>
         </span>
       </label>
@@ -108,7 +108,18 @@ export function BillingProfilePanel({ profile, avLive }: { profile: BillingProfi
         </form>
       )}
 
-      {business && saved && (
+      {business && saved && !hasBusiness && (
+        <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
+          Verarbeitest du personenbezogene Daten deiner Kundschaft oder deines Teams? Den AV-Vertrag nach Art. 28 DSGVO gibt es
+          mit{" "}
+          <a href="/tarife" className="underline">
+            Klatxt Business
+          </a>
+          .
+        </p>
+      )}
+
+      {business && saved && hasBusiness && (
         <div className="mt-4 border-t border-line pt-4 text-sm">
           <h3 className="font-medium">Auftragsverarbeitungsvertrag (Art. 28 DSGVO)</h3>
           <p className="mt-1 text-muted">

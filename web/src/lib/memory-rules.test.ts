@@ -3,8 +3,8 @@ import { buildMessages, SYSTEM_PROMPT } from "./prompt";
 import { buildMemoryBlock, MEMORY_MAX_CHARS, memoryLimit, normalizeMemory, pruefeEintrag } from "./memory-rules";
 
 describe("Gedächtnis", () => {
-  it("Grenzen je Tarif: Free 10, Plus/Pro 30, Unbekanntes wie Free", () => {
-    expect([memoryLimit("free"), memoryLimit("plus"), memoryLimit("pro"), memoryLimit(null), memoryLimit("x")]).toEqual([10, 30, 30, 10, 10]);
+  it("Grenzen je Tarif: Free 10, Pro/Max/Business 30, Unbekanntes wie Free", () => {
+    expect([memoryLimit("free"), memoryLimit("pro"), memoryLimit("business"), memoryLimit(null), memoryLimit("x")]).toEqual([10, 30, 30, 10, 10]);
   });
 
   it("Einträge sind einzeilig und gekürzt", () => {

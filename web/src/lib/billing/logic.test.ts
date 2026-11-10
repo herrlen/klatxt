@@ -19,7 +19,7 @@ const pay = (p: Partial<ProviderPayment>): ProviderPayment => ({
 const sub = (s: Partial<SubRow>): SubRow => ({
   id: "s1",
   userId: "u1",
-  plan: "plus",
+  plan: "pro",
   interval: "month",
   status: "pending",
   providerSubscriptionId: null,
@@ -29,13 +29,14 @@ const sub = (s: Partial<SubRow>): SubRow => ({
 
 describe("Preise", () => {
   it("brutto, Mollie-Format, enthaltene USt.", () => {
-    expect(PRICES.plus.month).toBe(799);
+    expect(PRICES.pro.month).toBe(990);
+    expect(PRICES.business.year).toBe(10 * PRICES.business.month);
     expect(amountValue(799)).toBe("7.99");
     expect(amountValue(19_900)).toBe("199.00");
     expect(euro(799).replace(/\s/g, " ")).toBe("7,99 €");
     expect(vatOf(799)).toBe(128); // 7,99 € brutto = 6,71 € netto + 1,28 € USt.
     expect(vatOf(19_900)).toBe(3_177);
-    expect(description("pro", "year")).toBe("Klatxt Pro (jährlich)");
+    expect(description("max", "year")).toBe("Klatxt Max (jährlich)");
   });
 
   it("Zeiträume: gleicher Tag, am Monatsende gekappt, Jahr", () => {

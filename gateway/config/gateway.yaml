@@ -58,14 +58,17 @@ budgets:
 tiers:
   klatxt:
     default: free
-    time_zone: Europe/Berlin            # Tageskontingent beginnt um Mitternacht deutscher Zeit
+    time_zone: Europe/Berlin            # für Tageskontingente; Monate ohne Abo-Anker sind Kalendermonate (UTC)
+    # Tarife seit 10.11.2026 (Len): Free 100.000 / Pro 5 Mio. / Max 20 Mio. / Business 100 Mio. im Monat.
+    # Bezahlte Tarife haben alle Modelle; „Klatxt Pro“ (quality) zählt dreifach.
     groups:
-      free: { period: day,   budget: 15000,   priority: low,  tasks: [fast, classify] }
-      plus: { period: month, budget: 2000000, priority: high, tasks: [fast, assistant, german, classify, embed, ocr, transcribe] }
-      pro:  { period: month, budget: 6000000, priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
+      free:     { period: month, budget: 100000,    priority: low,  tasks: [fast, classify] }
+      pro:      { period: month, budget: 5000000,   priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
+      max:      { period: month, budget: 20000000,  priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
+      business: { period: month, budget: 100000000, priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
     messages:
-      task_not_in_tier: "Dieses Modell ist in deinem Tarif nicht enthalten. Mit Klatxt Plus oder Pro kannst du es nutzen – oder wechsle zu „Klatxt Schnell“."
-      quota_exhausted: "Dein Kontingent für heute ist aufgebraucht. Morgen geht es weiter – oder du holst dir mit Klatxt Plus mehr."
+      task_not_in_tier: "Dieses Modell ist in Klatxt Free nicht enthalten. Ab Klatxt Pro kannst du alle Modelle nutzen – oder wechsle zu „Klatxt Schnell“."
+      quota_exhausted: "Dein Kontingent für diesen Monat ist aufgebraucht. Unter „Tarif & Abo“ bekommst du sofort mehr."
       unavailable: "Klatxt ist gerade stark ausgelastet. Bitte versuche es in ein paar Minuten noch einmal."
 
 cache:
