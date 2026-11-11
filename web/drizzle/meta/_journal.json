@@ -92,6 +92,13 @@
       "when": 1794345978347,
       "tag": "0012_verbundene_apps",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794415489801,
+      "tag": "0013_tarifwechsel",
+      "breakpoints": true
     }
   ]
 }

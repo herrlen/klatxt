@@ -75,7 +75,9 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
               <strong>{PLAN_LABEL[sub.plan]}</strong>, {INTERVAL_LABEL[sub.interval]}.{" "}
               {sub.status === "canceled"
                 ? `Gekündigt – läuft bis ${sub.periodEnd ? dateDe(sub.periodEnd) : "zum Ende des Zeitraums"}, danach Klatxt Free.`
-                : `Nächste Zahlung am ${sub.periodEnd ? dateDe(sub.periodEnd) : "–"}.`}
+                : `Nächste Zahlung am ${sub.periodEnd ? dateDe(sub.periodEnd) : "–"}${
+                    sub.nextPlan ? ` – ab dann ${PLAN_LABEL[sub.nextPlan]}` : ""
+                  }.`}
             </p>
             {sub.status === "active" && (
               <Link href="/tarife/kuendigen" className="mt-3 inline-block rounded-xl border border-line px-3 py-1.5 font-medium hover:border-brand">
@@ -93,6 +95,13 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
       </section>
 
       {!sub && <PlanPicker enabled={Boolean(provider)} current={tier} />}
+      {sub?.status === "active" && sub.periodEnd && (
+        <PlanPicker
+          enabled={Boolean(provider)}
+          current={sub.plan}
+          sub={{ plan: sub.plan, interval: sub.interval, nextPlan: sub.nextPlan ?? null, periodEnd: sub.periodEnd.toISOString() }}
+        />
+      )}
 
       {invoices.length > 0 && (
         <section className="rounded-2xl border border-line bg-bubble p-5">

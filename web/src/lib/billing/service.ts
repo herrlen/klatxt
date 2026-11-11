@@ -8,7 +8,7 @@ import { forgetTenant, setTier } from "@/lib/gateway";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { decide, type SubRow } from "./logic";
 import { mollie } from "./mollie";
-import { description, euro, PLAN_LABEL, PRICES, type Interval, type Plan } from "./plans";
+import { description, euro, PLAN_LABEL, PLAN_RANK, PRICES, prorate, type Interval, type Plan } from "./plans";
 import { recipientText } from "./profile-rules";
 import type { BillingProvider } from "./provider";
 
@@ -179,7 +179,7 @@ export async function processPayment(paymentId: string): Promise<string> {
       ? { id: s.id, userId: s.userId, plan: s.plan, interval: s.interval, status: s.status, providerSubscriptionId: s.providerSubscriptionId, periodEnd: s.periodEnd }
       : null;
     const now = new Date();
-    const action = decide(p, sub, row.status === "paid", now);
+    const action = decide(p, sub, row.status === "paid", now, row.kind);
 
     // Zahlungszeile immer auf den Stand des Anbieters bringen; Rechnung beim ersten „bezahlt“
     const newInvoice = p.status === "paid" && !row.invoiceNumber;
@@ -222,8 +222,28 @@ export async function processPayment(paymentId: string): Promise<string> {
       return "abgebrochen";
     }
     if (action.kind === "renew") {
-      await tx.update(billingSubscription).set({ periodEnd: action.periodEnd, updatedAt: now }).where(eq(billingSubscription.id, s.id));
-      return "verlängert";
+      // Vorgemerkte Herabstufung gilt ab diesem Zeitraum (Mollie bucht schon den neuen Preis ab)
+      const next = s.nextPlan;
+      await tx
+        .update(billingSubscription)
+        .set({ periodEnd: action.periodEnd, ...(next ? { plan: next, nextPlan: null } : {}), updatedAt: now })
+        .where(eq(billingSubscription.id, s.id));
+      if (next) after.push(() => setTier(s.userId, next, s.periodStart ?? undefined));
+      return next ? `verlängert, jetzt ${next}` : "verlängert";
+    }
+    if (action.kind === "upgrade") {
+      const to = row.upgradeTo;
+      if (!to) return "Aufpreis ohne Zieltarif";
+      await tx.update(billingSubscription).set({ plan: to, nextPlan: null, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+      if (s.providerSubscriptionId && cust) {
+        await provider.updateSubscription(cust.customerId, s.providerSubscriptionId, {
+          amountCents: PRICES[to][s.interval],
+          description: `${description(to, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
+        });
+      }
+      after.push(() => setTier(s.userId, to, s.periodStart ?? undefined));
+      after.push(() => mailUpgraded(s.userId, to, s.interval, s.periodEnd ?? now, invoiceNumber));
+      return `gewechselt auf ${to}`;
     }
     // terminate: Abo beim Anbieter beenden, zurück auf Free
     if (s.providerSubscriptionId && cust) await provider.cancelSubscription(cust.customerId, s.providerSubscriptionId);
@@ -238,6 +258,109 @@ export async function processPayment(paymentId: string): Promise<string> {
   }
   console.log(JSON.stringify({ event: "billing.payment", status: p.status, sequence: p.sequenceType, result }));
   return result;
+}
+
+export type PlanChangePreview =
+  | { kind: "upgrade"; from: Plan; to: Plan; amountCents: number; until: Date; newPriceCents: number; interval: Interval }
+  | { kind: "downgrade"; from: Plan; to: Plan; at: Date; newPriceCents: number; interval: Interval }
+  | { kind: "undo"; plan: Plan }
+  | { kind: "error"; status: number; message: string };
+
+/** Was ein Wechsel auf `to` bedeutet (Hochstufen sofort und anteilig, Herabstufen zum Ende des Zeitraums). */
+export async function previewPlanChange(userId: string, to: Plan, now = new Date()): Promise<PlanChangePreview> {
+  const s = await currentSubscription(userId);
+  if (!s) return { kind: "error", status: 409, message: "Du hast kein laufendes Abo. Buche einen Tarif unter „Tarif & Abo“." };
+  if (s.status !== "active") {
+    return { kind: "error", status: 409, message: "Dein Abo ist gekündigt. Nach seinem Ende kannst du einen neuen Tarif buchen." };
+  }
+  if (!s.periodStart || !s.periodEnd) return { kind: "error", status: 409, message: "Dein Abo ist noch nicht vollständig aktiv." };
+  if (to === s.plan) {
+    return s.nextPlan ? { kind: "undo", plan: s.plan } : { kind: "error", status: 409, message: `Du nutzt schon ${PLAN_LABEL[to]}.` };
+  }
+  const [open] = await db()
+    .select({ id: billingPayment.id })
+    .from(billingPayment)
+    .where(and(eq(billingPayment.subscriptionId, s.id), eq(billingPayment.kind, "upgrade"), inArray(billingPayment.status, ["open", "pending", "authorized"])))
+    .limit(1);
+  if (open) return { kind: "error", status: 409, message: "Ein Wechsel ist schon unterwegs – sobald die Zahlung bestätigt ist, gilt der neue Tarif." };
+  const newPriceCents = PRICES[to][s.interval];
+  if (PLAN_RANK[to] > PLAN_RANK[s.plan]) {
+    const amountCents = prorate(PRICES[s.plan][s.interval], newPriceCents, s.periodStart, s.periodEnd, now);
+    return { kind: "upgrade", from: s.plan, to, amountCents, until: s.periodEnd, newPriceCents, interval: s.interval };
+  }
+  return { kind: "downgrade", from: s.plan, to, at: s.periodEnd, newPriceCents, interval: s.interval };
+}
+
+export type PlanChangeResult =
+  | { ok: true; kind: "upgrade"; status: "done" | "pending" }
+  | { ok: true; kind: "downgrade"; at: Date }
+  | { ok: true; kind: "undo" }
+  | { ok: false; status: number; message: string };
+
+/** Tarif wechseln (Lens Entscheidung 11.11.2026: hochstufen sofort mit anteiligem Aufpreis, herabstufen zum Zeitraumende). */
+export async function changePlan(userId: string, to: Plan): Promise<PlanChangeResult> {
+  const provider = billingProvider();
+  if (!provider) return { ok: false, status: 503, message: "Wechseln ist gerade nicht möglich." };
+  const preview = await previewPlanChange(userId, to);
+  if (preview.kind === "error") return { ok: false, status: preview.status, message: preview.message };
+  const s = (await currentSubscription(userId))!;
+  const [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, userId)).limit(1);
+  if (!cust || !s.providerSubscriptionId) return { ok: false, status: 409, message: "Dein Abo ist beim Zahlungsanbieter nicht vollständig angelegt." };
+  const now = new Date();
+
+  if (preview.kind === "undo" || preview.kind === "downgrade") {
+    const plan = preview.kind === "undo" ? s.plan : preview.to;
+    // Mollie bucht ab der nächsten Verlängerung den Preis dieses Tarifs ab
+    await provider.updateSubscription(cust.customerId, s.providerSubscriptionId, {
+      amountCents: PRICES[plan][s.interval],
+      description: `${description(plan, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
+    });
+    await db()
+      .update(billingSubscription)
+      .set({ nextPlan: preview.kind === "undo" ? null : preview.to, updatedAt: now })
+      .where(eq(billingSubscription.id, s.id));
+    console.log(JSON.stringify({ event: "billing.plan_change", kind: preview.kind, from: s.plan, to: plan }));
+    if (preview.kind === "undo") return { ok: true, kind: "undo" };
+    await mailDowngrade(userId, preview.from, preview.to, s.interval, preview.at).catch(() => null);
+    return { ok: true, kind: "downgrade", at: preview.at };
+  }
+
+  // Hochstufen. Fast am Ende des Zeitraums (unter 1 Cent Aufpreis): ohne Zahlung wechseln.
+  if (preview.amountCents < 1) {
+    await provider.updateSubscription(cust.customerId, s.providerSubscriptionId, {
+      amountCents: preview.newPriceCents,
+      description: `${description(to, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
+    });
+    await db().update(billingSubscription).set({ plan: to, nextPlan: null, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+    await setTier(userId, to, s.periodStart ?? undefined).catch(() => null);
+    return { ok: true, kind: "upgrade", status: "done" };
+  }
+  const desc = `Wechsel auf ${PLAN_LABEL[to]} (anteilig bis ${ymd(preview.until)})`;
+  const pay = await provider.createMandatePayment({
+    customerId: cust.customerId,
+    amountCents: preview.amountCents,
+    description: desc,
+    webhookUrl: webhookUrl(),
+    metadata: { userId, subscriptionId: s.id, upgradeTo: to },
+    idempotencyKey: `klatxt-upg-${s.id}-${to}-${now.toISOString().slice(0, 13)}`,
+  });
+  await db()
+    .insert(billingPayment)
+    .values({
+      id: pay.id,
+      userId,
+      subscriptionId: s.id,
+      provider: provider.name,
+      kind: "upgrade",
+      upgradeTo: to,
+      description: desc,
+      amountCents: preview.amountCents,
+      status: "open",
+    })
+    .onConflictDoNothing();
+  console.log(JSON.stringify({ event: "billing.plan_change", kind: "upgrade", from: s.plan, to, test: provider.testMode }));
+  const result = await processPayment(pay.id).catch(() => "später");
+  return { ok: true, kind: "upgrade", status: result.startsWith("gewechselt") ? "done" : "pending" };
 }
 
 /** Kündigen (§ 312k BGB): Abo beim Anbieter beenden, Leistung bis zum Ende des bezahlten Zeitraums. */
@@ -290,6 +413,38 @@ async function mailActivated(userId: string, plan: Plan, interval: Interval, per
       button: "Tarif & Abo ansehen",
       url: `${appUrl()}/tarife`,
       outro: "Kündigen kannst du jederzeit zum Ende des laufenden Zeitraums unter „Tarif & Abo“ → „Abo kündigen“.",
+    }),
+  );
+}
+
+async function mailUpgraded(userId: string, plan: Plan, interval: Interval, periodEnd: Date, invoiceNumber: string | null) {
+  const to = await recipient(userId);
+  if (!to) return;
+  await sendMail(
+    to,
+    `Du nutzt jetzt ${PLAN_LABEL[plan]}`,
+    buttonMail({
+      heading: `${PLAN_LABEL[plan]} ist aktiv`,
+      intro: `Dein Wechsel ist bezahlt und gilt ab sofort. Ab dem ${dateDe(periodEnd)} zahlst du ${euro(PRICES[plan][interval])} ${interval === "month" ? "pro Monat" : "pro Jahr"}. ${invoiceNumber ? `Die Rechnung ${invoiceNumber} über den anteiligen Aufpreis findest du unter „Tarif & Abo“.` : ""}`,
+      button: "Tarif & Abo ansehen",
+      url: `${appUrl()}/tarife`,
+      outro: "Kündigen kannst du jederzeit zum Ende des laufenden Zeitraums unter „Tarif & Abo“.",
+    }),
+  );
+}
+
+async function mailDowngrade(userId: string, from: Plan, plan: Plan, interval: Interval, at: Date) {
+  const to = await recipient(userId);
+  if (!to) return;
+  await sendMail(
+    to,
+    `Wechsel zu ${PLAN_LABEL[plan]} vorgemerkt`,
+    buttonMail({
+      heading: "Tarifwechsel vorgemerkt",
+      intro: `Bis zum ${dateDe(at)} nutzt du weiter ${PLAN_LABEL[from]}. Danach gilt ${PLAN_LABEL[plan]} für ${euro(PRICES[plan][interval])} ${interval === "month" ? "pro Monat" : "pro Jahr"}.`,
+      button: "Tarif & Abo ansehen",
+      url: `${appUrl()}/tarife`,
+      outro: "Bis dahin kannst du den Wechsel unter „Tarif & Abo“ zurücknehmen.",
     }),
   );
 }

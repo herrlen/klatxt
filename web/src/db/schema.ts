@@ -308,6 +308,8 @@ export const billingSubscription = pgTable(
     interval: varchar({ length: 8 }).notNull().$type<"month" | "year">(),
     status: varchar({ length: 16 }).notNull().$type<"pending" | "active" | "canceled" | "ended" | "failed">(),
     providerSubscriptionId: varchar({ length: 64 }),
+    /** Herabstufung zum Ende des Zeitraums (Tarifwechsel); gilt ab der nächsten Verlängerung */
+    nextPlan: varchar({ length: 16 }).$type<"pro" | "max" | "business">(),
     periodStart: ts(),
     periodEnd: ts(),
     canceledAt: ts(),
@@ -350,7 +352,9 @@ export const billingPayment = pgTable(
     userId: varchar({ length: 36 }).notNull(),
     subscriptionId: varchar({ length: 36 }).notNull(),
     provider: varchar({ length: 16 }).notNull(),
-    kind: varchar({ length: 16 }).notNull().$type<"first" | "recurring">(),
+    kind: varchar({ length: 16 }).notNull().$type<"first" | "recurring" | "upgrade">(),
+    /** Bei kind = upgrade: Tarif, auf den nach Zahlung sofort gewechselt wird */
+    upgradeTo: varchar({ length: 16 }).$type<"pro" | "max" | "business">(),
     description: varchar({ length: 120 }).notNull(),
     amountCents: integer().notNull(),
     status: varchar({ length: 16 }).notNull(),

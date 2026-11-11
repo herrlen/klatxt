@@ -106,6 +106,28 @@ export function mollie(apiKey: string, fetchImpl: typeof fetch = fetch, apiUrl =
       }, o.idempotencyKey);
       return s.id;
     },
+    async createMandatePayment(o) {
+      const p = await call<MolliePayment>(
+        "POST",
+        "/payments",
+        {
+          amount: eur(o.amountCents),
+          description: o.description,
+          ...(o.webhookUrl ? { webhookUrl: o.webhookUrl } : {}),
+          customerId: o.customerId,
+          sequenceType: "recurring",
+          metadata: o.metadata,
+        },
+        o.idempotencyKey,
+      );
+      return { id: p.id };
+    },
+    async updateSubscription(customerId, subscriptionId, o) {
+      await call("PATCH", `/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+        amount: eur(o.amountCents),
+        description: o.description,
+      });
+    },
     async cancelSubscription(customerId, subscriptionId) {
       try {
         await call("DELETE", `/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`);

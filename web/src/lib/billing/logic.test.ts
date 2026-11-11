@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decide, isExpiredCancellation, type ProviderPayment, type SubRow } from "./logic";
-import { addInterval, amountValue, description, euro, PRICES, vatOf } from "./plans";
+import { addInterval, amountValue, description, euro, PRICES, prorate, vatOf } from "./plans";
 
 const now = new Date("2026-11-09T10:00:00Z");
 const pay = (p: Partial<ProviderPayment>): ProviderPayment => ({
@@ -98,5 +98,36 @@ describe("Was bei welcher Zahlung passiert", () => {
     expect(isExpiredCancellation({ status: "canceled", periodEnd: now }, now)).toBe(true);
     expect(isExpiredCancellation({ status: "canceled", periodEnd: new Date("2026-12-01") }, now)).toBe(false);
     expect(isExpiredCancellation({ status: "active", periodEnd: now }, now)).toBe(false);
+  });
+});
+
+describe("Tarifwechsel (anteilig)", () => {
+  const start = new Date("2026-11-01T00:00:00Z");
+  const end = new Date("2026-12-01T00:00:00Z");
+  it("Hochstufen: Preisdifferenz für den Rest des Zeitraums, auf den Cent gerundet", () => {
+    // Pro → Max, monatlich, genau zur Hälfte: (19,90 − 9,90) / 2 = 5,00 €
+    expect(prorate(PRICES.pro.month, PRICES.max.month, start, end, new Date("2026-11-16T00:00:00Z"))).toBe(500);
+    // gleich am Anfang: volle Differenz; nach Ende: nichts
+    expect(prorate(990, 8990, start, end, start)).toBe(8000);
+    expect(prorate(990, 8990, start, end, new Date("2026-12-02T00:00:00Z"))).toBe(0);
+    // jährlich Pro → Business nach 3 von 12 Monaten ≈ 3/4 der Differenz (800 €)
+    const yEnd = new Date("2027-11-01T00:00:00Z");
+    expect(prorate(PRICES.pro.year, PRICES.business.year, start, yEnd, new Date("2027-02-01T00:00:00Z"))).toBe(Math.round((80_000 * 273) / 365));
+  });
+  it("Herabstufen kostet nichts (gilt zum Ende des Zeitraums)", () => {
+    expect(prorate(PRICES.business.month, PRICES.pro.month, start, end, new Date("2026-11-10T00:00:00Z"))).toBe(0);
+  });
+  it("Aufpreis-Zahlung: bezahlt → wechseln, sonst bleibt der Tarif; verlängert nie den Zeitraum", () => {
+    const active = sub({ status: "active", periodEnd: end, providerSubscriptionId: "sub_1" });
+    const upg = (p: Partial<ProviderPayment>) => pay({ sequenceType: "recurring", ...p });
+    expect(decide(upg({}), active, false, now, "upgrade")).toEqual({ kind: "upgrade" });
+    expect(decide(upg({}), active, true, now, "upgrade").kind).toBe("ignore");
+    expect(decide(upg({ status: "failed" }), active, false, now, "upgrade").kind).toBe("ignore");
+    expect(decide(upg({ status: "pending" }), active, false, now, "upgrade").kind).toBe("ignore");
+    expect(decide(upg({}), { ...active, status: "ended" }, false, now, "upgrade").kind).toBe("ignore");
+    // Rückbuchung des Aufpreises beendet das Abo wie jede Rückbuchung
+    expect(decide(upg({ chargedBackCents: 500 }), active, true, now, "upgrade").kind).toBe("terminate");
+    // ohne Art: eine bezahlte Folgezahlung verlängert weiter
+    expect(decide(upg({}), active, false, now).kind).toBe("renew");
   });
 });

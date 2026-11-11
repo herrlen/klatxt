@@ -29,6 +29,20 @@ export interface BillingProvider {
     /** gleicher Schlüssel → kein zweites Abo */
     idempotencyKey: string;
   }): Promise<string>;
+  /**
+   * Einmalige Zahlung über das bestehende Mandat (ohne Checkout), z. B. Aufpreis beim Hochstufen.
+   * Bei Lastschrift kann „bezahlt“ einige Tage dauern.
+   */
+  createMandatePayment(opts: {
+    customerId: string;
+    amountCents: number;
+    description: string;
+    webhookUrl: string | null;
+    metadata: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
+  /** Betrag und Beschreibung eines laufenden Abos ändern (gilt ab der nächsten Abbuchung) */
+  updateSubscription(customerId: string, subscriptionId: string, opts: { amountCents: number; description: string }): Promise<void>;
   /** Abo beenden; schon beendet → kein Fehler */
   cancelSubscription(customerId: string, subscriptionId: string): Promise<void>;
 }

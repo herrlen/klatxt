@@ -59,6 +59,28 @@ describe("Mollie-Adapter", () => {
     await expect(mollie("test_x", f).cancelSubscription("c", "s")).rejects.toThrow(/Mollie 500/);
   });
 
+  it("Aufpreis über das Mandat: sequenceType recurring, ohne Checkout, mit Idempotency-Key", async () => {
+    const { f, calls } = fakeFetch({ "POST /v2/payments": { id: "tr_up" } });
+    const r = await mollie("test_x", f).createMandatePayment({
+      customerId: "cst_1",
+      amountCents: 500,
+      description: "Wechsel auf Klatxt Max (anteilig bis 2026-12-01)",
+      webhookUrl: "https://chat.klatxt.de/api/billing/webhook",
+      metadata: { upgradeTo: "max" },
+      idempotencyKey: "klatxt-upg-1",
+    });
+    expect(r).toEqual({ id: "tr_up" });
+    expect(calls[0]!.body).toMatchObject({ amount: { value: "5.00" }, sequenceType: "recurring", customerId: "cst_1" });
+    expect(calls[0]!.body).not.toHaveProperty("redirectUrl");
+    expect(calls[0]!.headers["idempotency-key"]).toBe("klatxt-upg-1");
+  });
+
+  it("Abo-Betrag ändern: PATCH mit neuem Betrag", async () => {
+    const { f, calls } = fakeFetch({ "PATCH /v2/customers/cst_1/subscriptions/sub_1": {} });
+    await mollie("test_x", f).updateSubscription("cst_1", "sub_1", { amountCents: 1990, description: "Klatxt Max (monatlich)" });
+    expect(calls[0]).toMatchObject({ method: "PATCH", body: { amount: { currency: "EUR", value: "19.90" }, description: "Klatxt Max (monatlich)" } });
+  });
+
   it("Live-Schlüssel spricht immer die echte API an, auch mit Test-Adresse", async () => {
     const { f, calls } = fakeFetch({ "GET /v2/payments/tr_1": { id: "tr_1", status: "paid", amount: { value: "7.99" } } });
     await mollie("live_abc", f, "http://localhost:4499/v2").getPayment("tr_1");

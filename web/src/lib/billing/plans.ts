@@ -47,6 +47,21 @@ export function addInterval(start: Date, interval: Interval): Date {
   return d;
 }
 
+/** Rang zum Vergleichen (höher = größerer Tarif) */
+export const PLAN_RANK: Record<Plan, number> = { pro: 1, max: 2, business: 3 };
+
+/**
+ * Anteiliger Aufpreis beim Hochstufen (Entscheidung Len, 11.11.2026): Differenz der Preise für den
+ * Rest des bezahlten Zeitraums, auf den Cent gerundet. Die Laufzeit bleibt; ab der nächsten
+ * Verlängerung gilt der volle neue Preis. Herabstufen gilt zum Ende des Zeitraums (kein Betrag).
+ */
+export function prorate(oldCents: number, newCents: number, periodStart: Date, periodEnd: Date, now: Date): number {
+  const total = periodEnd.getTime() - periodStart.getTime();
+  const left = Math.min(Math.max(periodEnd.getTime() - now.getTime(), 0), total);
+  if (total <= 0 || newCents <= oldCents) return 0;
+  return Math.round(((newCents - oldCents) * left) / total);
+}
+
 /** Mollie-Intervall */
 export const providerInterval = (i: Interval) => (i === "month" ? "1 month" : "12 months");
 

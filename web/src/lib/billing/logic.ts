@@ -40,6 +40,8 @@ export type Action =
   | { kind: "abort" }
   /** Folgezahlung bezahlt: bezahlten Zeitraum verlängern */
   | { kind: "renew"; periodEnd: Date }
+  /** Aufpreis für Hochstufen bezahlt: sofort auf den neuen Tarif, Laufzeit bleibt */
+  | { kind: "upgrade" }
   /** Folgezahlung fehlgeschlagen oder Rückbuchung: Abo beenden, zurück auf Free */
   | { kind: "terminate"; status: "failed"; reason: "payment_failed" | "chargeback" };
 
@@ -48,7 +50,13 @@ const FINAL_FAIL: PaymentStatus[] = ["failed", "canceled", "expired"];
 /**
  * @param alreadyPaid  Diese Zahlung wurde schon als bezahlt verbucht (Webhook kommt mehrfach).
  */
-export function decide(payment: ProviderPayment, sub: SubRow | null, alreadyPaid: boolean, now: Date): Action {
+export function decide(
+  payment: ProviderPayment,
+  sub: SubRow | null,
+  alreadyPaid: boolean,
+  now: Date,
+  paymentKind: "first" | "recurring" | "upgrade" = payment.sequenceType === "first" ? "first" : "recurring",
+): Action {
   if (!sub) return { kind: "ignore", reason: "unbekanntes Abo" };
 
   // Rückbuchung schlägt alles: Leistung endet, auch wenn die Zahlung vorher bezahlt war
@@ -56,6 +64,15 @@ export function decide(payment: ProviderPayment, sub: SubRow | null, alreadyPaid
     return sub.status === "failed" || sub.status === "ended"
       ? { kind: "ignore", reason: "schon beendet" }
       : { kind: "terminate", status: "failed", reason: "chargeback" };
+  }
+
+  // Aufpreis fürs Hochstufen (Zahlung über das Mandat, ohne Abo-ID beim Anbieter): verlängert nichts.
+  // Scheitert sie, bleibt einfach der bisherige Tarif.
+  if (paymentKind === "upgrade") {
+    if (payment.status !== "paid") return { kind: "ignore", reason: `Aufpreis ${payment.status}` };
+    if (alreadyPaid) return { kind: "ignore", reason: "schon gewechselt" };
+    if (sub.status !== "active" && sub.status !== "canceled") return { kind: "ignore", reason: `Abo ${sub.status}` };
+    return { kind: "upgrade" };
   }
 
   if (payment.sequenceType === "first") {
