@@ -29,3 +29,19 @@ Das App-Budget im Gateway (`budgets.apps.klatxt`) gilt für Chat und verbundene 
 
 - emuchat-Seite (Teil 2) und Umstellung der emuchat-KI auf diese Schnittstelle (Teil 3).
 - AV-Vertrag für verbundene Workspaces (nur Business oder in jedem Tarif?) – Lens Entscheidung.
+
+## Variante C (11.11.2026, Entscheidung Len): ein Konto statt manuellem Verbinden
+
+emuchat nutzt nicht den Ablauf oben, sondern gleicht Konten automatisch über die E-Mail-Adresse ab
+(emuchat `docs/ki-tarife.md`). Ein Konto, ein Tarif, ein Token-Topf.
+
+- `POST /api/v1/apps/accounts` (Bearer = `CONNECT_EMUCHAT_SECRET`) `{ app, external_id, email, name, email_verified }`
+  → `{ account_id, created }`. Nur mit bestätigter Adresse auf beiden Seiten, sonst 409 `email_unverified`.
+  Ohne Konto entsteht ein bestätigtes Konto ohne Passwort. Verknüpfung in `app_account`.
+- `POST /api/v1/apps/login-link` `{ app, account_id, next }` → `{ url }`: Einmal-Anmeldelink
+  (`/api/auth/app-login`, 5 Min., einmal, nur verknüpfte Konten, Ziel nur `/tarife` oder `/konto`).
+  Danach zeigt `/tarife` „Zurück zu emuchat“ (`EMUCHAT_URL`).
+- emuchat fragt das Gateway selbst (`app: emuchat`, `tenant_id` = Klatxt-Konto-ID). Das Gateway nutzt die
+  Klatxt-Tarife (`budgets.apps.emuchat.tiers_from: klatxt`) und zählt beide Apps in ein Kontingent.
+- `/verbinden` und `/api/v1/chat|usage|connection` bleiben vorerst, emuchat nutzt sie nicht mehr.
+  Entfernen, sobald klar ist, dass keine andere App sie braucht.
