@@ -33,7 +33,7 @@ async function start() {
       const rows = await sql.unsafe(PURGE_SQL);
       if (rows.count > 0) console.log(JSON.stringify({ event: "retention.purged", conversations: rows.count }));
     } catch (err) {
-      console.error(JSON.stringify({ event: "retention.failed", error: (err as Error).name }));
+      console.error(JSON.stringify({ event: "retention.failed", error: (err as Error).name, message: (err as Error).message.slice(0, 200) }));
     }
   };
   // Abos: gekündigte beenden, Checkout-Reste aufräumen, Tarife im Gateway abgleichen
@@ -45,7 +45,7 @@ async function start() {
       const r = await billingSweep(sql, { url: gw, token });
       if (r.ended > 0 || r.stale > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
     } catch (err) {
-      console.error(JSON.stringify({ event: "billing.sweep_failed", error: (err as Error).name }));
+      console.error(JSON.stringify({ event: "billing.sweep_failed", error: (err as Error).name, message: (err as Error).message.slice(0, 200) }));
     }
   };
 
