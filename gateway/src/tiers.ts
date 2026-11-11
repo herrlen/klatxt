@@ -7,16 +7,34 @@ export interface TierContext {
   group: TierConfig["groups"][string];
   window: Window;
   messages: TierConfig["messages"];
+  /** Apps, deren Verbrauch zum Kontingent zählt (eigene App + alle mit tiers_from auf sie) */
+  pool: string[];
 }
 
 export function hasTiers(config: GatewayConfig, app: string): boolean {
   return Object.hasOwn(config.tiers, app);
 }
 
+/** Die App, deren Tarife für `app` gelten: sie selbst oder ihr `tiers_from` */
+export function tierOwner(config: GatewayConfig, app: string): string {
+  const own = Object.hasOwn(config.budgets.apps, app) ? config.budgets.apps[app]?.tiers_from : undefined;
+  return own ?? app;
+}
+
+/** Alle Apps, die sich die Tarife von `owner` teilen (owner zuerst) */
+export function tierPool(config: GatewayConfig, owner: string): string[] {
+  const others = Object.entries(config.budgets.apps)
+    .filter(([name, a]) => name !== owner && a.tiers_from === owner)
+    .map(([name]) => name)
+    .sort();
+  return [owner, ...others];
+}
+
 /**
  * Tarif eines Tenants: gespeicherte Zuordnung, sonst der Standardtarif der App.
  * Eine Zuordnung auf einen Tarif, den die Config nicht mehr kennt, fällt auf
- * den Standard zurück – nie auf „unbegrenzt“.
+ * den Standard zurück – nie auf „unbegrenzt“. Apps mit `tiers_from` lesen den
+ * Tarif der anderen App (gleiche Tenant-ID = dasselbe Konto).
  */
 export async function resolveTier(
   config: GatewayConfig,
@@ -25,9 +43,10 @@ export async function resolveTier(
   tenant: string,
   now: Date,
 ): Promise<TierContext | undefined> {
-  if (!hasTiers(config, app)) return undefined;
-  const tc = config.tiers[app]!;
-  const assigned = await store.getTier(app, tenant);
+  const owner = tierOwner(config, app);
+  if (!hasTiers(config, owner)) return undefined;
+  const tc = config.tiers[owner]!;
+  const assigned = await store.getTier(owner, tenant);
   const known = assigned !== undefined && Object.hasOwn(tc.groups, assigned.tier);
   const name = known ? assigned.tier : tc.default;
   const group = tc.groups[name]!;
@@ -35,5 +54,5 @@ export async function resolveTier(
     timeZone: tc.time_zone,
     anchor: known ? (assigned.anchor ?? undefined) : undefined,
   });
-  return { name, group, window, messages: tc.messages };
+  return { name, group, window, messages: tc.messages, pool: tierPool(config, owner) };
 }

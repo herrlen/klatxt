@@ -11,6 +11,7 @@ import type { Transport } from "../src/upstream.js";
 export const TOKENS = {
   wawisys: "wawisys-test-token-0123456789",
   emuchat: "emuchat-test-token-0123456789",
+  inhouseticket: "inhouseticket-test-token-0123456",
   klatxt: "klatxt-test-token-01234567890",
 };
 export const ADMIN = "admin-test-token-0123456789";

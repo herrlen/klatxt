@@ -29,6 +29,12 @@ const configSchema = z.object({
             tenant_monthly: z.number().positive().optional(),
             /** Höchstens so viele Anfragen pro Minute für diese App (Anteil am globalen Limit) */
             rpm: z.number().int().positive().optional(),
+            /**
+             * Tarife einer anderen App mitbenutzen (z. B. emuchat → klatxt): Tenant-ID ist das Konto
+             * dort, es gelten dessen Tarif und Kontingent, und der Verbrauch beider Apps zählt
+             * zusammen (ein Topf). tenant_monthly gilt dann nicht.
+             */
+            tiers_from: z.string().min(1).optional(),
           }),
         )
         .default({}),
@@ -81,6 +87,13 @@ export type TierConfig = GatewayConfig["tiers"][string];
 
 export function parseConfig(raw: unknown): GatewayConfig {
   const config = configSchema.parse(raw);
+  for (const [app, a] of Object.entries(config.budgets.apps)) {
+    if (a.tiers_from === undefined) continue;
+    if (!Object.hasOwn(config.tiers, a.tiers_from)) {
+      throw new Error(`budgets.apps.${app}.tiers_from: ${a.tiers_from} hat keine Tarife`);
+    }
+    if (Object.hasOwn(config.tiers, app)) throw new Error(`budgets.apps.${app}: eigene Tarife und tiers_from zugleich`);
+  }
   for (const [app, tier] of Object.entries(config.tiers)) {
     if (!Object.hasOwn(tier.groups, tier.default)) {
       throw new Error(`tiers.${app}: Standardtarif ${tier.default} fehlt unter groups`);

@@ -99,6 +99,13 @@
       "when": 1794415489801,
       "tag": "0013_tarifwechsel",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794424786943,
+      "tag": "0014_app_konten",
+      "breakpoints": true
     }
   ]
 }

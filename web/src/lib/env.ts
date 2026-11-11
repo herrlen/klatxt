@@ -29,6 +29,8 @@ const schema = z.object({
   // Geheimnis zum Einlösen des Codes. Leer = App kann sich nicht verbinden.
   CONNECT_EMUCHAT_REDIRECT: z.string().default(""),
   CONNECT_EMUCHAT_SECRET: z.string().default(""),
+  /** Startadresse von emuchat (z. B. https://app.emuchat.de) für „Zurück zu emuchat“ nach dem Tarifwechsel */
+  EMUCHAT_URL: z.string().default(""),
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

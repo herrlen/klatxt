@@ -42,7 +42,9 @@ budgets:
   # Die Summe der App-Budgets darf über dem globalen liegen – global bleibt die harte Grenze.
   apps:
     wawisys:       { monthly: 2000000, tenant_monthly: 200000 }
-    emuchat:       { monthly: 1500000, tenant_monthly: 100000 }
+    # Seit 11.11.2026 (Variante C): emuchat nutzt die Klatxt-Tarife. tenant_id = Klatxt-Konto-ID der
+    # Person bzw. des Workspace-Owners; ihr Verbrauch zählt in dasselbe Kontingent wie der Chat.
+    emuchat:       { monthly: 5000000, tiers_from: klatxt }
     inhouseticket: { monthly: 750000,  tenant_monthly: 100000 }
     wytboard:      { monthly: 750000,  tenant_monthly: 100000 }
     # Öffentlicher Chat: gedeckelt, damit er die anderen Apps nicht aushungert.

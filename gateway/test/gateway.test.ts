@@ -41,7 +41,7 @@ describe("Mock-Modus: /v1/chat", () => {
     expect(await second.json()).toEqual(await first.json());
     expect(store.rows).toHaveLength(1);
 
-    const other = await post("/v1/chat", chat({ app: "emuchat" }), TOKENS.emuchat);
+    const other = await post("/v1/chat", chat({ app: "inhouseticket" }), TOKENS.inhouseticket);
     expect(other.headers.get("x-gateway-cache")).toBe("miss");
     const differentMessages = await post("/v1/chat", chat({ messages: [{ role: "user", content: "anders" }] }));
     expect(differentMessages.headers.get("x-gateway-cache")).toBe("miss");
