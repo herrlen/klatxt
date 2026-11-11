@@ -1,0 +1,68 @@
+/* klatxt.de – statische Website (deploy/website). Farben wie die App (web/src/app/globals.css). */
+:root{--bg:#faf8f5;--panel:#f1ede6;--card:#fff;--fg:#1c1b19;--muted:#6b6862;--line:#e4e0d9;--accent:#1f5f4a;--accent-fg:#fff;--soft:#e7f0ec;--warn-bg:#fdf3e1;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#151514;--panel:#1f1e1c;--card:#1b1a19;--fg:#ecebe8;--muted:#a19e98;--line:#2c2b29;--accent:#7cc4a8;--accent-fg:#10231c;--soft:#1d2d27;--warn-bg:#2d2414;--warn:#e7b65c}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.narrow{max-width:760px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px;max-width:1120px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;color:var(--fg);text-decoration:none}
+.logo svg{width:34px;height:34px}
+nav.top{display:flex;gap:18px;align-items:center;font-size:.95rem}
+nav.top a{color:var(--fg);text-decoration:none}
+nav.top a:hover{color:var(--accent)}
+.btn{display:inline-block;border-radius:12px;padding:.7em 1.2em;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card);text-align:center}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:hover{border-color:var(--accent)}
+.hide-sm{display:inline}
+@media (max-width:640px){.hide-sm{display:none}nav.top{gap:12px}}
+.hero{padding-top:56px;padding-bottom:40px}
+.hero h1{font-size:clamp(2.3rem,6vw,3.8rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 .35em;max-width:16ch}
+.hero p.lead{font-size:1.2rem;color:var(--muted);max-width:40em;margin:0 0 1.6em}
+.hero .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero .note{font-size:.9rem;color:var(--muted);margin-top:14px}
+section{padding:48px 0}
+section h2{font-size:clamp(1.6rem,3.5vw,2.2rem);letter-spacing:-.01em;line-height:1.15;margin:0 0 .4em}
+section p.sub{color:var(--muted);margin:0 0 2em;max-width:44em}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card h3{margin:0 0 .4em;font-size:1.1rem}
+.card p{margin:0;color:var(--muted);font-size:.97rem}
+.plan{display:flex;flex-direction:column;position:relative}
+.plan.popular{border:2px solid var(--accent)}
+.badge{position:absolute;top:-13px;left:22px;background:var(--accent);color:var(--accent-fg);font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 12px}
+.plan .tag{min-height:3.2em}
+.price{font-size:2.1rem;font-weight:700;margin:14px 0 4px}
+.price small{font-size:.9rem;font-weight:400;color:var(--muted)}
+.vol{background:var(--panel);border-radius:12px;padding:10px 14px;margin:12px 0}
+.vol strong{font-size:.98rem}
+.vol span{display:block;font-size:.85rem;color:var(--muted)}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+ul.check{list-style:none;padding:0;margin:8px 0 18px;flex:1}
+ul.check li{padding-left:1.5em;position:relative;margin:.3em 0;font-size:.97rem}
+ul.check li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
+.fine{font-size:.85rem;color:var(--muted);margin-top:16px}
+details.faq{border-bottom:1px solid var(--line);padding:14px 0}
+details.faq summary{cursor:pointer;font-weight:600}
+details.faq p{color:var(--muted);margin:.6em 0 0}
+.band{background:var(--soft);border-radius:22px;padding:36px 28px}
+footer.site{border-top:1px solid var(--line);margin-top:48px;padding:28px 16px 48px;color:var(--muted);font-size:.92rem}
+footer.site .cols{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;max-width:1120px;margin:0 auto}
+footer.site nav{display:flex;flex-wrap:wrap;gap:8px 18px}
+footer.site a{color:var(--muted)}
+/* Rechtstexte */
+.legal{padding:24px 0 8px}
+.legal h1{font-size:2rem;margin:.2em 0 .2em}
+.legal h2{font-size:1.25rem;margin:1.8em 0 .4em}
+.legal h3{font-size:1.05rem;margin:1.3em 0 .3em}
+.legal p,.legal li{font-size:1rem}
+.legal .stand{color:var(--muted)}
+.draft{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 16px;margin:16px 0;font-weight:600}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--card)}
+mark{background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:0 4px}

@@ -1,0 +1,16 @@
+# klatxt.de – statische Website (deploy/website). /impressum → impressum.html usw.;
+# alles Unbekannte (z. B. Adressen der alten Meinungsplattform) → Startseite.
+DirectoryIndex index.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([a-z]+)/?$ $1.html [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.html [L]
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Einziger fremder Host: das eigene Matomo (cookielos, tracking.js)
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self' https://analytics.klatxt.de; connect-src https://analytics.klatxt.de; style-src 'self' 'unsafe-inline'; img-src 'self' https://analytics.klatxt.de; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+</IfModule>
