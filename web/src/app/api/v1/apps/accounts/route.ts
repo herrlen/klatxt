@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { accountAppSettings, ensureAccount } from "@/lib/app-accounts";
 import { isAccountApp } from "@/lib/app-accounts-rules";
-import { bearer } from "@/lib/connect";
-import { sameSecret } from "@/lib/connect-rules";
+import { bearer, sameSecret } from "@/lib/connect-rules";
 
 export const dynamic = "force-dynamic";
 
