@@ -1,30 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { cleanLabel, newKey, redirectAllowed, returnUrl, safeNext, sameSecret, sha256 } from "./connect-rules";
+import { bearer, safeNext, sameSecret, sha256 } from "./connect-rules";
 
-describe("Verbundene Apps", () => {
-  it("lässt nur die genau eingetragene Rückkehr-Adresse zu", () => {
-    const c = "https://app.emuchat.de/api/klatxt/callback";
-    expect(redirectAllowed(c, c)).toBe(true);
-    expect(redirectAllowed(`${c}?x=1`, c)).toBe(false);
-    expect(redirectAllowed("https://app.emuchat.de.evil.de/api/klatxt/callback", c)).toBe(false);
-    expect(redirectAllowed(c, "")).toBe(false);
-    expect(redirectAllowed("http://app.emuchat.de/cb", "http://app.emuchat.de/cb")).toBe(false);
-    expect(redirectAllowed("http://localhost:3100/cb", "http://localhost:3100/cb")).toBe(true);
-  });
-  it("prüft das App-Geheimnis und verlangt mindestens 32 Zeichen", () => {
-    const s = "x".repeat(40);
+describe("Server-zu-Server-Regeln", () => {
+  it("vergleicht das App-Geheimnis nur ab 32 Zeichen und genau", () => {
+    const s = "x".repeat(32);
     expect(sameSecret(s, s)).toBe(true);
-    expect(sameSecret("falsch", s)).toBe(false);
+    expect(sameSecret(`${s}y`, s)).toBe(false);
     expect(sameSecret("kurz", "kurz")).toBe(false);
+    expect(sameSecret("", "")).toBe(false);
   });
-  it("führt nach dem Anmelden nur auf eigene Pfade zurück", () => {
-    expect(safeNext("/verbinden?app=emuchat")).toBe("/verbinden?app=emuchat");
-    expect(["//evil.de", "/\\evil.de", "https://evil.de", null].map(safeNext)).toEqual(["/", "/", "/", "/"]);
+
+  it("liest den Bearer-Schlüssel", () => {
+    expect(bearer(new Request("http://x", { headers: { authorization: "Bearer abc " } }))).toBe("abc");
+    expect(bearer(new Request("http://x", { headers: { authorization: "Basic abc" } }))).toBe("");
   });
-  it("Schlüssel mit Präfix, Hash hex, Anzeigename gekürzt, state bleibt erhalten", () => {
-    expect(newKey()).toMatch(/^klx_[A-Za-z0-9_-]{43}$/);
+
+  it("lässt nach dem Anmelden nur eigene Pfade zu", () => {
+    expect(safeNext("/tarife")).toBe("/tarife");
+    expect(safeNext("//evil.de")).toBe("/");
+    expect(safeNext("/\\evil.de")).toBe("/");
+    expect(safeNext("https://evil.de")).toBe("/");
+    expect(safeNext(null)).toBe("/");
+  });
+
+  it("hasht stabil", () => {
     expect(sha256("a")).toHaveLength(64);
-    expect(cleanLabel("  Stoff\n laden ")).toBe("Stoff laden");
-    expect(returnUrl("https://a.de/cb?x=1", { code: "c", state: "s" })).toBe("https://a.de/cb?x=1&code=c&state=s");
   });
 });

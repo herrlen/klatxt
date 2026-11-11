@@ -171,7 +171,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
       appName,
       tenant,
       effective,
-      tier && { limit: tier.group.budget, since: tier.window.start },
+      tier && { limit: tier.group.budget, since: tier.window.start, apps: tier.pool },
     );
     if (!decision.allowed) {
       deps.log("warn", "budget.rejected", { app: appName, tenant, scope: decision.scope, priority: effective, tier: tier?.name });
@@ -411,7 +411,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const tier = await resolveTier(deps.config, deps.store, appName, tenant, at);
     const limits = limitsFor(deps.config, deps.globalBudget, appName, tenant);
     const since = tier?.window.start ?? monthStart(at);
-    const usage = await deps.store.totals(monthStart(at), appName, tenant, since);
+    const usage = await deps.store.totals(monthStart(at), appName, tenant, since, tier?.pool);
     const budget = tier?.group.budget ?? limits.tenant ?? null;
     return c.json({
       app: appName,

@@ -1,38 +1,24 @@
-"use client";
-
-import { useState } from "react";
-
-type Conn = { id: string; app: string; label: string; createdAt: string; lastUsedAt: string | null };
+type AppAccount = { app: string; createdByApp: boolean; createdAt: string; lastSeenAt: string };
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "Europe/Berlin" });
+const NAMES: Record<string, string> = { emuchat: "emuchat" };
 
-/** Verbundene Apps (z. B. emuchat-Workspaces), die mit deinem Kontingent fragen dürfen */
-export function ConnectionsPanel({ initial }: { initial: Conn[] }) {
-  const [list, setList] = useState(initial);
-  if (list.length === 0) return null;
-
-  async function remove(c: Conn) {
-    if (!window.confirm(`„${c.label}“ trennen? Die KI dort funktioniert dann erst nach neuem Verbinden wieder.`)) return;
-    const res = await fetch(`/api/account/connections/${c.id}`, { method: "DELETE" });
-    if (res.ok || res.status === 404) setList((l) => l.filter((x) => x.id !== c.id));
-  }
-
+/** Apps, die dieses Konto nutzen (Variante C): gleicher Tarif, ein Kontingent. */
+export function ConnectionsPanel({ accounts }: { accounts: AppAccount[] }) {
+  if (accounts.length === 0) return null;
   return (
     <section id="apps" className="rounded-2xl border border-line bg-bubble p-5">
-      <h2 className="font-semibold">Verbundene Apps</h2>
-      <p className="mt-1 text-sm text-muted">Diese Apps fragen mit deinem Kontingent. Klatxt speichert ihre Anfragen nicht.</p>
+      <h2 className="font-semibold">Verknüpfte Apps</h2>
+      <p className="mt-1 text-sm text-muted">
+        Diese Apps nutzen dein Klatxt-Konto: gleicher Tarif, ein Kontingent. Klatxt speichert ihre Anfragen nicht.
+      </p>
       <ul className="mt-3 divide-y divide-line text-sm">
-        {list.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-            <span>
-              <strong>{c.label}</strong> <span className="text-muted">({c.app})</span>
-              <span className="block text-xs text-muted">
-                verbunden am {day.format(new Date(c.createdAt))}
-                {c.lastUsedAt ? ` · zuletzt genutzt ${day.format(new Date(c.lastUsedAt))}` : " · noch nicht genutzt"}
-              </span>
+        {accounts.map((a) => (
+          <li key={a.app} className="py-2">
+            <strong>{NAMES[a.app] ?? a.app}</strong>
+            <span className="block text-xs text-muted">
+              {a.createdByApp ? "Konto dort angelegt" : "verknüpft"} am {day.format(new Date(a.createdAt))} · zuletzt angemeldet{" "}
+              {day.format(new Date(a.lastSeenAt))}
             </span>
-            <button type="button" onClick={() => void remove(c)} className="rounded-lg border border-line px-3 py-1 hover:border-stop hover:text-stop">
-              Trennen
-            </button>
           </li>
         ))}
       </ul>

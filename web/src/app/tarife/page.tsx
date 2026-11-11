@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { accountAppSettings } from "@/lib/app-accounts";
+import { ACCOUNT_APPS, appReturnUrl, isAccountApp, RETURN_COOKIE } from "@/lib/app-accounts-rules";
 import { AppShell } from "@/components/AppShell";
 import { loadShell } from "@/lib/shell";
 import { billingProvider, currentSubscription, listInvoices, processPayment } from "@/lib/billing/service";
@@ -44,12 +47,24 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
       .catch(() => null),
   ]);
   const provider = billingProvider();
+  // Aus einer App gekommen (Anmeldelink, z. B. emuchat → „Tarif wählen“): Weg zurück anbieten
+  const fromApp = (await cookies()).get(RETURN_COOKIE)?.value;
+  const back = isAccountApp(fromApp) ? { name: ACCOUNT_APPS[fromApp].name, url: appReturnUrl(fromApp, accountAppSettings(fromApp).url) } : null;
 
   return (
     <AppShell user={shell.user} conversations={shell.conversations} projects={shell.projects} legalLive={shell.legalLive}>
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
 
       <h1 className="text-2xl font-semibold">Tarif &amp; Abo</h1>
+
+      {back?.url && (
+        <p className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-bubble px-3 py-2 text-sm">
+          <span>Dein Tarif gilt in Klatxt und in {back.name} – ein Kontingent für beide.</span>
+          <a href={back.url} className="rounded-xl bg-brand px-3 py-1.5 font-medium text-brand-fg">
+            Zurück zu {back.name}
+          </a>
+        </p>
+      )}
 
       {provider?.testMode && (
         <p role="note" className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">

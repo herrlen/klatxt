@@ -162,3 +162,51 @@ describe("Klatxt über den OpenAI-kompatiblen Eingang", () => {
     expect((await del()).status).toBe(404);
   });
 });
+
+describe("emuchat nutzt die Klatxt-Tarife (tiers_from, ein Topf)", () => {
+  const emu = (tenant: string, task: string) => ({
+    app: "emuchat",
+    tenant_id: tenant,
+    task,
+    messages: [{ role: "user", content: "Fass den Channel zusammen." }],
+  });
+
+  it("gilt der Klatxt-Tarif des Kontos auch in emuchat", async () => {
+    const { post, setTier } = setup();
+    const free = await post("/v1/chat", emu("k-1", "assistant"), TOKENS.emuchat);
+    expect(free.status).toBe(403);
+    expect(await free.json()).toMatchObject({ error: { code: "task_not_in_tier", tier: "free" } });
+    expect((await post("/v1/chat", emu("k-1", "fast"), TOKENS.emuchat)).status).toBe(200);
+    await setTier("k-1", "pro");
+    expect((await post("/v1/chat", emu("k-1", "assistant"), TOKENS.emuchat)).status).toBe(200);
+  });
+
+  it("zieht Chat und emuchat vom selben Kontingent ab", async () => {
+    const now = new Date("2026-11-20T12:00:00Z");
+    const { post, store, usage } = setup({ now: () => now });
+    await store.record(row("k-2", 60_000, new Date("2026-11-10T08:00:00Z")));
+    await store.record({ ...row("k-2", 40_000, new Date("2026-11-12T08:00:00Z")), app: "emuchat" });
+    const res = await post("/v1/chat", emu("k-2", "fast"), TOKENS.emuchat);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "quota_exhausted" } });
+    expect(await usage("k-2")).toMatchObject({ tier: "free", used: 100_000, remaining: 0 });
+    expect(await usage("k-2", TOKENS.emuchat)).toMatchObject({ tier: "free", used: 100_000, budget: 100_000 });
+  });
+
+  it("darf den Tarif nicht selbst setzen", async () => {
+    const { app } = setup();
+    const res = await app.request("/v1/tenants/k-3/tier", {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${TOKENS.emuchat}` },
+      body: JSON.stringify({ tier: "business" }),
+    });
+    expect(res.status).toBe(409);
+  });
+
+  it("lehnt tiers_from auf eine App ohne Tarife ab", () => {
+    const c = testConfig();
+    expect(() =>
+      parseConfig({ ...c, budgets: { ...c.budgets, apps: { ...c.budgets.apps, wytboard: { tiers_from: "wawisys" } } } }),
+    ).toThrow(/keine Tarife/);
+  });
+});

@@ -395,3 +395,40 @@ export const appConnection = pgTable(
   },
   (t) => [uniqueIndex("app_connection_code_idx").on(t.codeHash), uniqueIndex("app_connection_key_idx").on(t.keyHash), index("app_connection_user_idx").on(t.userId)],
 );
+
+/**
+ * Konten, die eine andere App (emuchat) per E-Mail-Adresse mit Klatxt abgeglichen oder angelegt hat
+ * (Variante C, 11.11.2026): ein Konto, ein Tarif, ein Kontingent. `externalId` = Nutzer-ID in der App.
+ * Nur mit bestätigter Adresse auf beiden Seiten. Geht mit dem Konto.
+ */
+export const appAccount = pgTable(
+  "app_account",
+  {
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    app: varchar({ length: 32 }).notNull(),
+    externalId: varchar({ length: 64 }).notNull(),
+    /** true = Klatxt-Konto ist dabei entstanden (für Datenschutz und Anzeige) */
+    createdByApp: boolean().notNull().default(false),
+    createdAt: ts().notNull().defaultNow(),
+    lastSeenAt: ts().notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("app_account_external_idx").on(t.app, t.externalId), index("app_account_user_idx").on(t.userId)],
+);
+
+/** Einmal-Anmeldelinks aus einer App (z. B. „Tarif wählen“ in emuchat): nur der Hash, 5 Minuten, einmal. */
+export const appLoginToken = pgTable(
+  "app_login_token",
+  {
+    tokenHash: varchar({ length: 64 }).primaryKey(),
+    userId: id()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    app: varchar({ length: 32 }).notNull(),
+    /** Ziel in Klatxt nach der Anmeldung (eigener Pfad) */
+    next: varchar({ length: 200 }).notNull(),
+    expiresAt: ts().notNull(),
+  },
+  (t) => [index("app_login_token_expires_idx").on(t.expiresAt)],
+);

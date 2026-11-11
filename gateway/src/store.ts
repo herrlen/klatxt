@@ -38,8 +38,10 @@ export interface UsageStore {
   /**
    * Verbrauch (weighted_tokens): gesamt und App seit `since`, Tenant der App
    * seit `tenantSince` (Standard: `since`; bei Tarifen z. B. der Tagesbeginn).
+   * `tenantApps`: Apps, deren Verbrauch zum Tenant zählt (gemeinsamer Tarif-Topf,
+   * z. B. klatxt + emuchat); ohne Angabe nur `app`.
    */
-  totals(since: Date, app: string, tenant: string, tenantSince?: Date): Promise<BudgetUsage>;
+  totals(since: Date, app: string, tenant: string, tenantSince?: Date, tenantApps?: string[]): Promise<BudgetUsage>;
   getTier(app: string, tenant: string): Promise<TierAssignment | undefined>;
   setTier(assignment: TierAssignment): Promise<void>;
   /** Tarifzuordnung entfernen (Konto in der App gelöscht). true = es gab eine. */
@@ -58,14 +60,20 @@ export class MemoryStore implements UsageStore {
 
   readonly tiers = new Map<string, TierAssignment>();
 
-  async totals(since: Date, app: string, tenant: string, tenantSince: Date = since): Promise<BudgetUsage> {
+  async totals(
+    since: Date,
+    app: string,
+    tenant: string,
+    tenantSince: Date = since,
+    tenantApps: string[] = [app],
+  ): Promise<BudgetUsage> {
     const usage = { global: 0, app: 0, tenant: 0 };
     for (const r of this.rows) {
       if (r.created_at >= since) {
         usage.global += r.weighted_tokens;
         if (r.app === app) usage.app += r.weighted_tokens;
       }
-      if (r.created_at >= tenantSince && r.app === app && r.tenant_id === tenant) usage.tenant += r.weighted_tokens;
+      if (r.created_at >= tenantSince && tenantApps.includes(r.app) && r.tenant_id === tenant) usage.tenant += r.weighted_tokens;
     }
     return usage;
   }
@@ -129,12 +137,18 @@ export class PostgresStore implements UsageStore {
               ${Math.round(row.completion_tokens)}, ${row.weighted_tokens}, ${row.created_at})`;
   }
 
-  async totals(since: Date, app: string, tenant: string, tenantSince: Date = since): Promise<BudgetUsage> {
+  async totals(
+    since: Date,
+    app: string,
+    tenant: string,
+    tenantSince: Date = since,
+    tenantApps: string[] = [app],
+  ): Promise<BudgetUsage> {
     const [r] = await this.sql<{ global: string; app: string; tenant: string }[]>`
       select coalesce(sum(weighted_tokens) filter (where created_at >= ${since}), 0) as global,
              coalesce(sum(weighted_tokens) filter (where created_at >= ${since} and app = ${app}), 0) as app,
              coalesce(sum(weighted_tokens) filter (where created_at >= ${tenantSince}
-                                                   and app = ${app} and tenant_id = ${tenant}), 0) as tenant
+                                                   and app = any(${this.sql.array(tenantApps)}) and tenant_id = ${tenant}), 0) as tenant
       from ai_usage where created_at >= least(${since}::timestamptz, ${tenantSince}::timestamptz)`;
     return { global: Number(r?.global ?? 0), app: Number(r?.app ?? 0), tenant: Number(r?.tenant ?? 0) };
   }

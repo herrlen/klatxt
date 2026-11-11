@@ -42,6 +42,13 @@ describe.skipIf(!url)("PostgresStore", () => {
     expect(t.app).toBe(30);
   });
 
+  it("zählt für einen gemeinsamen Topf den Tenant über mehrere Apps", async () => {
+    await store.record(usageRow("emuchat", "abo", 25, new Date("2026-11-06T00:00:00Z")));
+    const t = await store.totals(since, "emuchat", "abo", new Date("2026-10-25T00:00:00Z"), ["klatxt", "emuchat"]);
+    expect(t.tenant).toBe(125);
+    expect(t.app).toBe(75); // emuchat: 50 (Tenant a) + 25
+  });
+
   it("speichert und überschreibt den Tarif eines Tenants", async () => {
     const anchor = new Date("2026-11-08T12:00:00Z");
     await store.setTier({ app: "klatxt", tenant_id: "u", tier: "pro", anchor, updated_at: anchor });

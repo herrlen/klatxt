@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { verifyAltcha } from "@/lib/altcha";
+import { appLogin } from "@/lib/app-login-plugin";
 import { env } from "@/lib/env";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { hashPassword, MAX_PASSWORD, MIN_PASSWORD, verifyPassword } from "@/lib/password";
@@ -127,7 +128,8 @@ function create() {
       },
     },
     plugins: [
-      nextCookies(),
+      appLogin(),
+      nextCookies(), // muss das letzte Plugin sein
     ],
   });
 }
