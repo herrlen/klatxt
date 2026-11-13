@@ -7,18 +7,19 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { billingSweep } from "./lib/billing/sweep";
 import { PURGE_SQL } from "./lib/retention";
+import { setDbState } from "./lib/startup-state";
 
-/** Die Datenbank startet im Stack evtl. nach der App: bis zu 2 Minuten auf sie warten. */
-async function migrateWithRetry(sql: postgres.Sql) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await migrate(drizzle(sql), { migrationsFolder: path.join(process.cwd(), "drizzle") });
-      return;
-    } catch (err) {
-      if (attempt >= 40) throw err;
-      console.error(JSON.stringify({ event: "startup.db_wait", attempt, error: (err as Error).name }));
-      await new Promise((r) => setTimeout(r, 3000));
-    }
+/** Migrationen einspielen; true, wenn es geklappt hat. Wirft nie. */
+async function tryMigrate(sql: postgres.Sql, attempt: number): Promise<boolean> {
+  try {
+    await migrate(drizzle(sql), { migrationsFolder: path.join(process.cwd(), "drizzle") });
+    setDbState("ready");
+    return true;
+  } catch (err) {
+    const e = err as Error;
+    setDbState("pending", e.name);
+    console.error(JSON.stringify({ event: "startup.db_wait", attempt, error: e.name, message: e.message.slice(0, 200) }));
+    return false;
   }
 }
 
@@ -26,8 +27,37 @@ async function start() {
   const url = process.env.DATABASE_URL;
   if (!url) return;
   const sql = postgres(url, { max: 1, onnotice: () => {} });
-  await migrateWithRetry(sql);
+  setDbState("pending");
 
+  // Die Datenbank startet im Stack evtl. nach der App: bis zu 2 Minuten blockierend warten.
+  // Klappt es danach nicht, läuft der Server trotzdem weiter (/health meldet 503) und versucht es
+  // im Hintergrund alle 30 s erneut. Früher warf register() hier – Next.js beantwortete danach
+  // jede Anfrage mit 500, bis jemand den Container neu startete (Ausfall 12.11.2026).
+  let attempt = 1;
+  let ready = await tryMigrate(sql, attempt);
+  while (!ready && attempt < 40) {
+    await new Promise((r) => setTimeout(r, 3000));
+    ready = await tryMigrate(sql, ++attempt);
+  }
+  if (!ready) {
+    setDbState("failed");
+    console.error(JSON.stringify({ event: "startup.db_unavailable", attempts: attempt }));
+    // bewusst ohne await: register() muss zurückkehren, damit der Server Anfragen annimmt
+    void new Promise<void>((resolve) => {
+      const retry = setInterval(() => {
+        void tryMigrate(sql, ++attempt).then((ok) => {
+          if (!ok) return setDbState("failed");
+          clearInterval(retry);
+          resolve();
+        });
+      }, 30_000);
+    }).then(() => startJobs(sql));
+    return;
+  }
+  await startJobs(sql);
+}
+
+async function startJobs(sql: postgres.Sql) {
   const purge = async () => {
     try {
       const rows = await sql.unsafe(PURGE_SQL);
@@ -57,4 +87,9 @@ async function start() {
   }, 60 * 60 * 1000).unref();
 }
 
-await start();
+try {
+  await start();
+} catch (err) {
+  // Nie aus register() werfen – sonst liefert Next.js für alles 500.
+  console.error(JSON.stringify({ event: "startup.failed", error: (err as Error).name, message: (err as Error).message.slice(0, 200) }));
+}
