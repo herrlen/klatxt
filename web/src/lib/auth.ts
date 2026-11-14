@@ -15,7 +15,7 @@ import { hashPassword, MAX_PASSWORD, MIN_PASSWORD, verifyPassword } from "@/lib/
 /** Endpunkte mit Captcha-Pflicht */
 const CAPTCHA_PATHS = new Set(["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"]);
 
-export const TERMS_VERSION = "2026-11-entwurf";
+export const TERMS_VERSION = "2026-11-14";
 
 function create() {
   const e = env();

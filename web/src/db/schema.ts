@@ -453,3 +453,30 @@ export const githubConnection = pgTable("github_connection", {
   tokenEnc: text().notNull(),
   createdAt: ts().notNull().defaultNow(),
 });
+
+/**
+ * Kündigungen über „Verträge hier kündigen“ ohne Anmeldung (§ 312k BGB): Nachweis des Eingangs.
+ * Passt die Adresse zu einem Konto mit laufendem Abo und ist es eine ordentliche Kündigung zum
+ * nächstmöglichen Zeitpunkt, wird das Abo sofort gekündigt; sonst prüft Klatxt von Hand.
+ */
+export const cancellationRequest = pgTable(
+  "cancellation_request",
+  {
+    id: id().primaryKey(),
+    name: varchar({ length: 120 }).notNull(),
+    email: varchar({ length: 254 }).notNull(),
+    contract: varchar({ length: 200 }).notNull(),
+    /** ordinary | extraordinary */
+    kind: varchar({ length: 16 }).notNull(),
+    reason: text().notNull().default(""),
+    /** Gewünschtes Ende (JJJJ-MM-TT) oder null = nächstmöglicher Zeitpunkt */
+    effectiveDate: varchar({ length: 10 }),
+    /** Zugeordnetes Konto (null = keins gefunden) */
+    userId: id().references(() => user.id, { onDelete: "set null" }),
+    /** gekuendigt | pruefen */
+    result: varchar({ length: 16 }).notNull(),
+    endsAt: ts(),
+    receivedAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("cancellation_request_email_idx").on(t.email)],
+);

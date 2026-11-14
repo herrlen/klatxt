@@ -62,7 +62,7 @@ FOOT = """<footer class="site">
 PAGES = {
     "impressum": ("/impressum", "Impressum – Klatxt", "Anbieterkennzeichnung von Klatxt (Studio Luy UG).", False),
     "datenschutz": ("/datenschutz", "Datenschutzerklärung – Klatxt", "Wie Klatxt mit deinen Daten umgeht.", False),
-    "agb": ("/agb", "Nutzungsbedingungen – Klatxt", "Nutzungsbedingungen und Widerrufsbelehrung für Klatxt.", True),
+    "agb": ("/agb", "Nutzungsbedingungen – Klatxt", "Nutzungsbedingungen und Widerrufsbelehrung für Klatxt.", False),
 }
 
 for name, (path, title, desc, draft) in PAGES.items():
