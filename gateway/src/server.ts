@@ -7,6 +7,7 @@ import { loadEnv, parseAppTokens } from "./env.js";
 import { consoleLogger as log } from "./log.js";
 import { mockTransport } from "./mock.js";
 import { createScheduler } from "./ratelimit.js";
+import { createSearch } from "./search.js";
 import { MemoryStore, PostgresStore, type UsageStore } from "./store.js";
 import { httpTransport } from "./upstream.js";
 
@@ -49,6 +50,7 @@ const app = createApp({
   log,
   mock: env.AI_MOCK,
   timeoutMs: env.REQUEST_TIMEOUT_MS,
+  search: env.SEARCH_URL ? createSearch(env.SEARCH_URL) : null,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

@@ -156,6 +156,9 @@ export function ComposerBar(props: {
   folder: LocalFolder;
   github: GithubState;
   onInfo: (text: string) => void;
+  /** Websuche für die nächsten Nachrichten */
+  web: boolean;
+  onToggleWeb: () => void;
 }) {
   const { mode, project, folder } = props;
   const [picker, setPicker] = useState(false);
@@ -265,6 +268,17 @@ export function ComposerBar(props: {
         </Menu>
       )}
 
+      {/* Websuche */}
+      <button
+        type="button"
+        aria-pressed={props.web}
+        onClick={props.onToggleWeb}
+        title={props.web ? "Websuche an – Klatxt sucht vor der Antwort im Web" : "Websuche einschalten: aktuelle Informationen aus dem Web"}
+        className={`${chip} ${props.web ? "bg-brand-soft text-fg" : ""}`}
+      >
+        <IconGlobe /> Web
+      </button>
+
       {mode === "code" && (
         <>
           {/* Lokaler Ordner */}
@@ -357,6 +371,15 @@ export function ComposerBar(props: {
 // --- Symbole -----------------------------------------------------------------------------------
 
 const svg = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
+function IconGlobe() {
+  return (
+    <svg {...svg}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
 
 export function IconFolderStack() {
   return (

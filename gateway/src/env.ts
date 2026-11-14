@@ -21,6 +21,8 @@ const schema = z.object({
   DATABASE_URL: z.string().default(""),
   BUDGET_WEBHOOK_URL: z.string().default(""),
   GATEWAY_CONFIG: z.string().default("config/gateway.yaml"),
+  /** SearXNG im Stack für POST /v1/search, z. B. http://searxng:8080; leer = Websuche aus */
+  SEARCH_URL: z.string().default(""),
 });
 
 export type Env = z.output<typeof schema>;

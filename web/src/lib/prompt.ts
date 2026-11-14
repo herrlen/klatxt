@@ -16,6 +16,15 @@ Schreib vollständige, lauffähige Stücke statt Auslassungen wie „…“, au�
 Erkläre knapp vor oder nach dem Code, was er tut und worauf zu achten ist. Nenne Annahmen (Sprache, Version, Bibliothek), wenn sie nicht klar sind.
 Bei Fehlermeldungen: erst die wahrscheinliche Ursache, dann die Lösung. Weise auf Sicherheitsprobleme hin, wenn du welche siehst.`;
 
+/**
+ * Datum und Uhrzeit für das Modell – es hat keine Uhr (deutsche Zeit, Klatxt kennt keine Zeitzone je
+ * Person). Dazu der Hinweis, dass das Trainingswissen älter ist als heute.
+ */
+export function nowLine(now: Date = new Date(), timeZone = "Europe/Berlin"): string {
+  const when = new Intl.DateTimeFormat("de-DE", { timeZone, dateStyle: "full", timeStyle: "short" }).format(now);
+  return `Jetzt ist ${when} Uhr (deutsche Zeit). Nutze das bei Fragen nach Datum, Uhrzeit oder Wochentag und sag nie, dass du es nicht wissen kannst. Dein Trainingswissen endet früher als heute: Bei Fragen zu aktuellen Ereignissen, Preisen oder Versionen sag dazu, dass dein Stand älter sein kann.`;
+}
+
 export const TITLE_PROMPT =
   "Gib dieser Unterhaltung einen kurzen deutschen Titel mit höchstens sechs Wörtern. Antworte nur mit dem Titel, ohne Anführungszeichen und ohne Punkt.";
 

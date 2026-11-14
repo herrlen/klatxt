@@ -1,4 +1,5 @@
 import { createApp } from "../src/app.js";
+import type { SearchFn } from "../src/search.js";
 import { BudgetGuard, type Notifier } from "../src/budget.js";
 import { ResponseCache } from "../src/cache.js";
 import { loadConfig, parseConfig, type GatewayConfig } from "../src/config.js";
@@ -27,6 +28,7 @@ export function setup(opts: {
   transport?: Transport;
   notify?: Notifier;
   now?: () => Date;
+  search?: SearchFn | null;
 } = {}) {
   const config = opts.config ?? testConfig();
   const globalBudget = opts.globalBudget ?? 5_000_000;
@@ -48,6 +50,7 @@ export function setup(opts: {
     timeoutMs: 5_000,
     retry: { maxRetries: 3, baseDelayMs: 1, maxDelayMs: 1, sleep: async () => {} },
     now,
+    search: opts.search ?? null,
   });
 
   const post = (path: string, body: unknown, token: string = TOKENS.wawisys, headers: Record<string, string> = {}) =>

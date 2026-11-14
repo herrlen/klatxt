@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
+import type { SearchFn } from "./search.js";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { renderAdmin, usageReport } from "./admin.js";
@@ -32,6 +33,8 @@ export interface AppDeps {
   log: Logger;
   mock: boolean;
   timeoutMs: number;
+  /** Websuche (SearXNG im Stack); null = aus */
+  search?: SearchFn | null;
   retry?: RetryOptions;
   now?: () => Date;
 }
@@ -61,6 +64,15 @@ const chatBody = z.object({
   stop: z.union([z.string(), z.array(z.string())]).optional(),
   response_format: z.looseObject({}).optional(),
   seed: z.number().int().optional(),
+});
+
+const searchBody = z.object({
+  app: base.app,
+  tenant_id: base.tenant_id,
+  query: z.string().trim().min(1).max(300),
+  /** Text der ersten n Treffer mitliefern (0–3) */
+  fetch: z.number().int().min(0).max(3).optional(),
+  language: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/).optional(),
 });
 
 const embedBody = z.object({
@@ -464,6 +476,37 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const existed = await deps.store.deleteTier(appName, tenant);
     deps.log("info", "tier.deleted", { app: appName, tenant, existed });
     return c.body(null, existed ? 204 : 404);
+  });
+
+  // --- POST /v1/search ----------------------------------------------------
+  // Websuche für alle Apps: kostet keine Tokens (die Treffer gehen danach als Prompt ins Modell),
+  // begrenzt auf 20 Suchen pro Minute je App und Mandant. Die Suchbegriffe werden nicht protokolliert.
+  const searchHits = new Map<string, number[]>();
+  app.post("/v1/search", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+    const body = await parse(c, searchBody);
+    if (!deps.search) throw new HttpError(503, "search_unavailable", "Die Websuche ist nicht eingerichtet");
+    const key = `${body.app}:${body.tenant_id}`;
+    const t = Date.now();
+    const recent = (searchHits.get(key) ?? []).filter((x) => t - x < 60_000);
+    if (recent.length >= 20) throw new HttpError(429, "search_rate_limited", "Zu viele Suchen – bitte kurz warten");
+    recent.push(t);
+    searchHits.set(key, recent);
+    if (searchHits.size > 10_000) searchHits.clear();
+    let results;
+    try {
+      results = await deps.search(body.query, { fetch: body.fetch ?? 0, language: body.language ?? "de-DE" });
+    } catch (err) {
+      deps.log("warn", "search.failed", { app: body.app, error: (err as Error).message.slice(0, 80) });
+      throw new HttpError(502, "search_failed", "Die Websuche ist gerade nicht erreichbar");
+    }
+    deps.log("info", "search", {
+      app: body.app,
+      tenant: body.tenant_id,
+      results: results.length,
+      fetched: results.filter((r) => r.content).length,
+      ms: Date.now() - t,
+    });
+    return c.json({ results });
   });
 
   // --- POST /v1/embed -----------------------------------------------------

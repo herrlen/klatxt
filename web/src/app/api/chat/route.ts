@@ -11,12 +11,13 @@ import {
 import { AI_HEADERS, aiLabel } from "@/lib/ai-label";
 import { memoryContext } from "@/lib/memories";
 import { chatLimiter } from "@/lib/rate-limit";
-import { chatOnce, chatStream, usage, userMessage } from "@/lib/gateway";
+import { chatOnce, chatStream, usage, userMessage, webSearch } from "@/lib/gateway";
 import { isPaidTier } from "@/lib/billing/plans";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
 import { after } from "next/server";
 import { embedMissing, getProject, projectContext } from "@/lib/projects";
-import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, TITLE_PROMPT } from "@/lib/prompt";
+import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, nowLine, TITLE_PROMPT } from "@/lib/prompt";
+import { buildWebContext, cleanQuery, QUERY_PROMPT } from "@/lib/web-search";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
 
@@ -37,6 +38,8 @@ const body = z.object({
     .optional(),
   /** Projekt für eine neue (oder vergessene) Unterhaltung */
   projectId: z.uuid().optional(),
+  /** Websuche für diese Nachricht (über das Gateway, SearXNG in Deutschland) */
+  web: z.boolean().optional(),
   /** Bereich einer neuen (oder vergessenen) Unterhaltung */
   mode: z.enum(["chat", "code"]).optional(),
   /** Löschfrist für eine neue Unterhaltung (sonst die Standard-Frist des Kontos) */
@@ -149,11 +152,14 @@ export async function POST(req: Request) {
   if (ctx?.searched && projectId) after(() => embedMissing(user.id, projectId).catch(() => undefined));
   // Gedächtnis nur, wenn eingeschaltet – im Vergessen-Modus nie (Entscheidung Len, 08.11.2026)
   const mem = ephemeral ? null : await memoryContext(user.id);
-  const messages = buildMessages(
-    history.map((m) => ({ role: m.role, content: m.content })),
-    HISTORY_CHARS,
-    [mem?.text ?? "", mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") || undefined,
-  );
+  const build = (web = "") =>
+    buildMessages(
+      history.map((m) => ({ role: m.role, content: m.content })),
+      HISTORY_CHARS,
+      [nowLine(), web, mem?.text ?? "", mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") ||
+        undefined,
+    );
+  let messages = build();
 
   const upstream = new AbortController();
   req.signal.addEventListener("abort", () => upstream.abort(), { once: true });
@@ -180,6 +186,42 @@ export async function POST(req: Request) {
         // Dateisuche: welche Abschnitte mitgegangen sind (Transparenz)
         ...(ctx?.searched ? { quellen: ctx.sources ?? [] } : {}),
       });
+
+      // Websuche: Suchanfrage bilden, Treffer holen und als Material vor die Frage stellen
+      if (input.web) {
+        send("status", { text: "Sucht im Web …" });
+        let query = cleanQuery(question.content) ?? question.content.slice(0, 300);
+        const earlier = history.filter((m) => m.role === "user").length > 1;
+        if (earlier) {
+          try {
+            const transcript = history
+              .slice(-6)
+              .map((m) => `${m.role === "user" ? "Person" : "Klatxt"}: ${m.content.slice(0, 600)}`)
+              .join("\n");
+            query =
+              cleanQuery(
+                await chatOnce({
+                  tenant: user.id,
+                  task: "classify",
+                  messages: [
+                    { role: "system", content: QUERY_PROMPT },
+                    { role: "user", content: transcript },
+                  ],
+                }),
+              ) ?? query;
+          } catch {
+            // dann eben die Frage selbst
+          }
+        }
+        try {
+          const results = await webSearch({ tenant: user.id, query, fetch: 3 });
+          send("web", { query, quellen: results.map((r) => ({ titel: r.title, url: r.url })) });
+          messages = build(buildWebContext(query, results));
+        } catch {
+          send("web", { query, quellen: [], fehler: "Die Websuche ist gerade nicht erreichbar – Klatxt antwortet ohne." });
+          messages = build("## Websuche\nDie Websuche war gerade nicht erreichbar. Sag das kurz und antworte aus deinem Wissen mit dem Hinweis, dass es veraltet sein kann.");
+        }
+      }
 
       let text = "";
       let thinking = false;

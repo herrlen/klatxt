@@ -1,4 +1,5 @@
 import "server-only";
+import type { WebResult } from "@/lib/web-search";
 import { env } from "@/lib/env";
 import type { ChatMessage } from "@/lib/prompt";
 
@@ -80,6 +81,18 @@ export async function embed(opts: { tenant: string; input: string[]; dimensions:
     throw new GatewayError(502, "embed_incomplete", "Unvollständige Antwort beim Einbetten");
   }
   return out;
+}
+
+/** Websuche über das Gateway (SearXNG im Stack); `fetch` = Text der ersten n Seiten mitholen. */
+export async function webSearch(opts: { tenant: string; query: string; fetch: number }): Promise<WebResult[]> {
+  const res = await fetch(new URL("/v1/search", env().GATEWAY_URL), {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ app: "klatxt", tenant_id: opts.tenant, query: opts.query, fetch: opts.fetch, language: "de-DE" }),
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!res.ok) return fail(res);
+  return ((await res.json()) as { results?: WebResult[] }).results ?? [];
 }
 
 /** Kurze Antwort ohne Stream (z. B. Titel). */

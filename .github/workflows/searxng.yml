@@ -1,0 +1,37 @@
+name: SearXNG
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/searxng/**", ".github/workflows/searxng.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Image für die Websuche des Gateways: ghcr.io/herrlen/klatxt-searxng:sha-<7> und :latest
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/klatxt-searxng
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest
+      - uses: docker/build-push-action@v7
+        with:
+          context: deploy/searxng
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}

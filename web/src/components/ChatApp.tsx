@@ -26,6 +26,10 @@ export type UiMessage = {
   thinking?: boolean;
   /** Dateisuche: durchsuchte Abschnitte (nur in der laufenden Ansicht) */
   quellen?: { datei: string; abschnitt: string }[];
+  /** Zwischenstand vor der Antwort, z. B. „Sucht im Web …“ */
+  statusText?: string;
+  /** Websuche: Suchanfrage und Treffer (nur in der laufenden Ansicht) */
+  web?: { query: string; quellen: { titel: string; url: string }[]; fehler?: string };
 };
 export type UiUsage = {
   tier: string | null;
@@ -90,6 +94,7 @@ export function ChatApp(props: Props) {
   const [merken, setMerken] = useState<{ id: string; text: string; ziel: "gedaechtnis" | "projekt"; einschalten: boolean } | null>(null);
   const [info, setInfo] = useState<{ text: string; href: string; link: string } | null>(null);
   const [ephemeral, setEphemeral] = useState(false);
+  const [webSearch, setWebSearch] = useState(false);
   const [retention, setRetention] = useState<number | null>(
     props.conversation ? props.conversation.retentionDays : props.defaultRetention,
   );
@@ -270,6 +275,7 @@ export function ChatApp(props: Props) {
           retentionDays: !convId && !ephemeral ? retention : undefined,
           projectId: !convId || ephemeral ? props.project?.id : undefined,
           mode: !convId || ephemeral ? mode : undefined,
+          web: webSearch || undefined,
         }),
         signal: ctrl.signal,
       });
@@ -302,6 +308,18 @@ export function ChatApp(props: Props) {
             window.history.replaceState(null, "", `/c/${id}`);
             setConversations((list) => [{ id, title: null, mode }, ...list]);
           }
+        } else if (event === "status") {
+          patch((m) => ({ ...m, statusText: String(data.text ?? "") }));
+        } else if (event === "web") {
+          patch((m) => ({
+            ...m,
+            statusText: undefined,
+            web: {
+              query: String(data.query ?? ""),
+              quellen: Array.isArray(data.quellen) ? (data.quellen as { titel: string; url: string }[]) : [],
+              ...(data.fehler ? { fehler: String(data.fehler) } : {}),
+            },
+          }));
         } else if (event === "thinking") {
           patch((m) => ({ ...m, thinking: true }));
         } else if (event === "delta") {
@@ -569,7 +587,30 @@ export function ChatApp(props: Props) {
                   {m.content ? (
                     <Markdown text={m.content} onSave={mode === "code" ? folder.save : undefined} />
                   ) : (
-                    <p className="animate-pulse text-muted">{m.thinking ? "Klatxt denkt nach …" : "Klatxt schreibt …"}</p>
+                    <p className="animate-pulse text-muted">
+                      {m.statusText ?? (m.thinking ? "Klatxt denkt nach …" : "Klatxt schreibt …")}
+                    </p>
+                  )}
+                  {m.web && (
+                    <div className="mt-2 rounded-xl border border-line px-3 py-2 text-xs text-muted">
+                      <span className="font-medium text-fg">Websuche:</span> „{m.web.query}“
+                      {m.web.fehler ? (
+                        <span className="text-warn"> – {m.web.fehler}</span>
+                      ) : m.web.quellen.length === 0 ? (
+                        " – keine Treffer"
+                      ) : (
+                        <ol className="mt-1 flex flex-col gap-0.5">
+                          {m.web.quellen.map((q, i) => (
+                            <li key={q.url} className="truncate">
+                              [{i + 1}]{" "}
+                              <a href={q.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                                {q.titel || q.url}
+                              </a>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
                   )}
                   {m.status !== "streaming" && (
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -669,6 +710,8 @@ export function ChatApp(props: Props) {
                 folder={folder}
                 github={props.github}
                 onInfo={(message) => setNotice({ code: "info", message })}
+                web={webSearch}
+                onToggleWeb={() => setWebSearch((v) => !v)}
               />
               {streaming ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} className="shrink-0 rounded-xl border border-line px-4 py-2 text-sm font-medium">

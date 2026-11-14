@@ -1,0 +1,40 @@
+# Websuche für Klatxt/emuchat über das ai-gateway. Geheimnis über SEARXNG_SECRET (Stack).
+use_default_settings:
+  # Nur Suchmaschinen ohne Nutzerprofile und ohne US-Anbieter (Datenschutzerklärung, Abschnitt 5):
+  # Fireball (Hauptquelle, getestet 14.11.2026) und Qwant (FR). Startpage und Mojeek sind in
+  # SearXNG wegen Captchas stillgelegt.
+  engines:
+    keep_only:
+      - fireball
+      - qwant
+
+general:
+  instance_name: "klatxt-suche"
+  enable_metrics: false
+
+server:
+  # wird durch SEARXNG_SECRET überschrieben
+  secret_key: "wird-ueberschrieben"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+
+search:
+  safe_search: 1
+  default_lang: "de-DE"
+  autocomplete: ""
+  formats:
+    - html
+    - json
+
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0
+
+# Beide sind in den Standardeinstellungen abgeschaltet – hier ausdrücklich an.
+engines:
+  - name: fireball
+    disabled: false
+  - name: qwant
+    disabled: false
