@@ -273,10 +273,10 @@ export function ComposerBar(props: {
         type="button"
         aria-pressed={props.web}
         onClick={props.onToggleWeb}
-        title={props.web ? "Websuche an – Klatxt sucht vor der Antwort im Web" : "Websuche einschalten: aktuelle Informationen aus dem Web"}
+        title={props.web ? "Websuche immer an – Klatxt sucht vor jeder Antwort im Web" : "Websuche automatisch bei Fragen nach aktuellen Daten – anklicken, um immer zu suchen"}
         className={`${chip} ${props.web ? "bg-brand-soft text-fg" : ""}`}
       >
-        <IconGlobe /> Web
+        <IconGlobe /> {props.web ? "Web: immer" : "Web: auto"}
       </button>
 
       {mode === "code" && (

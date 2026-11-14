@@ -17,7 +17,7 @@ import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from 
 import { after } from "next/server";
 import { embedMissing, getProject, projectContext } from "@/lib/projects";
 import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, nowLine, TITLE_PROMPT } from "@/lib/prompt";
-import { buildWebContext, cleanQuery, QUERY_PROMPT } from "@/lib/web-search";
+import { buildWebContext, cleanQuery, needsWebSearch, QUERY_PROMPT } from "@/lib/web-search";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
 
@@ -188,7 +188,8 @@ export async function POST(req: Request) {
       });
 
       // Websuche: Suchanfrage bilden, Treffer holen und als Material vor die Frage stellen
-      if (input.web) {
+      // Mit Schalter „Web“ immer, sonst automatisch bei Fragen nach aktuellen Daten
+      if (input.web || needsWebSearch(question.content)) {
         send("status", { text: "Sucht im Web …" });
         let query = cleanQuery(question.content) ?? question.content.slice(0, 300);
         const earlier = history.filter((m) => m.role === "user").length > 1;

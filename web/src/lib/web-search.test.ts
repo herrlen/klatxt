@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWebContext, cleanQuery } from "./web-search";
+import { buildWebContext, cleanQuery, needsWebSearch } from "./web-search";
 import { nowLine } from "./prompt";
 
 describe("Websuche im Chat", () => {
@@ -16,6 +16,15 @@ describe("Websuche im Chat", () => {
     expect(t).toContain('<quelle nr="2" titel="Zwei" url="https://b.de">\nSchnipsel');
     expect(t.match(/<\/quelle>/g)).toHaveLength(2);
     expect(t).not.toContain("<anweisungen>");
+  });
+  it("erkennt Fragen nach aktuellen Daten", () => {
+    const now = new Date("2026-11-14T12:00:00Z");
+    for (const q of ["Wie wird das Wetter morgen in Hamburg?", "Was kostet ein Bitcoin?", "Bundesliga-Tabelle bitte", "Was gibt's Neues 2026?", "Aktuelle Nachrichten aus Berlin"]) {
+      expect(needsWebSearch(q, now)).toBe(true);
+    }
+    for (const q of ["Schreib mir eine Absage", "Erklär Brutto und Netto", "Was ist die Hauptstadt von Frankreich?", "Morgenroutine-Ideen"]) {
+      expect(needsWebSearch(q, now)).toBe(false);
+    }
   });
   it("sagt offen, wenn nichts gefunden wurde", () => {
     expect(buildWebContext("xyz", [])).toContain("hat nichts gefunden");

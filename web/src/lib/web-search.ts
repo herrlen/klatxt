@@ -7,6 +7,26 @@ export type WebResult = { title: string; url: string; snippet: string; content?:
 export const QUERY_PROMPT =
   "Formuliere aus dem Gespräch eine kurze Websuchanfrage (höchstens zwölf Wörter) für die letzte Frage. Ergänze, was aus dem Verlauf fehlt (Ort, Thema, Jahr). Antworte nur mit der Suchanfrage, ohne Anführungszeichen.";
 
+const CURRENT = [
+  "wetter", "vorhersage", "regen", "temperatur", "heute", "morgen", "gestern", "übermorgen", "jetzt", "gerade",
+  "aktuell", "aktuelle", "aktuellen", "aktueller", "neueste", "neuesten", "neuester", "letzte woche", "diese woche",
+  "dieses jahr", "news", "nachrichten", "schlagzeilen", "preis", "preise", "kostet", "kosten aktuell", "kurs", "kurse",
+  "börse", "aktie", "aktien", "bitcoin", "inflation", "zinsen", "leitzins", "ergebnis", "ergebnisse", "spielstand",
+  "tabelle", "spieltag", "wahl", "umfrage", "öffnungszeiten", "geöffnet", "verkehr", "stau", "fahrplan", "streik",
+  "release", "veröffentlicht", "neue version", "latest", "current", "today", "tomorrow", "weather", "price",
+];
+
+/**
+ * Klingt die Frage nach Daten, die sich ändern (Wetter, Preise, Ergebnisse, „heute“, das laufende Jahr)?
+ * Dann sucht Klatxt auch ohne den Schalter „Web“ – grob, aber ohne Zusatzkosten.
+ */
+export function needsWebSearch(text: string, now: Date = new Date()): boolean {
+  const t = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ")} `;
+  if (CURRENT.some((w) => t.includes(` ${w} `))) return true;
+  const year = now.getFullYear();
+  return [year, year + 1].some((y) => t.includes(` ${y} `));
+}
+
 /** Suchanfrage säubern; null, wenn nichts Brauchbares übrig bleibt. */
 export function cleanQuery(raw: string): string | null {
   const q = (raw.trim().split("\n")[0] ?? "")
