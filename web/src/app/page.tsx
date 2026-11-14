@@ -1,5 +1,5 @@
 import { ChatApp } from "@/components/ChatApp";
-import { getProject } from "@/lib/projects";
+import { getProject, uiProject } from "@/lib/projects";
 import { loadShell } from "@/lib/shell";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       mode={mode}
       conversation={null}
       messages={[]}
-      project={p ? { id: p.id, name: p.name } : null}
+      project={p ? uiProject(p) : null}
     />
   );
 }

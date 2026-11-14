@@ -29,6 +29,10 @@ const schema = z.object({
   CONNECT_EMUCHAT_SECRET: z.string().default(""),
   /** Startadresse von emuchat (z. B. https://app.emuchat.de) für „Zurück zu emuchat“ nach dem Tarifwechsel */
   EMUCHAT_URL: z.string().default(""),
+  // GitHub-Anbindung (OAuth-App auf github.com/settings/developers, Rückruf {APP_URL}/api/github/callback).
+  // Leer = „GitHub verbinden“ aus; öffentliche Repos lassen sich trotzdem einlesen.
+  GITHUB_CLIENT_ID: z.string().default(""),
+  GITHUB_CLIENT_SECRET: z.string().default(""),
   // Mailversand (Bestätigung, Passwort-Reset). Lokal: Mailpit aus docker-compose.yml.
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

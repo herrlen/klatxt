@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { ChatApp } from "@/components/ChatApp";
 import { getConversation, getMessages } from "@/lib/conversations";
 import { isChoice } from "@/lib/models";
-import { getProject } from "@/lib/projects";
+import { getProject, uiProject } from "@/lib/projects";
 import { loadShell } from "@/lib/shell";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       key={conv.id}
       {...shell}
       mode={conv.mode}
-      project={p ? { id: p.id, name: p.name } : null}
+      project={p ? uiProject(p) : null}
       conversation={{
         id: conv.id,
         title: conv.title,

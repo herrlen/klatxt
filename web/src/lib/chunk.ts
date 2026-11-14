@@ -1,5 +1,7 @@
 // Dateisuche (D1): Dateitext in Abschnitte zerlegen und Suchanfragen bauen. Rein, ohne Datenbank.
 
+import { splitRepo } from "./github-rules";
+
 export const CHUNK_CHARS = 1_500;
 export const CHUNK_OVERLAP = 200;
 
@@ -82,7 +84,13 @@ function chunkSheets(text: string): { label: string; text: string }[] {
 /** Zerlegt den gespeicherten Dateitext; Labels werden als Quelle genannt. */
 export function chunkText(kind: string, text: string): Chunk[] {
   const parts: { label: string; text: string }[] = [];
-  if (kind === "xlsx") {
+  if (kind === "repo") {
+    // GitHub-Code: je Datei eigene Abschnitte, benannt nach dem Pfad
+    for (const f of splitRepo(text)) {
+      const packed = pack(f.text);
+      packed.forEach((c, i) => parts.push({ label: packed.length > 1 ? `${f.label} (Teil ${i + 1})` : f.label, text: c }));
+    }
+  } else if (kind === "xlsx") {
     parts.push(...chunkSheets(text));
   } else if (kind === "pdf" && text.includes("\f")) {
     text.split("\f").forEach((page, i) => {

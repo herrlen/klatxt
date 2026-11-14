@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { IconGithub } from "@/components/ComposerBar";
+import { linkRepo, RepoPicker, type GithubState } from "@/components/RepoPicker";
 import { Skills, type AuditRow, type SkillRow } from "./Skills";
 
 type FileRow = { id: string; name: string; kind: string; bytes: number; chars: number; usedChars: number };
 
 type Props = {
   project: { id: string; name: string; instructions: string };
+  github: GithubState;
+  repo: { repo: string; branch: string | null; sha: string | null; syncedAt: string | null } | null;
   files: FileRow[];
   skills: SkillRow[];
   audit: AuditRow[];
@@ -27,7 +31,8 @@ type Props = {
 
 const fmt = new Intl.NumberFormat("de-DE");
 const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", xlsx: "Excel", text: "Text" };
+const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", xlsx: "Excel", text: "Text", repo: "GitHub-Code" };
+const when = (iso: string) => new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
 export function ProjectPanel(props: Props) {
   const router = useRouter();
@@ -38,6 +43,62 @@ export function ProjectPanel(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const dirty = instructions !== props.project.instructions;
+  const [addOpen, setAddOpen] = useState(false);
+  const [paste, setPaste] = useState<{ name: string; text: string } | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [repoBusy, setRepoBusy] = useState<string | null>(null);
+  const [repoError, setRepoError] = useState<string | null>(null);
+
+  // Rückkehr von „GitHub verbinden“: Ergebnis zeigen, bei Erfolg gleich die Repo-Auswahl öffnen
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get("github");
+    if (!r) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (r === "verbunden") {
+      setSaved("GitHub ist verbunden.");
+      setPicker(true);
+    } else if (r === "fehler") setError("GitHub konnte nicht verbunden werden. Bitte versuch es noch einmal.");
+  }, []);
+
+  async function pickRepo(repo?: string, branch?: string) {
+    setRepoBusy(repo ? "link" : "sync");
+    setRepoError(null);
+    const r = await linkRepo(props.project.id, repo, branch);
+    setRepoBusy(null);
+    if (r.error) {
+      if (repo) setRepoError(r.error);
+      else setError(r.error);
+      return;
+    }
+    setPicker(false);
+    setSaved(r.unchanged ? "Das Repo ist schon auf dem neuesten Stand." : `Eingelesen: ${r.files ?? 0} Dateien.`);
+    router.refresh();
+  }
+
+  async function unlinkRepo() {
+    if (!window.confirm("Repo vom Projekt lösen? Der eingelesene Code wird aus dem Projekt entfernt.")) return;
+    await fetch(`/api/projects/${props.project.id}/github`, { method: "DELETE" });
+    router.refresh();
+  }
+
+  async function addText() {
+    if (!paste?.text.trim()) return;
+    setError(null);
+    setUploading(paste.name || "Textinhalt");
+    const res = await fetch(`/api/projects/${props.project.id}/files`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: paste.name.trim() || "Textinhalt", text: paste.text }),
+    });
+    setUploading(null);
+    if (!res.ok) {
+      const b = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      setError(b.error?.message ?? "Konnte nicht gespeichert werden.");
+      return;
+    }
+    setPaste(null);
+    router.refresh();
+  }
 
   async function save(set: { name?: string; instructions?: string }) {
     setError(null);
@@ -76,6 +137,7 @@ export function ProjectPanel(props: Props) {
   }
 
   async function removeFile(f: FileRow) {
+    if (f.kind === "repo") return unlinkRepo();
     if (!window.confirm(`„${f.name}“ aus dem Projekt entfernen?`)) return;
     await fetch(`/api/projects/${props.project.id}/files/${f.id}`, { method: "DELETE" });
     router.refresh();
@@ -88,6 +150,7 @@ export function ProjectPanel(props: Props) {
   }
 
   const card = "rounded-2xl border border-line bg-bubble p-5";
+  const menuItem = "flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-bubble";
 
   return (
     <>
@@ -149,9 +212,9 @@ export function ProjectPanel(props: Props) {
 
       <section className={card}>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Dateien</h2>
+          <h2 className="font-semibold">Kontext</h2>
           {props.canUpload && (
-            <>
+            <div className="relative">
               <input
                 ref={fileInput}
                 type="file"
@@ -159,24 +222,116 @@ export function ProjectPanel(props: Props) {
                 accept=".pdf,.docx,.xlsx,.txt,.md,.csv"
                 className="sr-only"
                 id="upload"
+                tabIndex={-1}
                 onChange={(e) => void upload(e.target.files)}
               />
-              <label
-                htmlFor="upload"
-                className={`cursor-pointer rounded-xl border border-line px-3 py-1.5 text-sm font-medium hover:border-brand ${uploading ? "pointer-events-none opacity-60" : ""}`}
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={addOpen}
+                disabled={uploading !== null}
+                onClick={() => setAddOpen((v) => !v)}
+                className="rounded-xl border border-line px-3 py-1.5 text-sm font-medium hover:border-brand disabled:opacity-60"
               >
-                {uploading ? `Lese „${uploading}“ …` : "Datei hinzufügen"}
-              </label>
-            </>
+                {uploading ? `Lese „${uploading}“ …` : "Hinzufügen ▾"}
+              </button>
+              {addOpen && (
+                <div role="menu" className="absolute right-0 z-20 mt-1 flex w-60 flex-col rounded-xl border border-line bg-panel p-1 text-sm shadow-lg">
+                  <button type="button" role="menuitem" className={menuItem} onClick={() => (setAddOpen(false), fileInput.current?.click())}>
+                    Vom Gerät hochladen
+                  </button>
+                  <button type="button" role="menuitem" className={menuItem} onClick={() => (setAddOpen(false), setPaste({ name: "", text: "" }))}>
+                    Textinhalt hinzufügen
+                  </button>
+                  <div className="my-1 h-px bg-line" />
+                  <button type="button" role="menuitem" className={menuItem} onClick={() => (setAddOpen(false), setPicker(true))}>
+                    <IconGithub /> GitHub
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
         <p className="mt-1 text-sm text-muted">
-          PDF, Word (.docx), Excel (.xlsx), .txt, .md oder .csv, bis 10 MB, höchstens {props.limits.files} Dateien und{" "}
-          {fmt.format(props.limits.projectChars)} Zeichen. Klatxt speichert nur den Text, nicht die Datei.
+          Dateien (PDF, Word, Excel, .txt, .md, .csv bis 10 MB), eingefügter Text oder der Code eines GitHub-Repos – höchstens{" "}
+          {props.limits.files} Einträge und {fmt.format(props.limits.projectChars)} Zeichen. Klatxt speichert nur den Text, nicht die Datei.
         </p>
+        {paste && (
+          <form
+            className="mt-3 flex flex-col gap-2 rounded-xl border border-line bg-bg p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void addText();
+            }}
+          >
+            <label className="sr-only" htmlFor="paste-name">Name</label>
+            <input
+              id="paste-name"
+              value={paste.name}
+              maxLength={200}
+              onChange={(e) => setPaste({ ...paste, name: e.target.value })}
+              placeholder="Name, z. B. Styleguide"
+              className="rounded-lg border border-line bg-bubble px-3 py-1.5 text-sm focus:border-brand focus:outline-none"
+            />
+            <label className="sr-only" htmlFor="paste-text">Text</label>
+            <textarea
+              id="paste-text"
+              value={paste.text}
+              maxLength={200_000}
+              rows={6}
+              autoFocus
+              onChange={(e) => setPaste({ ...paste, text: e.target.value })}
+              placeholder="Text hier einfügen …"
+              className="rounded-lg border border-line bg-bubble p-3 text-sm focus:border-brand focus:outline-none"
+            />
+            <div className="flex justify-end gap-3 text-sm">
+              <button type="button" className="underline" onClick={() => setPaste(null)}>
+                Abbrechen
+              </button>
+              <button type="submit" disabled={!paste.text.trim()} className="rounded-lg bg-brand px-3 py-1 font-semibold text-brand-fg disabled:opacity-40">
+                Hinzufügen
+              </button>
+            </div>
+          </form>
+        )}
+        {props.repo && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm">
+            <div className="flex min-w-0 items-center gap-2">
+              <IconGithub />
+              <div className="min-w-0">
+                <a href={`https://github.com/${props.repo.repo}`} target="_blank" rel="noopener noreferrer" className="block truncate font-medium underline">
+                  {props.repo.repo}
+                </a>
+                <div className="text-xs text-muted">
+                  Branch {props.repo.branch ?? "Standard"}
+                  {props.repo.sha ? ` · Commit ${props.repo.sha.slice(0, 7)}` : ""}
+                  {props.repo.syncedAt ? ` · eingelesen ${when(props.repo.syncedAt)}` : ""}
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3 text-xs">
+              <button type="button" disabled={repoBusy !== null} onClick={() => void pickRepo()} className="underline disabled:opacity-50">
+                {repoBusy === "sync" ? "Lese ein …" : "Neu einlesen"}
+              </button>
+              <button type="button" onClick={() => void unlinkRepo()} className="text-muted underline">
+                Lösen
+              </button>
+            </div>
+          </div>
+        )}
+        {picker && (
+          <RepoPicker
+            github={props.github}
+            nextPath={`/p/${props.project.id}`}
+            busy={repoBusy === "link"}
+            error={repoError}
+            onPick={(r, b) => void pickRepo(r, b)}
+            onClose={() => (setPicker(false), setRepoError(null))}
+          />
+        )}
         {!props.canUpload && (
           <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm">
-            Dateien im Projekt gibt es ab <strong>Klatxt Pro</strong>. Anweisungen kannst du in jedem Tarif hinterlegen.
+            Dateien, Text und GitHub-Code im Projekt gibt es ab <strong>Klatxt Pro</strong>. Anweisungen kannst du in jedem Tarif hinterlegen.
           </p>
         )}
         {props.files.length > 0 && (
@@ -197,7 +352,7 @@ export function ProjectPanel(props: Props) {
                   </div>
                 </div>
                 <button type="button" onClick={() => void removeFile(f)} className="text-xs text-muted underline">
-                  Entfernen
+                  {f.kind === "repo" ? "Lösen" : "Entfernen"}
                 </button>
               </li>
             ))}

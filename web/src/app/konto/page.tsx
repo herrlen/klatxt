@@ -7,6 +7,7 @@ import { TIER_LABEL } from "@/lib/billing/plans";
 import { hasBusiness } from "@/lib/billing/service";
 import { listAppAccounts } from "@/lib/app-accounts";
 import { ConnectionsPanel } from "./ConnectionsPanel";
+import { GithubPanel } from "./GithubPanel";
 import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AccountPanel } from "./AccountPanel";
@@ -74,6 +75,8 @@ export default async function KontoPage() {
         accounts={apps.map((a) => ({ ...a, createdAt: a.createdAt.toISOString(), lastSeenAt: a.lastSeenAt.toISOString() }))}
       />
 
+      <GithubPanel github={shell.github} />
+
       <MemoryPanel
         enabled={memOn}
         limit={memoryLimit(quota?.tier)}
@@ -90,6 +93,10 @@ export default async function KontoPage() {
           <li>Deine Unterhaltungen – bis du sie löschst oder ihre Löschfrist abläuft. Im Vergessen-Modus nichts.</li>
           <li>Deine Projekte (Anweisungen, Text deiner Dateien, Skills) – bis du sie löschst.</li>
           <li>Wenn du Klatxt für eine Firma nutzt: Firmenname, Anschrift und USt-IdNr. für Rechnungen.</li>
+          <li>
+            Wenn du GitHub verbindest: deinen GitHub-Namen und einen verschlüsselten Zugangsschlüssel. Klatxt liest damit nur
+            Repos, die du einem Projekt zuordnest, und speichert deren Text wie Projektdateien.
+          </li>
           <li>Dein Gedächtnis – nur Einträge, die du selbst gespeichert hast; genutzt nur, wenn es eingeschaltet ist.</li>
           <li>
             Für die Abrechnung: wie viele Credits du wann mit welchem Modell verbraucht hast – ohne Inhalte.

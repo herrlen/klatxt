@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { Mode } from "@/lib/models";
+import { IconFolderStack } from "./ComposerBar";
 import { Logo } from "./Logo";
 
 export type UiConversation = { id: string; title: string | null; mode: Mode };
@@ -121,6 +122,9 @@ export function Sidebar(props: SidebarProps) {
           </IconButton>
           <IconButton label="Code" active={mode === "code"} onClick={() => mode !== "code" && newChat("code")}>
             <IconCode />
+          </IconButton>
+          <IconButton label="Projekte" active={props.activeProjectId !== null} onClick={() => toggleSidebar(false)}>
+            <IconFolderStack />
           </IconButton>
           <Link
             href="/konto"

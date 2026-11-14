@@ -56,6 +56,8 @@ services:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
       BILLING_LIVE: ${BILLING_LIVE:-false}
       MOLLIE_API_KEY: ${MOLLIE_API_KEY:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       # Matomo cookielos, gleiche Website wie klatxt.de (ID 2)
       MATOMO_URL: https://analytics.klatxt.de/
       MATOMO_SITE_ID: "2"

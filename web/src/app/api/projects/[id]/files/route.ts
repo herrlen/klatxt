@@ -29,6 +29,23 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   if ((await countFiles(id)) >= MAX_FILES) return fail(400, "limit", `Höchstens ${MAX_FILES} Dateien pro Projekt.`);
 
+  // „Textinhalt hinzufügen“: eingefügter Text als eigene Datei
+  if (req.headers.get("content-type")?.startsWith("application/json")) {
+    const b = (await req.json().catch(() => null)) as { name?: unknown; text?: unknown } | null;
+    const text = typeof b?.text === "string" ? b.text.replace(/\r\n/g, "\n").trim() : "";
+    const raw = typeof b?.name === "string" && b.name.trim() ? b.name.trim() : "Textinhalt";
+    const name = raw.replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 200);
+    if (!text) return fail(400, "invalid_request", "Bitte füge einen Text ein.");
+    if (text.length > 200_000) return fail(413, "too_large", "Höchstens 200.000 Zeichen auf einmal.");
+    if ((await projectFileChars(id)) + text.length > MAX_PROJECT_CHARS) {
+      return fail(400, "project_full", "Das Projekt ist voll (höchstens 1 Mio. Zeichen Dateitext). Entferne eine Datei.");
+    }
+    const bytes = Buffer.byteLength(text);
+    const saved = await addFile(id, { name, kind: "text", bytes, content: text });
+    after(() => embedMissing(user.id, id).catch(() => undefined));
+    return Response.json({ id: saved.id, name, kind: "text", bytes, chars: text.length, truncated: false }, { status: 201 });
+  }
+
   const length = Number(req.headers.get("content-length") ?? 0);
   if (length > MAX_FILE_BYTES + 64 * 1024) return fail(413, "too_large", "Die Datei ist größer als 10 MB.");
 

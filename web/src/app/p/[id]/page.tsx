@@ -63,6 +63,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
       <ProjectPanel
         project={{ id: p.id, name: p.name, instructions: p.instructions }}
+        github={shell.github}
+        repo={
+          p.githubRepo
+            ? { repo: p.githubRepo, branch: p.githubBranch, sha: p.githubSha, syncedAt: p.githubSyncedAt?.toISOString() ?? null }
+            : null
+        }
         files={files.map((f) => ({
           id: f.id,
           name: f.name,

@@ -7,6 +7,9 @@ import { MEMORY_MAX_CHARS, normalizeMemory, pruefeEintrag } from "@/lib/memory-r
 import { TIER_LABEL } from "@/lib/billing/plans";
 import { RETENTION_OPTIONS } from "@/lib/retention";
 import { createSseParser } from "@/lib/sse";
+import { codeFiles } from "@/lib/code-path";
+import { ComposerBar, DRAFT_KEY, useLocalFolder, type UiProject } from "./ComposerBar";
+import type { GithubState } from "./RepoPicker";
 import { Logo } from "./Logo";
 import { Markdown } from "./Markdown";
 import { homeUrl, IconCode, Sidebar, type UiConversation } from "./Sidebar";
@@ -49,7 +52,9 @@ type Props = {
   /** Bereich: Chat oder Code */
   mode: Mode;
   /** Projekt des Chats (bzw. für einen neuen Chat) */
-  project: { id: string; name: string } | null;
+  project: UiProject | null;
+  /** GitHub-Verbindung der Person (Repo-Auswahl im Code-Bereich) */
+  github: GithubState;
 };
 
 const fmt = new Intl.NumberFormat("de-DE");
@@ -91,6 +96,20 @@ export function ChatApp(props: Props) {
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
+  const folder = useLocalFolder(props.project?.id ?? null);
+
+  // Entwurf aus dem Projektwechsel übernehmen
+  useEffect(() => {
+    try {
+      const d = sessionStorage.getItem(DRAFT_KEY);
+      if (d) {
+        sessionStorage.removeItem(DRAFT_KEY);
+        setInput(d);
+      }
+    } catch {
+      // ohne Speicher kein Entwurf
+    }
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: streaming ? "auto" : "smooth", block: "end" });
@@ -109,6 +128,14 @@ export function ChatApp(props: Props) {
     } catch {
       // Anzeige bleibt, wie sie ist
     }
+  }
+
+  /** Code-Bereich: alle Dateien einer Antwort nacheinander in den Ordner schreiben */
+  async function saveAll(markdown: string) {
+    const files = codeFiles(markdown);
+    const results: string[] = [];
+    for (const f of files) results.push(await folder.save(f.path, f.code));
+    setNotice({ code: "info", message: results.join(" · ") });
   }
 
   function newChat(nextMode: Mode = mode) {
@@ -540,7 +567,7 @@ export function ChatApp(props: Props) {
               ) : (
                 <article key={m.id} className="group" aria-busy={m.status === "streaming"}>
                   {m.content ? (
-                    <Markdown text={m.content} />
+                    <Markdown text={m.content} onSave={mode === "code" ? folder.save : undefined} />
                   ) : (
                     <p className="animate-pulse text-muted">{m.thinking ? "Klatxt denkt nach …" : "Klatxt schreibt …"}</p>
                   )}
@@ -558,6 +585,11 @@ export function ChatApp(props: Props) {
                       <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(m.content)}>
                         Kopieren
                       </button>
+                      {mode === "code" && codeFiles(m.content).length > 1 && (
+                        <button type="button" className="underline" onClick={() => void saveAll(m.content)}>
+                          Alle {codeFiles(m.content).length} Dateien speichern
+                        </button>
+                      )}
                       {!ephemeral && (
                         <button type="button" className="underline" onClick={() => startMerken(m)}>
                           Merken
@@ -589,7 +621,10 @@ export function ChatApp(props: Props) {
               </p>
             )}
             {notice && (
-              <div role="status" className="rounded-xl border border-line bg-warn-soft px-4 py-3 text-sm text-warn">
+              <div
+                role="status"
+                className={`rounded-xl border border-line px-4 py-3 text-sm ${notice.code === "info" ? "bg-brand-soft" : "bg-warn-soft text-warn"}`}
+              >
                 {notice.message}
               </div>
             )}
@@ -604,7 +639,7 @@ export function ChatApp(props: Props) {
             void send({ text: input });
           }}
         >
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-line bg-bubble p-2 focus-within:border-brand">
+          <div className="mx-auto flex max-w-3xl flex-col gap-1 rounded-2xl border border-line bg-bubble p-2 focus-within:border-brand">
             <label className="sr-only" htmlFor="prompt">Nachricht an Klatxt</label>
             <textarea
               id="prompt"
@@ -621,22 +656,34 @@ export function ChatApp(props: Props) {
               maxLength={20000}
               aria-describedby="ki-hinweis"
               placeholder={mode === "code" ? "Beschreib dein Vorhaben oder füge Code und Fehlermeldung ein …" : "Schreib Klatxt eine Nachricht …"}
-              className="max-h-60 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none focus-visible:outline-none"
+              className="max-h-60 w-full resize-none bg-transparent px-2 py-1.5 outline-none focus-visible:outline-none"
               autoFocus
             />
-            {streaming ? (
-              <button type="button" onClick={() => abortRef.current?.abort()} className="rounded-xl border border-line px-4 py-2 text-sm font-medium">
-                Stopp
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim()}
-                className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg disabled:opacity-40"
-              >
-                Senden
-              </button>
-            )}
+            <div className="flex items-end justify-between gap-2">
+              <ComposerBar
+                mode={mode}
+                projects={props.projects}
+                project={props.project}
+                locked={convId !== null}
+                draft={input}
+                folder={folder}
+                github={props.github}
+                onInfo={(message) => setNotice({ code: "info", message })}
+              />
+              {streaming ? (
+                <button type="button" onClick={() => abortRef.current?.abort()} className="shrink-0 rounded-xl border border-line px-4 py-2 text-sm font-medium">
+                  Stopp
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  className="shrink-0 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-fg disabled:opacity-40"
+                >
+                  Senden
+                </button>
+              )}
+            </div>
           </div>
           <p role="note" id="ki-hinweis" className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted">
             {KI_HINWEIS}

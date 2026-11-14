@@ -15,6 +15,7 @@ const base = {
   defaultRetention: null,
   projects: [],
   project: null,
+  github: { enabled: false, login: null },
   mode: "chat" as const,
 };
 
@@ -22,6 +23,11 @@ const ansichten = {
   "neuer Chat": base,
   "neuer Code-Chat": { ...base, mode: "code" as const },
   "Chat im Projekt": { ...base, project: { id: "p1", name: "Stoffladen" } },
+  "Code-Chat mit Repo": {
+    ...base,
+    mode: "code" as const,
+    project: { id: "p1", name: "Shop", github: { repo: "herrlen/klatxt", branch: "main", syncedAt: null } },
+  },
   "bestehende Unterhaltung": {
     ...base,
     conversation: { id: "c1", title: "Test", model: "auto" as const, retentionDays: null },

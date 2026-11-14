@@ -17,6 +17,15 @@ import { darfAktiv, PRUEF_VERSION, pruefeSkill, type Pruefung } from "@/lib/skil
 
 export type ProjectSummary = { id: string; name: string };
 
+/** Projekt für die Chat-Oberfläche (Name und verknüpftes Repo). */
+export function uiProject(p: typeof project.$inferSelect) {
+  return {
+    id: p.id,
+    name: p.name,
+    github: p.githubRepo ? { repo: p.githubRepo, branch: p.githubBranch, syncedAt: p.githubSyncedAt?.toISOString() ?? null } : null,
+  };
+}
+
 export async function listProjects(userId: string): Promise<ProjectSummary[]> {
   return db()
     .select({ id: project.id, name: project.name })
@@ -560,6 +569,7 @@ export async function exportProjects(userId: string) {
     out.push({
       name: p.name,
       anweisungen: p.instructions,
+      github: p.githubRepo ? { repo: p.githubRepo, branch: p.githubBranch, commit: p.githubSha } : null,
       angelegt: p.createdAt,
       dateien: files,
       skills,

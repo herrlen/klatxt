@@ -84,6 +84,12 @@ export const project = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: varchar({ length: 120 }).notNull(),
     instructions: text().notNull().default(""),
+    /** Verknüpftes GitHub-Repo „owner/name“; sein Code liegt als Projektdatei (kind „repo“) vor */
+    githubRepo: varchar({ length: 160 }),
+    githubBranch: varchar({ length: 200 }),
+    /** Commit, der zuletzt eingelesen wurde */
+    githubSha: varchar({ length: 40 }),
+    githubSyncedAt: ts(),
     createdAt: ts().notNull().defaultNow(),
     updatedAt: ts().notNull().defaultNow(),
   },
@@ -99,7 +105,7 @@ export const projectFile = pgTable(
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
     name: varchar({ length: 255 }).notNull(),
-    /** pdf | docx | xlsx | text */
+    /** pdf | docx | xlsx | text | repo (GitHub-Code, ein Eintrag je Projekt) */
     kind: varchar({ length: 16 }).notNull(),
     bytes: integer().notNull(),
     content: text().notNull(),
@@ -432,3 +438,18 @@ export const appLoginToken = pgTable(
   },
   (t) => [index("app_login_token_expires_idx").on(t.expiresAt)],
 );
+
+/**
+ * GitHub-Verbindung (OAuth): Zugangstoken AES-256-GCM-verschlüsselt (lib/secret-box.ts), nur
+ * serverseitig benutzt, um Repos aufzulisten und Code ins Projekt einzulesen. Geht mit dem Konto.
+ */
+export const githubConnection = pgTable("github_connection", {
+  userId: id()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  githubId: varchar({ length: 32 }).notNull(),
+  login: varchar({ length: 64 }).notNull(),
+  scope: varchar({ length: 200 }).notNull().default(""),
+  tokenEnc: text().notNull(),
+  createdAt: ts().notNull().defaultNow(),
+});
