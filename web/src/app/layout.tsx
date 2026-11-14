@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { ConsentBanner } from "@/components/ConsentBanner";
 import { Matomo } from "@/components/Matomo";
 import { matomoConfig } from "@/lib/matomo";
 import "./globals.css";
@@ -27,9 +28,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         {matomo && (
-          <Suspense fallback={null}>
-            <Matomo url={matomo.url} siteId={matomo.siteId} />
-          </Suspense>
+          <>
+            <Suspense fallback={null}>
+              <Matomo url={matomo.url} siteId={matomo.siteId} />
+            </Suspense>
+            <ConsentBanner />
+          </>
         )}
       </body>
     </html>

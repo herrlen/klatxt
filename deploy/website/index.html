@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://klatxt.de/">
 <meta property="og:locale" content="de_DE">
 <meta name="theme-color" content="#1d6049">
-<script src="/tracking.js" defer></script>
+<script src="/consent.js" defer></script>
 <style>
 html{scroll-padding-top:72px}body{margin:0}img{max-width:100%}
 /* Layout: Whiteboard-Fläche mit Punktraster in den Farben der Klatxt-App; Inhalte liegen als Karten und Haftnotizen darauf. Eine Schrift (Systemschrift wie im Chat). */
@@ -232,6 +232,14 @@ footer a:hover{color:var(--ink)}
   .sticky.s1{animation:float 6s ease-in-out infinite}
   @keyframes float{50%{transform:rotate(4deg) translateY(-5px)}}
 }
+
+/* Einwilligungs-Banner (consent.js) */
+.consent{position:fixed;right:12px;bottom:12px;left:12px;z-index:50;max-width:380px;margin-left:auto;background:var(--card,#fff);color:var(--ink,#1c1d1b);border:1px solid var(--line,#e6e1d9);border-radius:14px;padding:16px;font-size:14.5px;line-height:1.45;box-shadow:0 12px 32px -12px rgba(0,0,0,.35)}
+.consent p{margin:0}.consent p+p{margin-top:6px;color:var(--ink-2,#55574f)}
+.consent-title{font-weight:700}
+.consent a{color:inherit}
+.consent-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.consent-btns button{font:600 15px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line,#e6e1d9);background:var(--paper,#faf8f4);color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -496,7 +504,7 @@ footer a:hover{color:var(--ink)}
 <footer>
   <div class="wrap">
     <span>© 2026 Studio Luy UG (haftungsbeschränkt) · Gehostet in Deutschland</span>
-    <nav><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/agb">Nutzungsbedingungen</a><a href="https://chat.klatxt.de/tarife/kuendigen">Verträge hier kündigen</a><a href="mailto:hello@klatxt.de">hello@klatxt.de</a></nav>
+    <nav><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/agb">Nutzungsbedingungen</a><a href="https://chat.klatxt.de/tarife/kuendigen">Verträge hier kündigen</a><a href="#" data-consent-open>Cookie-Einstellungen</a><a href="mailto:hello@klatxt.de">hello@klatxt.de</a></nav>
   </div>
 </footer>
 </body>

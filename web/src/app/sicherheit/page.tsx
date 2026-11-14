@@ -138,7 +138,7 @@ export default function SicherheitPage() {
           &amp; Daten“ lädst du alle deine Daten herunter.
         </li>
         <li>
-          <strong>Kein Tracking im Chat</strong>, keine Werbung, kein Verkauf von Daten.
+          <strong>Statistik nur mit deiner Einwilligung</strong> und nie mit Chat-Inhalten, keine Werbung, kein Verkauf von Daten.
         </li>
       </ul>
 

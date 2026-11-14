@@ -66,3 +66,11 @@ footer.site a{color:var(--muted)}
 .draft{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 16px;margin:16px 0;font-weight:600}
 .box{border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--card)}
 mark{background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:0 4px}
+
+/* Einwilligungs-Banner (consent.js) */
+.consent{position:fixed;right:12px;bottom:12px;left:12px;z-index:50;max-width:380px;margin-left:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:14.5px;line-height:1.45;box-shadow:0 12px 32px -12px rgba(0,0,0,.35)}
+.consent p{margin:0}.consent p+p{margin-top:6px;color:var(--muted)}
+.consent-title{font-weight:700}
+.consent a{color:inherit}
+.consent-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.consent-btns button{font:600 15px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}

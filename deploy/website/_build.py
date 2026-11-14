@@ -26,7 +26,7 @@ HEAD = """<!doctype html>
 <meta property="og:url" content="https://klatxt.de{path}">
 <meta property="og:locale" content="de_DE">
 <link rel="stylesheet" href="/site.css">
-<script src="/tracking.js" defer></script>
+<script src="/consent.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -50,6 +50,7 @@ FOOT = """<footer class="site">
       <a href="/agb">Nutzungsbedingungen</a>
       <a href="https://chat.klatxt.de/sicherheit">KI &amp; Sicherheit</a>
       <a href="https://chat.klatxt.de/tarife/kuendigen">Verträge hier kündigen</a>
+      <a href="#" data-consent-open>Cookie-Einstellungen</a>
       <a href="mailto:hello@klatxt.de">hello@klatxt.de</a>
     </nav>
   </div>
@@ -60,7 +61,7 @@ FOOT = """<footer class="site">
 
 PAGES = {
     "impressum": ("/impressum", "Impressum – Klatxt", "Anbieterkennzeichnung von Klatxt (Studio Luy UG).", False),
-    "datenschutz": ("/datenschutz", "Datenschutzerklärung – Klatxt", "Wie Klatxt mit deinen Daten umgeht.", True),
+    "datenschutz": ("/datenschutz", "Datenschutzerklärung – Klatxt", "Wie Klatxt mit deinen Daten umgeht.", False),
     "agb": ("/agb", "Nutzungsbedingungen – Klatxt", "Nutzungsbedingungen und Widerrufsbelehrung für Klatxt.", True),
 }
 

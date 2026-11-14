@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { CONSENT_OPEN_EVENT } from "@/lib/consent";
 import type { Mode } from "@/lib/models";
 import { IconFolderStack } from "./ComposerBar";
 import { Logo } from "./Logo";
@@ -244,13 +245,16 @@ export function Sidebar(props: SidebarProps) {
         <div className="border-t border-line p-3 text-sm">
           <div className="truncate font-medium">{props.user.name}</div>
           <div className="truncate text-xs text-muted">{props.user.email}</div>
-          <div className="mt-2 flex gap-3 text-xs text-muted">
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
             <Link href="/konto" className="underline">
               Konto &amp; Daten
             </Link>
             <Link href="/tarife" className="underline">
               Tarif
             </Link>
+            <button type="button" className="underline" onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}>
+              Cookies
+            </button>
             {props.legalLive && (
               <Link href="/sicherheit" className="underline">
                 KI &amp; Sicherheit
