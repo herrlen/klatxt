@@ -33,8 +33,8 @@ HEAD = """<!doctype html>
   <a class="logo" href="/">""" + LOGO + """Klatxt</a>
   <nav class="top">
     <a class="hide-sm" href="/#funktionen">Funktionen</a>
-    <a class="hide-sm" href="/#preise">Preise</a>
-    <a class="hide-sm" href="/#fragen">Fragen</a>
+    <a class="hide-sm" href="/#tarife">Tarife</a>
+    <a class="hide-sm" href="/#faq">Fragen</a>
     <a href="https://chat.klatxt.de/login">Anmelden</a>
     <a class="btn primary" href="https://chat.klatxt.de/registrieren">Kostenlos starten</a>
   </nav>
@@ -59,7 +59,6 @@ FOOT = """<footer class="site">
 """
 
 PAGES = {
-    "index": ("/", "Klatxt – die KI aus Deutschland", "KI-Chat, der vollständig in deutschen Rechenzentren läuft. Kostenlos anfangen, bezahlen, wenn du mehr brauchst.", False),
     "impressum": ("/impressum", "Impressum – Klatxt", "Anbieterkennzeichnung von Klatxt (Studio Luy UG).", False),
     "datenschutz": ("/datenschutz", "Datenschutzerklärung – Klatxt", "Wie Klatxt mit deinen Daten umgeht.", True),
     "agb": ("/agb", "Nutzungsbedingungen – Klatxt", "Nutzungsbedingungen und Widerrufsbelehrung für Klatxt.", True),
@@ -71,3 +70,8 @@ for name, (path, title, desc, draft) in PAGES.items():
     html = HEAD.format(title=title, desc=desc, path=path, robots=robots) + body + FOOT
     (HERE / f"{name}.html").write_text(html, encoding="utf-8")
     print(f"{name}.html", len(html))
+
+# Startseite (Gestaltung Len, 14.11.2026): eigenständige Seite mit eigenem Stil, wird unverändert übernommen
+start = (HERE / "_seiten" / "start.html").read_text(encoding="utf-8")
+(HERE / "index.html").write_text(start, encoding="utf-8")
+print("index.html", len(start))
