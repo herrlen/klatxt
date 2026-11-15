@@ -553,10 +553,14 @@ export function createApp(deps: AppDeps): Hono<Env> {
     // Ohne Token-Angabe von mittwald zählen wir den erzeugten Text (Schätzung).
     const u = usageOf(data.usage, 0, estimate(text.length));
     const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
+    // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
     return c.json(
-      { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+      withLabel(
+        { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+        aiLabel(r.task),
+      ),
       200,
-      { "x-gateway-task": "transcribe" },
+      { "x-gateway-task": "transcribe", ...AI_HEADERS },
     );
   });
 
@@ -581,10 +585,14 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const text = String(data.choices?.[0]?.message?.content ?? "");
     const u = usageOf(data.usage, estimate(body.prompt.length) + 1000, estimate(text.length));
     const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
+    // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
     return c.json(
-      { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+      withLabel(
+        { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+        aiLabel(r.task),
+      ),
       200,
-      { "x-gateway-task": "ocr" },
+      { "x-gateway-task": "ocr", ...AI_HEADERS },
     );
   });
 
