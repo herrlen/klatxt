@@ -47,15 +47,15 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | # | Pflicht | Stand | Nachweis im Code |
 |---|---|---|---|
 | K1 | KI erkennbar, spätestens bei erster Interaktion, barrierefrei | ✅ Chat · ✅ Landingpage (klatxt.de, „KI-Chat“ im Titel und Hero, seit 14.11.) | Hinweis unter dem Eingabefeld (`role="note"`, `aria-describedby`, Kontrast 5,2:1 hell / 6,8:1 dunkel, mobil sichtbar), Begrüßung „eine künstliche Intelligenz – kein Mensch“, Registrierung (Checkbox), System-Prompt. Test `web/src/components/ki-hinweis.test.tsx`. Landingpage klatxt.de gibt es noch nicht |
-| K2 | Ausgaben maschinenlesbar gekennzeichnet | ✅ | Gateway: Header `x-ai-generated`/`x-ai-source-type`, Feld `klatxt` (IPTC `trainedAlgorithmicMedia`) in JSON und jedem Stream-Chunk (`gateway/src/label.ts`, Test `label.test.ts`); Web: Header + `kennzeichnung` in `/api/chat`, Datenexport mit `ki_erzeugt`/`digital_source_type` (`web/src/lib/ai-label.ts`). Keine unsichtbaren Zeichen. Seit 15.11. auch `/v1/transcribe` und `/v1/ocr` (Test `gateway.test.ts`). **Offen:** Abgleich mit dem Verhaltenskodex der Kommission (Juni 2026) für reinen Text; Einzel-Export als Markdown/PDF gibt es nicht (Entscheidung Len) |
+| K2 | Ausgaben maschinenlesbar gekennzeichnet | ✅ | Gateway: Header `x-ai-generated`/`x-ai-source-type`, Feld `klatxt` (IPTC `trainedAlgorithmicMedia`) in JSON und jedem Stream-Chunk (`gateway/src/label.ts`, Test `label.test.ts`); Web: Header + `kennzeichnung` in `/api/chat`, Datenexport mit `ki_erzeugt`/`digital_source_type` (`web/src/lib/ai-label.ts`). Keine unsichtbaren Zeichen. Seit 15.11. auch `/v1/transcribe` und `/v1/ocr` (Test `gateway.test.ts`). **Offen:** Abgleich mit dem Verhaltenskodex der Kommission (Juni 2026) für reinen Text; Markdown-Export je Unterhaltung mit YAML-Kopf und Kennzeichnung je Antwort (15.11., `web/src/lib/markdown-export.ts`); PDF/DOCX gibt es nicht |
 | K3 | OCR/Spracheingabe ausgenommen | ✅ (Begründung) | Unterstützende Funktion ohne wesentliche Veränderung der Eingabe; trotzdem seit 15.11. gekennzeichnet wie Chat-Antworten |
-| K4 | Veröffentlichte KI-Texte offenlegen | 🟡 | Hinweis an Nutzer auf `/sicherheit` (Entwurf); in den Nutzungsbedingungen von klatxt.de fehlt die Pflicht (emuchat-AGB § 5 hat sie seit 15.11.); Gegenrede noch nicht gebaut |
+| K4 | Veröffentlichte KI-Texte offenlegen | ✅ Nutzer · 🟡 Gegenrede | Nutzungsbedingungen klatxt.de § 7 und emuchat-AGB § 5 (15.11.), Hinweis auf `/sicherheit`; Gegenrede noch nicht gebaut |
 | K5 | Keine Manipulation/Ausnutzung | ✅ Prompt · 🟡 AGB | System-Prompt (`web/src/lib/prompt.ts`): nie als Mensch, Fachleute und Notrufnummern, keine Dringlichkeit, kein Drängen zum Tarifwechsel, keine Ausnutzung von Alter/Ängsten; Tarifmeldungen sachlich; Mindestalter 16 (Registrierung, serverseitig) |
 | K6 | Kein Social Scoring, keine Emotionserkennung/Biometrie | ✅ | Keine Auswertung von Nutzern über Chats; Gateway-Logs nur Metadaten (Test „schreibt keine Inhalte ins Log“). **Gedächtnis** (ab 08.11.2026): nur Einträge, die die Person selbst speichert, Opt-in (standardmäßig aus), kein automatisches Merken, kein Ableiten von Profilen; sichtbar, löschbar, im Export; Schnelltest gegen Einschleusen (`web/src/lib/memory-rules.ts`) |
 | K7 | KI-Kompetenz (Art. 4) | ✅ | `docs/ki-kompetenz.md` – jährlich aktualisieren |
 | K8 | Modell-Transparenz | ✅ (Entwurf) | E2: Basismodelle auf `/sicherheit` (`web/src/lib/transparenz.ts`), Oberfläche mit Klatxt-Namen |
 | K9 | Barrierefreiheit der Hinweise | ✅ | siehe K1; echter Text, keine Bilder |
-| K10 | Verbotene Nutzung in AGB | 🔴 klatxt · ✅ emuchat | Liste auf `/sicherheit` (Entwurf); in den Nutzungsbedingungen von klatxt.de fehlt sie noch (Anwalt); emuchat-AGB § 5 seit 15.11. |
+| K10 | Verbotene Nutzung in AGB | ✅ | Nutzungsbedingungen klatxt.de § 6 und emuchat-AGB § 5 (15.11.), Liste auf `/sicherheit` |
 | K12 | [Wortlaut aus AI-ACT-DATENSCHUTZ-CHECK – Dokument liegt nicht vor] | – | – |
 | K13 | [Wortlaut aus AI-ACT-DATENSCHUTZ-CHECK – Dokument liegt nicht vor] | – | – |
 | K11 | Dokumentation | ✅ | diese Datei |
@@ -88,8 +88,7 @@ DSA-Kontakt (E-Mail, Formular) · Sicherheitskontakt · Antwortfrist · Datum de
 
 ## 6. Launch-Gate (aus `AI-ACT-PRUEFUNG.md`)
 
-Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 15.11.2026: offen **K4 und K10** (Nutzungsbedingungen
-klatxt.de ohne Verbotsliste und Kennzeichnungspflicht), **R1** (DSA-Formular) und **E4** (Gegenrede); E5 bestätigt, Datum fehlt.
+Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 15.11.2026: offen **R1** (DSA-Formular) und **E4** (Gegenrede, nicht gebaut); E5 bestätigt, Datum fehlt.
 
 ## 7. Quellen (nur verlinkt)
 
