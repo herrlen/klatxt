@@ -154,7 +154,13 @@ describe("Mock-Modus: embed, transcribe, ocr", () => {
     const audio = Buffer.from("RIFF....WAVEfmt ").toString("base64");
     const res = await post("/v1/transcribe", { app: "wawisys", tenant_id: "t", audio, filename: "a.wav", mime: "audio/wav" });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ text: expect.stringContaining("16 Bytes"), model: "whisper-large-v3-turbo" });
+    expect(await res.json()).toMatchObject({
+      text: expect.stringContaining("16 Bytes"),
+      model: "whisper-large-v3-turbo",
+      klatxt: { ai_generated: true, digital_source_type: "trainedAlgorithmicMedia", model_alias: "transcribe" },
+    });
+    expect(res.headers.get("x-ai-generated")).toBe("true");
+    expect(res.headers.get("x-ai-source-type")).toBe("trainedAlgorithmicMedia");
     expect(store.rows[0]).toMatchObject({ task: "transcribe" });
   });
 
@@ -162,7 +168,12 @@ describe("Mock-Modus: embed, transcribe, ocr", () => {
     const { post, store } = setup();
     const res = await post("/v1/ocr", { app: "wawisys", tenant_id: "t", file: "iVBORw0KGgo=", mime: "image/png" });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ text: expect.stringContaining("mock-ocr"), model: "GLM-OCR" });
+    expect(await res.json()).toMatchObject({
+      text: expect.stringContaining("mock-ocr"),
+      model: "GLM-OCR",
+      klatxt: { ai_generated: true, digital_source_type: "trainedAlgorithmicMedia", model_alias: "ocr" },
+    });
+    expect(res.headers.get("x-ai-generated")).toBe("true");
     expect(store.rows[0]).toMatchObject({ task: "ocr", model: "GLM-OCR" });
   });
 });

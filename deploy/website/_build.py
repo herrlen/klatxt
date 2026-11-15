@@ -43,14 +43,14 @@ HEAD = """<!doctype html>
 
 FOOT = """<footer class="site">
   <div class="cols">
-    <span>© 2026 Studio Luy UG (haftungsbeschränkt) · KI aus Deutschland</span>
+    <span>© 2026 Studio Luy UG (haftungsbeschränkt) · KI, betrieben in Deutschland</span>
     <nav>
       <a href="/impressum">Impressum</a>
       <a href="/datenschutz">Datenschutz</a>
       <a href="/agb">Nutzungsbedingungen</a>
       <a href="https://chat.klatxt.de/sicherheit">KI &amp; Sicherheit</a>
       <a href="https://chat.klatxt.de/tarife/kuendigen">Verträge hier kündigen</a>
-      <a href="#" data-consent-open>Cookie-Einstellungen</a>
+      <a href="#" data-consent-open>Statistik-Einstellungen</a>
       <a href="mailto:hello@klatxt.de">hello@klatxt.de</a>
     </nav>
   </div>

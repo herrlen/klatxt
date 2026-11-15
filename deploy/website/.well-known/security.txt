@@ -1,0 +1,6 @@
+# klatxt.de – RFC 9116. ENTWURF: Kontakt und Ablaufdatum sind Platzhalter (Len).
+Contact: mailto:[security@klatxt.de]
+Expires: [JJJJ-MM-TT]T00:00:00Z
+Preferred-Languages: de, en
+Canonical: https://klatxt.de/.well-known/security.txt
+Policy: https://chat.klatxt.de/sicherheit

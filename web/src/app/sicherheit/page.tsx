@@ -73,7 +73,7 @@ export default function SicherheitPage() {
         <li>Die Sprachmodelle laufen bei mittwald in Rechenzentren in Deutschland.</li>
         <li>Deine Chats, Projekte, Dateien und dein Konto liegen auf Servern in Deutschland.</li>
         <li>
-          <T>Anbieter ist die Studio Luy UG (haftungsbeschränkt), [Anschrift].</T>
+          <T>Anbieter ist die Studio Luy UG (haftungsbeschränkt), Norderreihe 21, 22767 Hamburg.</T>
         </li>
       </ul>
 
@@ -106,7 +106,7 @@ export default function SicherheitPage() {
       <ul className={ul}>
         <li>
           <strong>Kein Training:</strong>{" "}
-          <T>Deine Chats werden nicht genutzt, um Modelle zu trainieren. [von mittwald schriftlich bestätigt am …]</T>
+          <T>Deine Chats werden nicht genutzt, um Modelle zu trainieren. Von mittwald schriftlich bestätigt am [TT.MM.JJJJ].</T>
         </li>
         <li>
           <strong>Keine Inhalte in Protokollen:</strong> Unser KI-Gateway speichert nur Metadaten (Zeit, Modell, Verbrauch),
@@ -182,9 +182,27 @@ export default function SicherheitPage() {
           <tr>
             <td className={td}>Mollie</td>
             <td className={td}>
-              <T>Zahlung der Tarife (Karte, PayPal u. a.) [sobald kostenpflichtige Tarife starten]</T>
+              Zahlung der Tarife
             </td>
             <td className={td}>Niederlande (Amsterdam)</td>
+            <td className={td}>nein</td>
+          </tr>
+          <tr>
+            <td className={td}>Matomo (selbst betrieben)</td>
+            <td className={td}>Seitenaufrufe zählen – nur mit deiner Einwilligung</td>
+            <td className={td}>Deutschland (bei mittwald)</td>
+            <td className={td}>nein</td>
+          </tr>
+          <tr>
+            <td className={td}>Fireball, Qwant</td>
+            <td className={td}>Websuche – nur die Suchanfrage, über unseren eigenen Suchdienst</td>
+            <td className={td}>Deutschland, Frankreich</td>
+            <td className={td}>nein (nur die Suchanfrage)</td>
+          </tr>
+          <tr>
+            <td className={td}>GitHub</td>
+            <td className={td}>Nur wenn du ein Repository verbindest: Code einlesen</td>
+            <td className={td}>USA</td>
             <td className={td}>nein</td>
           </tr>
           <tr>

@@ -524,6 +524,16 @@ export function ChatApp(props: Props) {
               </select>
             </>
           )}
+          {convId && !ephemeral && (
+            <a
+              href={`/api/conversations/${convId}/export`}
+              download
+              className="hidden shrink-0 rounded-lg border border-line px-2 py-1 text-xs text-muted hover:border-brand sm:inline"
+              title="Unterhaltung als Markdown herunterladen – KI-Antworten sind gekennzeichnet"
+            >
+              Export
+            </a>
+          )}
           <Quota usage={usage} />
         </header>
 

@@ -1,7 +1,9 @@
-# KI-Kompetenz bei klatxt (Art. 4 AI Act)
+# KI-Kompetenz bei klatxt und emuchat (Art. 4 AI Act)
 
-**Stand:** 08.11.2026 · **Nächste Aktualisierung:** spätestens 08.11.2027 oder bei neuem Personal, neuem Modell oder neuem Modus.
-Wer an klatxt arbeitet, liest dieses Blatt vor dem ersten Einsatz und bestätigt es (Liste unten).
+Gemeinsames Blatt für beide Produkte – wortgleich in `klatxt/docs/ki-kompetenz.md` und `emuchat/docs/ki-kompetenz.md`.
+
+**Stand:** 15.11.2026 · **Nächste Aktualisierung:** spätestens 15.11.2027 oder bei neuem Personal, neuem Modell oder neuem Modus.
+Wer an klatxt oder emuchat arbeitet, liest dieses Blatt vor dem ersten Einsatz und bestätigt es (Liste unten).
 
 ## Wer am System arbeitet
 
@@ -16,7 +18,9 @@ Wer an klatxt arbeitet, liest dieses Blatt vor dem ersten Einsatz und bestätigt
 - Sie **berechnen wahrscheinliche Texte**, sie wissen nichts. Sie können sicher klingen und trotzdem falsch liegen.
 - **Halluzinationen:** erfundene Fakten, Zahlen, Zitate, Quellen, Paragrafen, Links. Besonders bei Recht, Medizin, Steuern,
   aktuellen Ereignissen und Nischenthemen.
-- **Kein aktuelles Wissen:** Die Modelle haben einen Wissensstand und keine Websuche.
+- **Kein aktuelles Wissen von sich aus:** Die Modelle haben einen Wissensstand. Aktuelles kommt nur über die Websuche
+  (Klatxt: automatisch bei aktuellen Fragen oder mit „Web: immer“; emuchat AI Chat: Werkzeug `web_search`) – auch
+  Suchergebnisse können falsch oder veraltet sein.
 - **Kein Gedächtnis:** Sie lernen nicht aus Chats. Mitgeschickt werden nur System-Prompt, Projektkontext und der Verlauf der
   einen Unterhaltung.
 - **Beeinflussbar:** Texte in Dateien oder Skills können versuchen, das Modell umzusteuern (Prompt-Injection). Dagegen:
@@ -26,7 +30,9 @@ Wer an klatxt arbeitet, liest dieses Blatt vor dem ersten Einsatz und bestätigt
 
 ## Was wir zusagen – und einhalten müssen
 
-- Klatxt gibt sich nie als Mensch aus. Der KI-Hinweis steht sichtbar in jeder Chat-Ansicht.
+- Klatxt und AI Chat geben sich nie als Mensch aus. Der KI-Hinweis steht sichtbar in jeder Chat-Ansicht.
+- AI Chat in emuchat ist ein Agent mit Werkzeugen: Lesen geschieht sofort (nur, was die Person lesen darf), Schreiben
+  (Ticket, Board) nur als Vorschlag, den die Person bestätigt. Was so entsteht, trägt „mit AI Chat erstellt“.
 - Antworten sind maschinenlesbar als KI-erzeugt gekennzeichnet.
 - Keine Dringlichkeit, kein Drängen zu Käufen, keine Ausnutzung von Alter oder Notlagen.
 - Keine Auswertung von Nutzern über ihre Chats (kein Profiling, keine Stimmungsanalyse).

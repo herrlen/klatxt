@@ -19,4 +19,4 @@ export const HILFSMODELLE = [
   { zweck: "Spracheingabe (geplant)", basis: "Whisper large-v3 turbo", hersteller: "OpenAI (offenes Modell)" },
 ];
 
-export const SICHERHEIT_STAND = "10.11.2026";
+export const SICHERHEIT_STAND = "15.11.2026";
