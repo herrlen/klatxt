@@ -43,7 +43,7 @@ HEAD = """<!doctype html>
 
 FOOT = """<footer class="site">
   <div class="cols">
-    <span>© 2026 Studio Luy UG (haftungsbeschränkt) · KI aus Deutschland</span>
+    <span>© 2026 Studio Luy UG (haftungsbeschränkt) · KI, betrieben in Deutschland</span>
     <nav>
       <a href="/impressum">Impressum</a>
       <a href="/datenschutz">Datenschutz</a>
