@@ -19,13 +19,13 @@ damit: emuchat misst nicht serverseitig ohne JavaScript, sondern lädt `matomo.j
 
 Texte (Hinweis, Datenschutz-Absatz) sind in beiden Projekten wortgleich.
 
-## Instanz (gelesen am 15.11.2026, nur lesend)
+## Instanz (gelesen am 15.11.2026; Löschfrist am selben Tag gesetzt)
 
 | Einstellung | Wert |
 |---|---|
 | Version | Matomo 5.14.1 |
 | IP-Anonymisierung | an; Länge nicht gesetzt → Standard **2 Bytes** (z. B. 192.168.xxx.xxx) |
-| Alte Rohdaten löschen | **nicht eingeschaltet** – die Datenschutzerklärungen nennen 180 Tage → Len stellt das unter Administration › Privatsphäre ein |
+| Alte Rohdaten löschen | an seit 15.11.2026 (Freigabe Len): älter als **180 Tage**, Prüfung wöchentlich (`delete_logs_*`) |
 | DNT in der Instanz | nicht gesetzt; die Skripte beachten DNT/GPC im Browser |
 
 Die Instanz nutzen auch inhouseticket, luibui, vouchmi, wanalyse, websecureaudit und wytboard. Änderungen an ihren
