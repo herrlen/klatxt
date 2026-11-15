@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """klatxt.de: setzt die Seiten aus _seiten/*.html mit gemeinsamem Kopf und Fuß zusammen.
-Aufruf: python3 _build.py  → index.html, impressum.html, datenschutz.html, agb.html im selben Ordner.
+Aufruf: python3 _build.py  → index.html, impressum.html, datenschutz.html, agb.html, sitemap.xml, robots.txt
+im selben Ordner.
 Preise und Kontingente: wie web/src/lib/billing/plans.ts – bei Änderungen dort hier mitziehen."""
-import pathlib, re
+import datetime, pathlib, re, subprocess
 
 HERE = pathlib.Path(__file__).parent
 LOGO = ('<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1f5f4a"/>'
@@ -76,3 +77,25 @@ for name, (path, title, desc, draft) in PAGES.items():
 start = (HERE / "_seiten" / "start.html").read_text(encoding="utf-8")
 (HERE / "index.html").write_text(start, encoding="utf-8")
 print("index.html", len(start))
+
+
+# robots.txt und sitemap.xml (Google Search Console). Seiten mit noindex (Entwurf) fehlen in der Sitemap;
+# lastmod ist der letzte Commit der Quelldatei in _seiten/, ohne Git das heutige Datum.
+def lastmod(name):
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", f"_seiten/{name}.html"],
+                             cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        out = ""
+    return out or datetime.date.today().isoformat()
+
+
+urls = [("/", lastmod("start"))] + [(p, lastmod(n)) for n, (p, _, _, draft) in PAGES.items() if not draft]
+sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           + "".join(f"  <url><loc>https://klatxt.de{p}</loc><lastmod>{d}</lastmod></url>\n" for p, d in urls)
+           + "</urlset>\n")
+(HERE / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+(HERE / "robots.txt").write_text(
+    "User-agent: *\nAllow: /\n\nSitemap: https://klatxt.de/sitemap.xml\n", encoding="utf-8")
+print("sitemap.xml", len(urls), "Seiten; robots.txt")
