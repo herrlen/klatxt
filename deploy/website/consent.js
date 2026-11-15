@@ -3,6 +3,8 @@
 // Eigene Datei statt Inline-Skript, damit die CSP ohne 'unsafe-inline' für Skripte auskommt.
 (function () {
   var NAME = "klatxt_statistik";
+  // „Do Not Track“ oder Global Privacy Control: weder Hinweis noch Erfassung.
+  if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
   function read() {
     var m = new RegExp("(?:^|;\\s*)" + NAME + "=(ja|nein)(?:;|$)").exec(document.cookie);
     return m ? m[1] : null;
@@ -44,8 +46,8 @@
     box.setAttribute("aria-labelledby", "consent-title");
     box.innerHTML =
       '<p class="consent-title" id="consent-title">Statistik erlauben?</p>' +
-      "<p>Wir zählen Seitenaufrufe mit Matomo auf unserem eigenen Server in Deutschland – ohne Werbung, ohne Weitergabe. " +
-      'Du kannst das jederzeit unter „Cookie-Einstellungen“ ändern. <a href="/datenschutz#statistik">Datenschutz</a></p>' +
+      "<p>Wir zählen Seitenaufrufe mit Matomo auf unserem eigenen Server in Deutschland – ohne Werbung, ohne Weitergabe. Du kannst das jederzeit unter " +
+      '„Statistik-Einstellungen“ ändern. <a href="/datenschutz#statistik">Datenschutz</a></p>' +
       '<div class="consent-btns"><button type="button" data-v="nein">Ablehnen</button><button type="button" data-v="ja">Erlauben</button></div>';
     box.addEventListener("click", function (e) {
       var v = e.target && e.target.getAttribute && e.target.getAttribute("data-v");

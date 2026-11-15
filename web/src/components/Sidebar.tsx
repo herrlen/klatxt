@@ -253,7 +253,7 @@ export function Sidebar(props: SidebarProps) {
               Tarif
             </Link>
             <button type="button" className="underline" onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}>
-              Cookies
+              Statistik
             </button>
             {props.legalLive && (
               <Link href="/sicherheit" className="underline">

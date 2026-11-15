@@ -7,7 +7,7 @@
 //   außer dem Bereich fallen weg. Unterhaltungs-Titel stammen aus den Nachrichten der Nutzer.
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CONSENT_EVENT, readConsent } from "@/lib/consent";
+import { CONSENT_EVENT, readConsent, trackingRefused } from "@/lib/consent";
 import { pageName, trackedPath } from "@/lib/matomo";
 
 type Paq = unknown[][];
@@ -26,7 +26,7 @@ export function Matomo({ url, siteId }: { url: string; siteId: string }) {
 
   // Erst zählen, wenn die Person der Statistik zugestimmt hat
   useEffect(() => {
-    setAllowed(readConsent() === "ja");
+    setAllowed(!trackingRefused() && readConsent() === "ja");
     const on = (e: Event) => setAllowed((e as CustomEvent<string>).detail === "ja");
     window.addEventListener(CONSENT_EVENT, on);
     return () => window.removeEventListener(CONSENT_EVENT, on);

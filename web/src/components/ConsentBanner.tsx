@@ -1,14 +1,16 @@
 "use client";
 
 // Einwilligungs-Banner für die Statistik. Erscheint, solange keine Entscheidung vorliegt, und über
-// „Cookie-Einstellungen“ erneut. Beide Knöpfe gleich gewichtet.
+// „Statistik-Einstellungen“ erneut. Beide Knöpfe gleich gewichtet.
 import { useEffect, useState } from "react";
-import { CONSENT_OPEN_EVENT, readConsent, writeConsent } from "@/lib/consent";
+import { CONSENT_OPEN_EVENT, readConsent, trackingRefused, writeConsent } from "@/lib/consent";
 
 export function ConsentBanner() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    // „Do Not Track“ oder Global Privacy Control: weder Hinweis noch Erfassung.
+    if (trackingRefused()) return;
     if (readConsent() === null) setOpen(true);
     const onOpen = () => setOpen(true);
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);
@@ -30,8 +32,7 @@ export function ConsentBanner() {
         Statistik erlauben?
       </h2>
       <p className="mt-1 text-muted">
-        Wir zählen Seitenaufrufe mit Matomo auf unserem eigenen Server in Deutschland – ohne Werbung, ohne Weitergabe, nie mit
-        Inhalten deiner Chats. Du kannst das jederzeit ändern.{" "}
+        Wir zählen Seitenaufrufe mit Matomo auf unserem eigenen Server in Deutschland – ohne Werbung, ohne Weitergabe. Du kannst das jederzeit unter „Statistik-Einstellungen“ ändern.{" "}
         <a href="https://klatxt.de/datenschutz" className="underline" target="_blank" rel="noopener">
           Datenschutz
         </a>
