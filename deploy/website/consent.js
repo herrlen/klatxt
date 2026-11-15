@@ -20,6 +20,7 @@
     loaded = true;
     var _paq = (window._paq = window._paq || []);
     _paq.push(["disableCookies"]);
+    _paq.push(["disableBrowserFeatureDetection"]);
     _paq.push(["setDoNotTrack", true]);
     _paq.push(["setDomains", ["*.klatxt.de"]]);
     _paq.push(["setDocumentTitle", location.hostname + " / " + document.title]);

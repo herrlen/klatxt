@@ -37,6 +37,7 @@ export function Matomo({ url, siteId }: { url: string; siteId: string }) {
     started.current = true;
     const paq = (window._paq = window._paq || []);
     paq.push(["disableCookies"]);
+    paq.push(["disableBrowserFeatureDetection"]);
     paq.push(["setDoNotTrack", true]);
     paq.push(["setDomains", ["*.klatxt.de"]]);
     paq.push(["enableLinkTracking"]);
