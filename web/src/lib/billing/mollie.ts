@@ -77,6 +77,16 @@ export function mollie(apiKey: string, fetchImpl: typeof fetch = fetch, apiUrl =
     async createCustomer({ name, email, userId }) {
       return (await call<{ id: string }>("POST", "/customers", { name, email, locale: "de_DE", metadata: { userId } })).id;
     },
+    async hasCustomer(customerId) {
+      try {
+        await call("GET", `/customers/${encodeURIComponent(customerId)}`);
+        return true;
+      } catch (err) {
+        // Kunde aus dem anderen Modus (Test/Live) oder gelöscht
+        if (err instanceof MollieError && (err.status === 404 || err.status === 410)) return false;
+        throw err;
+      }
+    },
     async createFirstPayment(o) {
       const p = await call<MolliePayment>("POST", "/payments", {
         amount: eur(o.amountCents),

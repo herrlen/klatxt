@@ -100,6 +100,12 @@ export async function startCheckout(
     };
   }
   let [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, user.id)).limit(1);
+  // Kunde aus dem Testmodus kennt Mollie live nicht (und umgekehrt): dann neu anlegen
+  if (cust && !(await provider.hasCustomer(cust.customerId))) {
+    const customerId = await provider.createCustomer({ name: user.name, email: user.email, userId: user.id });
+    [cust] = await db().update(billingCustomer).set({ provider: provider.name, customerId }).where(eq(billingCustomer.userId, user.id)).returning();
+    console.log(JSON.stringify({ event: "billing.customer_replaced", test: provider.testMode }));
+  }
   if (!cust) {
     const customerId = await provider.createCustomer({ name: user.name, email: user.email, userId: user.id });
     [cust] = await db().insert(billingCustomer).values({ userId: user.id, provider: provider.name, customerId }).returning();
@@ -378,6 +384,40 @@ export async function cancelSubscription(userId: string): Promise<{ ok: true; en
   );
   console.log(JSON.stringify({ event: "billing.canceled", plan: s.plan }));
   return { ok: true, endsAt };
+}
+
+/**
+ * Kündigung zurücknehmen, solange der bezahlte Zeitraum läuft: neues Abo beim Anbieter über das
+ * bestehende Mandat, erste Abbuchung am Ende des Zeitraums – es wird nichts doppelt bezahlt.
+ */
+export async function resumeSubscription(userId: string): Promise<{ ok: true; nextPayment: Date } | { ok: false; message: string }> {
+  const s = await currentSubscription(userId);
+  const now = new Date();
+  if (!s || s.status !== "canceled" || !s.periodEnd || s.periodEnd <= now) {
+    return { ok: false, message: "Es gibt keine Kündigung, die sich noch zurücknehmen lässt." };
+  }
+  const provider = billingProvider();
+  if (!provider) return { ok: false, message: "Das geht gerade nicht. Bitte versuch es später noch einmal." };
+  const [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, userId)).limit(1);
+  if (!cust || !(await provider.hasCustomer(cust.customerId))) {
+    return { ok: false, message: "Dein Abo lässt sich nicht fortsetzen. Buch nach dem Ende des Zeitraums einfach neu." };
+  }
+  const providerSubscriptionId = await provider.createSubscription({
+    customerId: cust.customerId,
+    amountCents: PRICES[s.plan][s.interval],
+    interval: s.interval,
+    startDate: ymd(s.periodEnd),
+    description: `${description(s.plan, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
+    webhookUrl: webhookUrl(),
+    metadata: { userId, subscriptionId: s.id },
+    idempotencyKey: `klatxt-resume-${s.id}-${(s.canceledAt ?? now).getTime()}`,
+  });
+  await db()
+    .update(billingSubscription)
+    .set({ status: "active", providerSubscriptionId, canceledAt: null, updatedAt: now })
+    .where(and(eq(billingSubscription.id, s.id), eq(billingSubscription.status, "canceled")));
+  console.log(JSON.stringify({ event: "billing.resumed", plan: s.plan }));
+  return { ok: true, nextPayment: s.periodEnd };
 }
 
 /** Vor dem Löschen des Kontos: laufendes Abo beim Anbieter beenden (sonst würde weiter abgebucht). */

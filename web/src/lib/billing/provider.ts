@@ -7,6 +7,8 @@ export interface BillingProvider {
   readonly name: string;
   readonly testMode: boolean;
   createCustomer(opts: { name: string; email: string; userId: string }): Promise<string>;
+  /** Kennt der Anbieter den Kunden in diesem Modus? Test- und Live-Kunden sind getrennt. */
+  hasCustomer(customerId: string): Promise<boolean>;
   /** Erste Zahlung, die zugleich das Mandat für Folgezahlungen anlegt */
   createFirstPayment(opts: {
     customerId: string;

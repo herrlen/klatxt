@@ -59,6 +59,14 @@ describe("Mollie-Adapter", () => {
     await expect(mollie("test_x", f).cancelSubscription("c", "s")).rejects.toThrow(/Mollie 500/);
   });
 
+  it("Kunde vorhanden: 200 → ja, 404/410 (anderer Modus) → nein, 500 → Fehler", async () => {
+    await expect(mollie("live_x", fakeFetch({ "GET /v2/customers/c": { id: "c" } }).f).hasCustomer("c")).resolves.toBe(true);
+    for (const status of [404, 410]) {
+      await expect(mollie("live_x", fakeFetch({ "GET /v2/customers/c": status }).f).hasCustomer("c")).resolves.toBe(false);
+    }
+    await expect(mollie("live_x", fakeFetch({ "GET /v2/customers/c": 500 }).f).hasCustomer("c")).rejects.toThrow(/Mollie 500/);
+  });
+
   it("Aufpreis über das Mandat: sequenceType recurring, ohne Checkout, mit Idempotency-Key", async () => {
     const { f, calls } = fakeFetch({ "POST /v2/payments": { id: "tr_up" } });
     const r = await mollie("test_x", f).createMandatePayment({
