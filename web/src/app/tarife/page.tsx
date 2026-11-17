@@ -11,6 +11,7 @@ import { billingPayment, billingSubscription } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { usage } from "@/lib/gateway";
 import { requireUser } from "@/lib/session";
+import { ResumeButton } from "./ResumeButton";
 import { PlanPicker } from "./PlanPicker";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +95,7 @@ export default async function TarifePage({ searchParams }: { searchParams: Promi
                     sub.nextPlan ? ` – ab dann ${PLAN_LABEL[sub.nextPlan]}` : ""
                   }.`}
             </p>
+            {sub.status === "canceled" && provider && sub.periodEnd && sub.periodEnd > new Date() && <ResumeButton />}
             {sub.status === "active" && (
               <Link href="/tarife/kuendigen" className="mt-3 inline-block rounded-xl border border-line px-3 py-1.5 font-medium hover:border-brand">
                 Verträge hier kündigen
