@@ -235,6 +235,8 @@ export const conversation = pgTable(
     model: varchar({ length: 32 }).notNull().default("auto"),
     /** Bereich: "chat" oder "code" (Programmier-Anweisung, eigene Liste in der Seitenleiste) */
     mode: varchar({ length: 16 }).notNull().default("chat").$type<"chat" | "code">(),
+    /** Gegenrede-Modus (E4): Klatxt hält gegen die These der Person; nur im Bereich "chat" */
+    gegenrede: boolean().notNull().default(false),
     /** Löschfrist in Tagen nach der letzten Nachricht; null = behalten, bis der Nutzer löscht */
     retentionDays: integer(),
     createdAt: ts().notNull().defaultNow(),
