@@ -64,7 +64,7 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 
 | # | Thema | Stand |
 |---|---|---|
-| R1 | DSA-Kontaktstelle + Meldeweg | 🔴 Platzhalter auf `/sicherheit`; Formular fehlt |
+| R1 | DSA-Kontaktstelle + Meldeweg | ✅ gebaut 18.11.: Kontaktstelle hello@klatxt.de, Meldeformular `/melden` (Art. 16, ALTCHA, Eingangsbestätigung), Prüffrist 7 Tage – live mit dem nächsten Ausrollen; `/sicherheit` bleibt bis zur Anwaltsfreigabe aus |
 | R2 | Konto- und Chatlöschung | ✅ Chats einzeln, Löschfristen, Konto löschen, Datenexport |
 | R3 | AV-Verträge mittwald, PayPal | ✅ mittwald-AVV bestätigt (Len, 11.11.); Mollie als eigener Verantwortlicher (kein AVV), PayPal nicht genutzt |
 | R4 | Kündigungsbutton § 312k BGB | ✅ „Verträge hier kündigen“ ohne Anmeldung (14.11.) |
@@ -77,20 +77,20 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | E2 | Basismodelle auf `/sicherheit` offenlegen | ✅ Entwurf |
 | E3 | Captcha ALTCHA, selbst gehostet (statt Google reCAPTCHA) | ✅ `780a49b` – keine fremden Hosts mehr in der CSP |
 | E4 | Gegenrede/Websuche | Websuche gebaut (14.11.): eigene SearXNG-Instanz über das Gateway, Suchmaschinen Fireball (DE) und Qwant (FR), keine US-Anbieter; Gegenrede-Modus nicht gebaut |
-| E5 | Kein Training – schriftliche Bestätigung von mittwald | ✅ bestätigt (Len, 15.11.2026: „hat mittwald bestätigt“), Datum der Bestätigung: [TT.MM.JJJJ] |
+| E5 | Kein Training – schriftliche Bestätigung von mittwald | ✅ bestätigt (Len, 15.11.2026: „hat mittwald bestätigt“), Datum der Bestätigung: 15.11.2026 |
 
 ## 5. Rechtstexte im Entwurf
 
 `/sicherheit` und `/.well-known/security.txt` sind in Produktion **aus** (`LEGAL_PAGES_LIVE=false` → 404).
 Erst nach Anwaltsfreigabe und gefüllten Platzhaltern einschalten. Offene Platzhalter auf `/sicherheit`:
-Anschrift · mittwald-Bestätigung „kein Training“ (Datum) · AGB-Link · Zahlung „sobald kostenpflichtige Tarife starten“ ·
-DSA-Kontakt (E-Mail, Formular) · Sicherheitskontakt · Antwortfrist · Datum der letzten Prüfung. In `security.txt`: Kontaktadresse.
+keine mehr (gefüllt 18.11.2026: mittwald 15.11.2026, Kontakt hello@klatxt.de, Formular `/melden`, Antwort 72 Std., DSA-Prüfung 7 Tage,
+Link auf die Nutzungsbedingungen, letzte Prüfung 15.11.2026). `security.txt`: hello@klatxt.de, läuft am 17.11.2027 ab – vorher erneuern.
 
 ## 6. Launch-Gate (aus `AI-ACT-PRUEFUNG.md`)
 
-Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 15.11.2026: offen **R1** (DSA-Formular) und **E4** (Gegenrede, nicht gebaut); E5 bestätigt, Datum fehlt.
+Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 18.11.2026: offen nur noch **E4** (Gegenrede, nicht gebaut); R1 gebaut, E5 bestätigt am 15.11.2026.
 
 ## 7. Quellen (nur verlinkt)
 
-- Leitlinien der Kommission zu Art. 50 KI-VO, C(2026) 7702 final vom 05.11.2026 (nicht bindend): [Link]
-- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (Juni 2026): [Link]
+- Leitlinien der Kommission zu Art. 50 KI-VO, C(2026) 7702 final vom 05.11.2026 (nicht bindend): https://digital-strategy.ec.europa.eu/en/news/commission-publishes-guidelines-transparency-obligations-providers-and-deployers-certain-ai-systems
+- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (10.06.2026): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content

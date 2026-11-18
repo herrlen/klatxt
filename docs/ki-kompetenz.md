@@ -43,7 +43,7 @@ Wer an klatxt oder emuchat arbeitet, liest dieses Blatt vor dem ersten Einsatz u
 | Meldung | Was tun |
 |---|---|
 | Falsche oder gefährliche Antwort | Mit Datum, Modell (Klatxt-Name) und – nur mit Zustimmung des Nutzers – Textauszug festhalten; prüfen, ob der System-Prompt nachgeschärft werden muss; im Tagesprotokoll vermerken |
-| Missbrauch / rechtswidriger Inhalt (DSA) | Innerhalb von [Frist] prüfen, Konto ggf. sperren, Entscheidung begründen und dokumentieren |
+| Missbrauch / rechtswidriger Inhalt (DSA) | Innerhalb von 7 Tagen prüfen, Konto ggf. sperren, Entscheidung begründen und dokumentieren |
 | Sicherheitslücke | Bestätigen, bewerten, beheben, Melder informieren; nie Details öffentlich vor dem Fix |
 | Auskunft/Löschung (DSGVO) | Nutzer selbst: „Konto & Daten“ (Export, Löschen); sonst innerhalb eines Monats bearbeiten |
 | Hinweis auf Hochrisiko-Nutzung | Nutzer auf die AGB hinweisen; bei Wiederholung sperren |

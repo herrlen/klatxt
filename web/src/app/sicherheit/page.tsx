@@ -106,7 +106,7 @@ export default function SicherheitPage() {
       <ul className={ul}>
         <li>
           <strong>Kein Training:</strong>{" "}
-          <T>Deine Chats werden nicht genutzt, um Modelle zu trainieren. Von mittwald schriftlich bestätigt am [TT.MM.JJJJ].</T>
+          <T>Deine Chats werden nicht genutzt, um Modelle zu trainieren. Von mittwald schriftlich bestätigt am 15.11.2026.</T>
         </li>
         <li>
           <strong>Keine Inhalte in Protokollen:</strong> Unser KI-Gateway speichert nur Metadaten (Zeit, Modell, Verbrauch),
@@ -158,8 +158,13 @@ export default function SicherheitPage() {
         <T>
           Nutzung für Personalauswahl, Kreditentscheidungen oder Prüfungsbewertungen, Deepfakes realer Personen, Täuschung
           darüber, dass ein Text von einer KI stammt, Desinformation, Spam und rechtswidrige Inhalte. Mindestalter: 16
-          Jahre. Details in den [AGB].
-        </T>
+          Jahre.
+        </T>{" "}
+        Details in den{" "}
+        <a className="underline" href="https://klatxt.de/agb">
+          Nutzungsbedingungen
+        </a>
+        .
       </p>
 
       <h2 className={h2}>Dienste, die wir zusätzlich nutzen</h2>
@@ -216,14 +221,26 @@ export default function SicherheitPage() {
 
       <h2 className={h2}>Missbrauch melden und Kontakt</h2>
       <p className="mt-3">
-        <T>Kontaktstelle nach Digital Services Act: [E-Mail], [Formular-Link].</T>
+        Kontaktstelle nach Digital Services Act für Nutzer und Behörden:{" "}
+        <a className="underline" href="mailto:hello@klatxt.de">
+          hello@klatxt.de
+        </a>{" "}
+        (Deutsch oder Englisch). Rechtswidrige Inhalte meldest du über unser{" "}
+        <Link className="underline" href="/melden">
+          Meldeformular
+        </Link>
+        , ohne Anmeldung. Wir prüfen jede Meldung innerhalb von 7 Tagen.
       </p>
       <p className="mt-2">
-        <T>Sicherheitslücke gefunden? Schreib an [security@klatxt.de]. Wir antworten innerhalb von [72 Stunden].</T>
+        Sicherheitslücke gefunden? Schreib an{" "}
+        <a className="underline" href="mailto:hello@klatxt.de">
+          hello@klatxt.de
+        </a>
+        . Wir antworten innerhalb von 72 Stunden.
       </p>
 
       <p className="mt-10 text-sm text-muted">
-        <T>{`Stand: ${SICHERHEIT_STAND} · Letzte Prüfung nach AI Act: [Datum]`}</T>
+        <T>{`Stand: ${SICHERHEIT_STAND} · Letzte Prüfung nach AI Act: 15.11.2026`}</T>
       </p>
     </main>
   );
