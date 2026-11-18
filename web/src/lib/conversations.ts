@@ -76,7 +76,7 @@ export async function addMessage(values: Omit<typeof message.$inferInsert, "id" 
 
 export async function updateConversation(
   id: string,
-  set: { title?: string; model?: string; retentionDays?: number | null },
+  set: { title?: string; model?: string; retentionDays?: number | null; gegenrede?: boolean },
 ) {
   await db().update(conversation).set(set).where(eq(conversation.id, id));
 }

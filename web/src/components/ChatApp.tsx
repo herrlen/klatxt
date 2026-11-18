@@ -44,7 +44,7 @@ export type UiUsage = {
 type Props = {
   user: { name: string; email: string };
   conversations: UiConversation[];
-  conversation: { id: string; title: string | null; model: Choice; retentionDays: number | null } | null;
+  conversation: { id: string; title: string | null; model: Choice; retentionDays: number | null; gegenrede?: boolean } | null;
   messages: UiMessage[];
   usage: UiUsage;
   defaultRetention: number | null;
@@ -64,6 +64,8 @@ type Props = {
 const fmt = new Intl.NumberFormat("de-DE");
 /** Pflichthinweis nach Art. 50 Abs. 1 AI Act – steht in jeder Chat-Ansicht unter dem Eingabefeld. */
 export const KI_HINWEIS = "Du chattest mit einer KI. Antworten können falsch sein – prüfe Wichtiges nach.";
+/** K4: Wer Gegenrede-Texte zu öffentlichen Themen veröffentlicht, kennzeichnet sie (Art. 50 Abs. 4 KI-VO). */
+export const GEGENREDE_HINWEIS = "Gegenrede an – veröffentlichst du den Text, kennzeichne ihn als „mit KI erstellt“.";
 const EXAMPLES = [
   "Schreib mir eine freundliche Absage auf eine Terminanfrage.",
   "Erklär mir den Unterschied zwischen Brutto und Netto – einfach.",
@@ -95,6 +97,7 @@ export function ChatApp(props: Props) {
   const [info, setInfo] = useState<{ text: string; href: string; link: string } | null>(null);
   const [ephemeral, setEphemeral] = useState(false);
   const [webSearch, setWebSearch] = useState(false);
+  const [gegenrede, setGegenrede] = useState(props.conversation?.gegenrede ?? false);
   const [retention, setRetention] = useState<number | null>(
     props.conversation ? props.conversation.retentionDays : props.defaultRetention,
   );
@@ -157,6 +160,7 @@ export function ChatApp(props: Props) {
     setNotice(null);
     setMenuOpen(false);
     setEphemeral(false);
+    setGegenrede(false);
     setRetention(props.defaultRetention);
     window.history.pushState(null, "", homeUrl(nextMode));
     textRef.current?.focus();
@@ -276,6 +280,7 @@ export function ChatApp(props: Props) {
           projectId: !convId || ephemeral ? props.project?.id : undefined,
           mode: !convId || ephemeral ? mode : undefined,
           web: webSearch || undefined,
+          gegenrede: mode === "chat" ? gegenrede : undefined,
         }),
         signal: ctrl.signal,
       });
@@ -722,6 +727,8 @@ export function ChatApp(props: Props) {
                 onInfo={(message) => setNotice({ code: "info", message })}
                 web={webSearch}
                 onToggleWeb={() => setWebSearch((v) => !v)}
+                gegenrede={gegenrede}
+                onToggleGegenrede={() => setGegenrede((v) => !v)}
               />
               {streaming ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} className="shrink-0 rounded-xl border border-line px-4 py-2 text-sm font-medium">
@@ -740,6 +747,7 @@ export function ChatApp(props: Props) {
           </div>
           <p role="note" id="ki-hinweis" className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted">
             {KI_HINWEIS}
+            {mode === "chat" && gegenrede && <> {GEGENREDE_HINWEIS}</>}
           </p>
         </form>
       </main>

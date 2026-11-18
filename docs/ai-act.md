@@ -49,7 +49,7 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | K1 | KI erkennbar, spätestens bei erster Interaktion, barrierefrei | ✅ Chat · ✅ Landingpage (klatxt.de, „KI-Chat“ im Titel und Hero, seit 14.11.) | Hinweis unter dem Eingabefeld (`role="note"`, `aria-describedby`, Kontrast 5,2:1 hell / 6,8:1 dunkel, mobil sichtbar), Begrüßung „eine künstliche Intelligenz – kein Mensch“, Registrierung (Checkbox), System-Prompt. Test `web/src/components/ki-hinweis.test.tsx`. Landingpage klatxt.de gibt es noch nicht |
 | K2 | Ausgaben maschinenlesbar gekennzeichnet | ✅ | Gateway: Header `x-ai-generated`/`x-ai-source-type`, Feld `klatxt` (IPTC `trainedAlgorithmicMedia`) in JSON und jedem Stream-Chunk (`gateway/src/label.ts`, Test `label.test.ts`); Web: Header + `kennzeichnung` in `/api/chat`, Datenexport mit `ki_erzeugt`/`digital_source_type` (`web/src/lib/ai-label.ts`). Keine unsichtbaren Zeichen. Seit 15.11. auch `/v1/transcribe` und `/v1/ocr` (Test `gateway.test.ts`). **Offen:** Abgleich mit dem Verhaltenskodex der Kommission (Juni 2026) für reinen Text; Markdown-Export je Unterhaltung mit YAML-Kopf und Kennzeichnung je Antwort (15.11., `web/src/lib/markdown-export.ts`); PDF/DOCX gibt es nicht |
 | K3 | OCR/Spracheingabe ausgenommen | ✅ (Begründung) | Unterstützende Funktion ohne wesentliche Veränderung der Eingabe; trotzdem seit 15.11. gekennzeichnet wie Chat-Antworten |
-| K4 | Veröffentlichte KI-Texte offenlegen | ✅ Nutzer · 🟡 Gegenrede | Nutzungsbedingungen klatxt.de § 7 und emuchat-AGB § 5 (15.11.), Hinweis auf `/sicherheit`; Gegenrede noch nicht gebaut |
+| K4 | Veröffentlichte KI-Texte offenlegen | ✅ | Nutzungsbedingungen klatxt.de § 7 und emuchat-AGB § 5 (15.11.), Hinweis auf `/sicherheit`; Gegenrede (18.11.): Hinweis „kennzeichne ihn als ‚mit KI erstellt‘“ unter dem Eingabefeld, solange der Modus an ist |
 | K5 | Keine Manipulation/Ausnutzung | ✅ Prompt · 🟡 AGB | System-Prompt (`web/src/lib/prompt.ts`): nie als Mensch, Fachleute und Notrufnummern, keine Dringlichkeit, kein Drängen zum Tarifwechsel, keine Ausnutzung von Alter/Ängsten; Tarifmeldungen sachlich; Mindestalter 16 (Registrierung, serverseitig) |
 | K6 | Kein Social Scoring, keine Emotionserkennung/Biometrie | ✅ | Keine Auswertung von Nutzern über Chats; Gateway-Logs nur Metadaten (Test „schreibt keine Inhalte ins Log“). **Gedächtnis** (ab 08.11.2026): nur Einträge, die die Person selbst speichert, Opt-in (standardmäßig aus), kein automatisches Merken, kein Ableiten von Profilen; sichtbar, löschbar, im Export; Schnelltest gegen Einschleusen (`web/src/lib/memory-rules.ts`) |
 | K7 | KI-Kompetenz (Art. 4) | ✅ | `docs/ki-kompetenz.md` – jährlich aktualisieren |
@@ -76,7 +76,7 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | E1 | Claim „KI, betrieben in Deutschland“ | ✅ `2e2f76e` |
 | E2 | Basismodelle auf `/sicherheit` offenlegen | ✅ Entwurf |
 | E3 | Captcha ALTCHA, selbst gehostet (statt Google reCAPTCHA) | ✅ `780a49b` – keine fremden Hosts mehr in der CSP |
-| E4 | Gegenrede/Websuche | Websuche gebaut (14.11.): eigene SearXNG-Instanz über das Gateway, Suchmaschinen Fireball (DE) und Qwant (FR), keine US-Anbieter; Gegenrede-Modus nicht gebaut |
+| E4 | Gegenrede/Websuche | Websuche gebaut (14.11.): eigene SearXNG-Instanz über das Gateway, Suchmaschinen Fireball (DE) und Qwant (FR), keine US-Anbieter. ✅ Gegenrede-Modus gebaut (18.11.): Schalter im Chat-Bereich, gespeichert je Unterhaltung (Migration 0017), Prompt `GEGENREDE_PROMPT` – These, was stimmt, 3–5 Gegenargumente, Fazit; Quellen nur aus der Websuche; keine Gegenrede gegen Privatpersonen |
 | E5 | Kein Training – schriftliche Bestätigung von mittwald | ✅ bestätigt (Len, 15.11.2026: „hat mittwald bestätigt“), Datum der Bestätigung: 15.11.2026 |
 
 ## 5. Rechtstexte im Entwurf
@@ -88,7 +88,7 @@ Link auf die Nutzungsbedingungen, letzte Prüfung 15.11.2026). `security.txt`: h
 
 ## 6. Launch-Gate (aus `AI-ACT-PRUEFUNG.md`)
 
-Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 18.11.2026: offen nur noch **E4** (Gegenrede, nicht gebaut); R1 gebaut, E5 bestätigt am 15.11.2026.
+Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 18.11.2026: alles erfüllt – R1 (Meldeformular) live, E4 (Gegenrede) gebaut, E5 bestätigt am 15.11.2026.
 
 ## 7. Quellen (nur verlinkt)
 

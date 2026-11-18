@@ -159,6 +159,9 @@ export function ComposerBar(props: {
   /** Websuche für die nächsten Nachrichten */
   web: boolean;
   onToggleWeb: () => void;
+  /** Gegenrede-Modus (nur im Chat-Bereich) */
+  gegenrede: boolean;
+  onToggleGegenrede: () => void;
 }) {
   const { mode, project, folder } = props;
   const [picker, setPicker] = useState(false);
@@ -279,6 +282,22 @@ export function ComposerBar(props: {
         <IconGlobe /> {props.web ? "Web: immer" : "Web: auto"}
       </button>
 
+      {mode === "chat" && (
+        <button
+          type="button"
+          aria-pressed={props.gegenrede}
+          onClick={props.onToggleGegenrede}
+          title={
+            props.gegenrede
+              ? "Gegenrede an – Klatxt hält gegen deine These. Anklicken zum Ausschalten"
+              : "Gegenrede: Klatxt gibt deine These fair wieder und hält mit Gegenargumenten dagegen"
+          }
+          className={`${chip} ${props.gegenrede ? "bg-brand-soft text-fg" : ""}`}
+        >
+          <IconGegenrede /> Gegenrede
+        </button>
+      )}
+
       {mode === "code" && (
         <>
           {/* Lokaler Ordner */}
@@ -371,6 +390,14 @@ export function ComposerBar(props: {
 // --- Symbole -----------------------------------------------------------------------------------
 
 const svg = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
+function IconGegenrede() {
+  return (
+    <svg {...svg}>
+      <path d="M7 7h10l-3-3M17 17H7l3 3" />
+    </svg>
+  );
+}
 
 function IconGlobe() {
   return (

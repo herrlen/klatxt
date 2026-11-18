@@ -25,6 +25,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         title: conv.title,
         model: isChoice(conv.model) ? conv.model : "auto",
         retentionDays: conv.retentionDays,
+        gegenrede: conv.gegenrede,
       }}
       messages={messages.map((m) => ({
         id: m.id,

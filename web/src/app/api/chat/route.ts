@@ -16,7 +16,7 @@ import { isPaidTier } from "@/lib/billing/plans";
 import { CHOICES, factorOf, labelOf, resolveTask, type Choice, type Mode } from "@/lib/models";
 import { after } from "next/server";
 import { embedMissing, getProject, projectContext } from "@/lib/projects";
-import { buildMessages, cleanTitle, CODE_PROMPT, HISTORY_CHARS, nowLine, TITLE_PROMPT } from "@/lib/prompt";
+import { buildMessages, cleanTitle, HISTORY_CHARS, modePrompt, nowLine, TITLE_PROMPT } from "@/lib/prompt";
 import { buildWebContext, cleanQuery, needsWebSearch, QUERY_PROMPT } from "@/lib/web-search";
 import { currentUser } from "@/lib/session";
 import { createSseParser, sse } from "@/lib/sse";
@@ -42,6 +42,8 @@ const body = z.object({
   web: z.boolean().optional(),
   /** Bereich einer neuen (oder vergessenen) Unterhaltung */
   mode: z.enum(["chat", "code"]).optional(),
+  /** Gegenrede-Modus (E4); wird an der Unterhaltung gespeichert */
+  gegenrede: z.boolean().optional(),
   /** Löschfrist für eine neue Unterhaltung (sonst die Standard-Frist des Kontos) */
   retentionDays: z.union([z.literal(7), z.literal(30), z.null()]).optional(),
 });
@@ -116,6 +118,7 @@ export async function POST(req: Request) {
         );
     if (!conv) return json(404, "not_found", "Diese Unterhaltung gibt es nicht.");
     if (conv.model !== input.model) await updateConversation(conv.id, { model: input.model });
+    if (input.gegenrede !== undefined && conv.gegenrede !== input.gegenrede) await updateConversation(conv.id, { gegenrede: input.gegenrede });
 
     history = await getMessages(conv.id);
     if (input.regenerate) {
@@ -133,6 +136,7 @@ export async function POST(req: Request) {
   const question = history.at(-1)!;
 
   const mode: Mode = conv ? conv.mode : (input.mode ?? "chat");
+  const gegenrede = input.gegenrede ?? conv?.gegenrede ?? false;
   const task = resolveTask(input.model, question.content, history.length, allowed, mode);
   // Projektanweisungen und -dateien (nur eigene Projekte; projectContext prüft den Besitz)
   const projectId = conv ? conv.projectId : (input.projectId ?? null);
@@ -156,7 +160,7 @@ export async function POST(req: Request) {
     buildMessages(
       history.map((m) => ({ role: m.role, content: m.content })),
       HISTORY_CHARS,
-      [nowLine(), web, mem?.text ?? "", mode === "code" ? CODE_PROMPT : "", ctx?.text ?? ""].filter(Boolean).join("\n\n") ||
+      [nowLine(), web, mem?.text ?? "", modePrompt(mode, gegenrede), ctx?.text ?? ""].filter(Boolean).join("\n\n") ||
         undefined,
     );
   let messages = build();
