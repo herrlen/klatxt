@@ -3,4 +3,4 @@ Contact: mailto:hello@klatxt.de
 Expires: 2027-11-17T23:00:00Z
 Preferred-Languages: de, en
 Canonical: https://klatxt.de/.well-known/security.txt
-Policy: https://chat.klatxt.de/sicherheit
+# Policy: https://chat.klatxt.de/sicherheit  – wieder eintragen, sobald /sicherheit nach Anwaltsfreigabe live ist (LEGAL_PAGES_LIVE)
