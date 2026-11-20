@@ -47,9 +47,9 @@ budgets:
     emuchat:       { monthly: 5000000, tiers_from: klatxt }
     inhouseticket: { monthly: 750000,  tenant_monthly: 100000 }
     wytboard:      { monthly: 750000,  tenant_monthly: 100000 }
-    # Öffentlicher Chat: gedeckelt, damit er die anderen Apps nicht aushungert.
+    # Öffentlicher Chat: gedeckelt, damit er die anderen Apps nicht aushungert. 20.11.2026 (Len): 4 Mio., 20 Anfragen/Min.
     # Kontingente je Nutzer stehen unter tiers.klatxt, nicht hier.
-    klatxt:        { monthly: 1000000, rpm: 10 }
+    klatxt:        { monthly: 4000000, rpm: 20 }
   # Ausnahmen für einzelne Tenants, Schlüssel "app:tenant_id".
   tenants: {}
 
