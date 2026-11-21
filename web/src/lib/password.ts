@@ -6,15 +6,38 @@ const ARGON2 = { memory: 65_536, passes: 3, parallelism: 1, tagLength: 32 } as c
 const PHC = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/;
 const b64 = (b: Buffer) => b.toString("base64").replace(/=+$/, "");
 
+// Jede Berechnung belegt 64 MiB. Der Container hat 384 MB – darum höchstens zwei zugleich, der Rest
+// wartet. Sonst reichen ein paar gleichzeitige Anmeldungen (oder absichtliche Anfragen), um den
+// Prozess aus dem Speicher zu werfen. Am globalen Objekt: ein Zähler je Prozess, nicht je Bundle.
+const MAX_PARALLEL = 2;
+const gate = ((globalThis as typeof globalThis & { __klatxtArgonGate?: { running: number; waiting: (() => void)[] } })
+  .__klatxtArgonGate ??= { running: 0, waiting: [] });
+
+async function limited<T>(work: () => Promise<T>): Promise<T> {
+  if (gate.running >= MAX_PARALLEL) await new Promise<void>((go) => gate.waiting.push(go));
+  else gate.running++;
+  try {
+    return await work();
+  } finally {
+    // Den Platz direkt weiterreichen (running bleibt gleich) oder freigeben.
+    const next = gate.waiting.shift();
+    if (next) next();
+    else gate.running--;
+  }
+}
+
 function argon2id(
   password: string,
   salt: Buffer,
   p: { memory: number; passes: number; parallelism: number; tagLength: number },
 ): Promise<Buffer> {
-  return new Promise((resolve, reject) =>
-    argon2("argon2id", { message: password, nonce: salt, ...p }, (error: Error | null, hash: Buffer) =>
-      error ? reject(error) : resolve(hash),
-    ),
+  return limited(
+    () =>
+      new Promise((resolve, reject) =>
+        argon2("argon2id", { message: password, nonce: salt, ...p }, (error: Error | null, hash: Buffer) =>
+          error ? reject(error) : resolve(hash),
+        ),
+      ),
   );
 }
 

@@ -18,9 +18,13 @@ export function CancelForm() {
     setBusy(true);
     setError(null);
     setErrors({});
-    const res = await fetch("/api/billing/kuendigung", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(v) }).catch(
-      () => null,
-    );
+    const { solveAltcha } = await import("@/lib/altcha-client");
+    const token = await solveAltcha().catch(() => null);
+    const res = await fetch("/api/billing/kuendigung", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },
+      body: JSON.stringify(v),
+    }).catch(() => null);
     const b = (await res?.json().catch(() => ({}))) as { received?: Receipt; error?: { message?: string; fieldErrors?: Record<string, string> } };
     setBusy(false);
     if (res?.ok && b.received) setReceipt(b.received);

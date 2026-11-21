@@ -40,7 +40,8 @@ export function Matomo({ url, siteId }: { url: string; siteId: string }) {
     paq.push(["disableBrowserFeatureDetection"]);
     paq.push(["setDoNotTrack", true]);
     paq.push(["setDomains", ["*.klatxt.de"]]);
-    paq.push(["enableLinkTracking"]);
+    // Kein enableLinkTracking: Links in Antworten und der Export-Link (mit der ID der Unterhaltung)
+    // gingen sonst als „Outlink“ bzw. „Download“ an Matomo – das wären Chat-Inhalte.
     paq.push(["setTrackerUrl", `${url}matomo.php`]);
     paq.push(["setSiteId", siteId]);
     const s = document.createElement("script");

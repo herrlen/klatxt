@@ -18,8 +18,19 @@ export function bearer(req: Request): string {
   return h.toLowerCase().startsWith("bearer ") ? h.slice(7).trim() : "";
 }
 
-/** Rückkehr nach dem Anmelden: nur eigene Pfade („/…“, nicht „//…“ oder „/\…“) */
+/**
+ * Rückkehr nach dem Anmelden: nur eigene Pfade („/…“). Browser streichen Tab und Zeilenumbruch aus
+ * Adressen und lesen „\“ wie „/“ – „/\t/evil.example“ wäre sonst eine fremde Seite. Darum: keine
+ * Steuerzeichen, kein Backslash, und die Adresse muss auf demselben Ursprung bleiben.
+ */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
+  if (!next || next.length > 500 || !next.startsWith("/") || /[\u0000-\u0020\u007f\\]/.test(next)) return "/";
+  try {
+    const base = "https://klatxt.invalid";
+    const url = new URL(next, base);
+    if (url.origin !== base) return "/";
+  } catch {
+    return "/";
+  }
   return next;
 }

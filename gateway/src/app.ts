@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
 import type { SearchFn } from "./search.js";
 import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { renderAdmin, usageReport } from "./admin.js";
 import { BudgetGuard, limitsFor } from "./budget.js";
@@ -97,6 +98,10 @@ const ocrBody = z.object({
   prompt: z.string().max(2000).default("Gib den vollständigen Text dieses Dokuments wieder."),
 });
 
+/** Antwortlänge, mit der eine laufende Anfrage vorgemerkt wird, wenn max_tokens fehlt bzw. höchstens. */
+const RESERVE_COMPLETION_DEFAULT = 1_000;
+const RESERVE_COMPLETION_MAX = 4_000;
+
 class HttpError extends Error {
   constructor(
     readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 502 | 503 | 504,
@@ -117,6 +122,12 @@ export function createApp(deps: AppDeps): Hono<Env> {
   app.onError((err, c) => {
     if (err instanceof HttpError) {
       return c.json({ error: { code: err.code, message: err.message, ...err.extra } }, err.status);
+    }
+    // bodyLimit meldet zu große Bodys als HTTPException – ohne diesen Zweig käme 500 statt 413 heraus.
+    if (err instanceof HTTPException) {
+      const code = err.status === 413 ? "payload_too_large" : "http_error";
+      const message = err.status === 413 ? "Die Anfrage ist zu groß" : "Anfrage abgelehnt";
+      return c.json({ error: { code, message } }, err.status);
     }
     deps.log("error", "request.failed", { path: c.req.path, error: err.name });
     return c.json({ error: { code: "internal_error", message: "Interner Fehler" } }, 500);
@@ -171,19 +182,32 @@ export function createApp(deps: AppDeps): Hono<Env> {
    * Prüft Tarif und Budgets und gibt die Priorität zurück, mit der die Anfrage
    * in die Warteschlange geht. Bei Apps mit Tarifen bestimmt der Tarif die
    * Priorität (Free = low wird bei erschöpftem globalem Budget zuerst gesperrt).
+   *
+   * `reserve` (gewichtete Tokens, geschätzt) wird bis zum Aufruf von `release`
+   * vorgemerkt und zählt bei allen Prüfungen in der Zwischenzeit mit. Wer
+   * `admit` aufruft, muss `release` auf jedem Weg aufrufen.
    */
-  async function admit(appName: string, tenant: string, priority: Priority, task: string): Promise<Priority> {
+  async function admit(
+    appName: string,
+    tenant: string,
+    priority: Priority,
+    task: string,
+    reserve: number,
+  ): Promise<{ priority: Priority; release: () => void }> {
     const tier = await resolveTier(deps.config, deps.store, appName, tenant, now());
     if (tier && !tier.group.tasks.includes(task)) {
       deps.log("info", "tier.rejected", { app: appName, tenant, tier: tier.name, task });
       throw new HttpError(403, "task_not_in_tier", tier.messages.task_not_in_tier, { tier: tier.name });
     }
     const effective = tier?.group.priority ?? priority;
+    // Apps mit gemeinsamem Tarif teilen sich das Kontingent, also auch die Vormerkung.
+    const tenantKey = `${tier?.pool[0] ?? appName}:${tenant}`;
     const decision = await deps.guard.check(
       appName,
       tenant,
       effective,
       tier && { limit: tier.group.budget, since: tier.window.start, apps: tier.pool },
+      { tenantKey, amount: Math.max(0, reserve) },
     );
     if (!decision.allowed) {
       deps.log("warn", "budget.rejected", { app: appName, tenant, scope: decision.scope, priority: effective, tier: tier?.name });
@@ -198,7 +222,27 @@ export function createApp(deps: AppDeps): Hono<Env> {
         scope: decision.scope,
       });
     }
-    return effective;
+    return { priority: effective, release: decision.release };
+  }
+
+  /** Vormerkung für eine Chat-Anfrage: Prompt geschätzt, Antwort nach max_tokens (gedeckelt). */
+  const chatReserve = (r: Route, params: { messages: unknown; max_tokens?: number }) =>
+    weightedTokens(
+      estimate(JSON.stringify(params.messages).length),
+      Math.min(params.max_tokens ?? RESERVE_COMPLETION_DEFAULT, RESERVE_COMPLETION_MAX),
+      r.factor,
+    );
+
+  /** JSON-Antwort des KI-Dienstes lesen; Abbruch und kaputte Antworten werden zu sauberen Fehlern. */
+  async function readJson<T>(c: Context<Env>, r: Route, res: Response): Promise<T> {
+    try {
+      return (await res.json()) as T;
+    } catch (err) {
+      if (c.req.raw.signal.aborted) throw new HttpError(503, "aborted", "Anfrage abgebrochen");
+      if ((err as Error).name === "TimeoutError") throw new HttpError(504, "timeout", "Zeitüberschreitung beim KI-Dienst");
+      deps.log("error", "upstream.invalid_body", { task: r.task, model: r.model, error: (err as Error).name });
+      throw new HttpError(502, "upstream_error", "Der KI-Dienst hat eine unlesbare Antwort geschickt");
+    }
   }
 
   async function call(
@@ -290,14 +334,39 @@ export function createApp(deps: AppDeps): Hono<Env> {
 
   async function runChat(
     c: Context<Env>,
-    opts: { appName: string; tenant: string; r: Route; priority: Priority; params: ChatParams; stream: boolean; cache: boolean },
+    opts: {
+      appName: string;
+      tenant: string;
+      r: Route;
+      priority: Priority;
+      params: ChatParams;
+      stream: boolean;
+      cache: boolean;
+      release: () => void;
+    },
+  ): Promise<Response> {
+    // Beim Stream gibt erst dessen Ende die Vormerkung frei, sonst das Ende dieser Funktion.
+    let handedOff = false;
+    try {
+      return await chat(c, opts, () => {
+        handedOff = true;
+      });
+    } finally {
+      if (!handedOff) opts.release();
+    }
+  }
+
+  async function chat(
+    c: Context<Env>,
+    opts: Parameters<typeof runChat>[1],
+    handOff: () => void,
   ): Promise<Response> {
     const started = Date.now();
     const { appName, tenant, r, priority, params, stream } = opts;
     const upstreamBody = { ...r.params, ...params, model: r.model };
     const promptEstimate = estimate(JSON.stringify(params.messages).length);
     const cacheable = opts.cache && !stream && !deps.config.cache.disabled_apps.includes(appName);
-    const key = cacheable ? ResponseCache.key(appName, r.model, params) : "";
+    const key = cacheable ? ResponseCache.key(appName, r.model, [r.task, params]) : "";
     if (cacheable) {
       const hit = deps.cache.get(key);
       if (hit !== undefined) {
@@ -319,13 +388,14 @@ export function createApp(deps: AppDeps): Hono<Env> {
       const body = tapSse(
         res.body,
         (usage, chars) => {
-          const u = usage
-            ? { prompt: usage.prompt_tokens, completion: usage.completion_tokens, estimated: false }
-            : { prompt: promptEstimate, completion: estimate(chars), estimated: true };
-          void record(appName, tenant, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated });
+          const u = usageOf(usage, promptEstimate, estimate(chars));
+          void record(appName, tenant, r, u.prompt, u.completion, started, { stream: true, estimated: u.estimated }).finally(
+            opts.release,
+          );
         },
         (chunk) => withLabel(chunk, label),
       );
+      handOff();
       return new Response(body, {
         headers: {
           ...AI_HEADERS,
@@ -338,14 +408,18 @@ export function createApp(deps: AppDeps): Hono<Env> {
     }
 
     const res = await call(c, appName, r, priority, "/chat/completions", () => JSON.stringify(upstreamBody));
-    const data = (await res.json()) as { usage?: unknown; choices?: { message?: { content?: unknown } }[] };
+    const data = await readJson<{
+      usage?: unknown;
+      choices?: { finish_reason?: unknown; message?: { content?: unknown } }[];
+    }>(c, r, res);
     const content = String(data.choices?.[0]?.message?.content ?? "");
     const u = usageOf(data.usage, promptEstimate, estimate(content.length));
     const weighted = await record(appName, tenant, r, u.prompt, u.completion, started, {
       cache: cacheable ? "miss" : "off",
       estimated: u.estimated,
     });
-    if (cacheable) deps.cache.set(key, data);
+    // Leere oder abgeschnittene Antworten nicht einen Tag lang an alle ausliefern.
+    if (cacheable && content.trim() !== "" && data.choices?.[0]?.finish_reason === "stop") deps.cache.set(key, data);
     return c.json(withLabel(data, aiLabel(r.task)), 200, {
       ...AI_HEADERS,
       "x-gateway-cache": cacheable ? "miss" : "off",
@@ -358,8 +432,8 @@ export function createApp(deps: AppDeps): Hono<Env> {
   app.post("/v1/chat", bodyLimit({ maxSize: 10 * MB }), async (c) => {
     const { app: appName, tenant_id, task, priority: reqPriority, stream, ...params } = await parse(c, chatBody);
     const r = route(task, "chat");
-    const priority = await admit(appName, tenant_id, reqPriority ?? r.priority, task);
-    return runChat(c, { appName, tenant: tenant_id, r, priority, params, stream: stream ?? false, cache: true });
+    const { priority, release } = await admit(appName, tenant_id, reqPriority ?? r.priority, task, chatReserve(r, params));
+    return runChat(c, { appName, tenant: tenant_id, r, priority, params, stream: stream ?? false, cache: true, release });
   });
 
   // --- OpenAI-kompatibler Eingang (LibreChat & Co.) -------------------------
@@ -401,9 +475,9 @@ export function createApp(deps: AppDeps): Hono<Env> {
     }
     const { model: task, stream, ...params } = parsed.data;
     const r = route(task, "chat");
-    let priority: Priority;
+    let admitted: Awaited<ReturnType<typeof admit>>;
     try {
-      priority = await admit(appName, tenant, "high", task);
+      admitted = await admit(appName, tenant, "high", task, chatReserve(r, params));
     } catch (err) {
       if (err instanceof HttpError && ["task_not_in_tier", "quota_exhausted", "budget_exceeded"].includes(err.code)) {
         const tierMsgs = hasTiers(deps.config, appName) ? deps.config.tiers[appName]!.messages : undefined;
@@ -412,13 +486,20 @@ export function createApp(deps: AppDeps): Hono<Env> {
       }
       throw err;
     }
-    return runChat(c, { appName, tenant, r, priority, params, stream: stream ?? false, cache: false });
+    return runChat(c, { appName, tenant, r, ...admitted, params, stream: stream ?? false, cache: false });
   });
 
   // --- Tenants: Tarif setzen, Verbrauch abfragen ------------------------------
+  /** Tenant aus dem Pfad – dieselbe Regel wie für tenant_id im Body. */
+  const tenantParam = (c: Context<Env>): string => {
+    const tenant = c.req.param("tenant") ?? "";
+    if (!tenant || tenant.length > 200) throw new HttpError(400, "invalid_request", "Tenant fehlt oder ist zu lang");
+    return tenant;
+  };
+
   app.get("/v1/tenants/:tenant/usage", async (c) => {
     const appName = c.get("app");
-    const tenant = c.req.param("tenant");
+    const tenant = tenantParam(c);
     const at = now();
     const tier = await resolveTier(deps.config, deps.store, appName, tenant, at);
     const limits = limitsFor(deps.config, deps.globalBudget, appName, tenant);
@@ -441,9 +522,9 @@ export function createApp(deps: AppDeps): Hono<Env> {
 
   const tierBody = z.object({ tier: z.string().min(1), anchor: z.iso.datetime({ offset: true }).nullable().optional() });
 
-  app.put("/v1/tenants/:tenant/tier", async (c) => {
+  app.put("/v1/tenants/:tenant/tier", bodyLimit({ maxSize: 4096 }), async (c) => {
     const appName = c.get("app");
-    const tenant = c.req.param("tenant");
+    const tenant = tenantParam(c);
     if (!hasTiers(deps.config, appName)) throw new HttpError(409, "no_tiers", `Die App ${appName} hat keine Tarife`);
     let raw: unknown;
     try {
@@ -458,13 +539,18 @@ export function createApp(deps: AppDeps): Hono<Env> {
       throw new HttpError(400, "unknown_tier", `Unbekannter Tarif: ${parsed.data.tier}`);
     }
     const group = tc.groups[parsed.data.tier]!;
-    // Monatstarife laufen ab dem Anker; ohne Angabe ab jetzt (Abo-Beginn).
+    // Monatstarife laufen ab dem Anker; ohne Angabe ab jetzt (Abo-Beginn). Wird derselbe Tarif
+    // ohne Anker erneut gesetzt (Abgleich), bleibt der gespeicherte Anker – sonst begänne das
+    // Kontingent bei jedem Abgleich von vorn.
+    const current = await deps.store.getTier(appName, tenant);
     const anchor =
       parsed.data.anchor !== undefined && parsed.data.anchor !== null
         ? new Date(parsed.data.anchor)
-        : group.period === "month"
-          ? now()
-          : null;
+        : group.period !== "month"
+          ? null
+          : current?.tier === parsed.data.tier && current.anchor
+            ? current.anchor
+            : now();
     await deps.store.setTier({ app: appName, tenant_id: tenant, tier: parsed.data.tier, anchor, updated_at: now() });
     deps.log("info", "tier.set", { app: appName, tenant, tier: parsed.data.tier });
     return c.json({ app: appName, tenant_id: tenant, tier: parsed.data.tier, anchor: anchor?.toISOString() ?? null });
@@ -472,7 +558,7 @@ export function createApp(deps: AppDeps): Hono<Env> {
 
   app.delete("/v1/tenants/:tenant/tier", async (c) => {
     const appName = c.get("app");
-    const tenant = c.req.param("tenant");
+    const tenant = tenantParam(c);
     const existed = await deps.store.deleteTier(appName, tenant);
     deps.log("info", "tier.deleted", { app: appName, tenant, existed });
     return c.body(null, existed ? 204 : 404);
@@ -514,14 +600,25 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const started = Date.now();
     const body = await parse(c, embedBody);
     const r = route("embed", "embed");
-    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
-    const res = await call(c, body.app, r, priority, "/embeddings", () =>
-      JSON.stringify({ model: r.model, input: body.input, ...(body.dimensions ? { dimensions: body.dimensions } : {}) }),
+    const inputEstimate = estimate(body.input.reduce((n, s) => n + s.length, 0));
+    const { priority, release } = await admit(
+      body.app,
+      body.tenant_id,
+      body.priority ?? r.priority,
+      r.task,
+      weightedTokens(inputEstimate, 0, r.factor),
     );
-    const data = (await res.json()) as { usage?: unknown };
-    const u = usageOf(data.usage, estimate(body.input.join("").length), 0);
-    const weighted = await record(body.app, body.tenant_id, r, u.prompt, 0, started, { estimated: u.estimated });
-    return c.json(data, 200, { "x-gateway-task": "embed", "x-gateway-weighted-tokens": String(weighted) });
+    try {
+      const res = await call(c, body.app, r, priority, "/embeddings", () =>
+        JSON.stringify({ model: r.model, input: body.input, ...(body.dimensions ? { dimensions: body.dimensions } : {}) }),
+      );
+      const data = await readJson<{ usage?: unknown }>(c, r, res);
+      const u = usageOf(data.usage, inputEstimate, 0);
+      const weighted = await record(body.app, body.tenant_id, r, u.prompt, 0, started, { estimated: u.estimated });
+      return c.json(data, 200, { "x-gateway-task": "embed", "x-gateway-weighted-tokens": String(weighted) });
+    } finally {
+      release();
+    }
   });
 
   // --- POST /v1/transcribe ------------------------------------------------
@@ -531,37 +628,41 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const r = route("transcribe", "transcribe");
     const audio = Buffer.from(body.audio, "base64");
     if (audio.length === 0) throw new HttpError(400, "invalid_request", "audio ist leer oder kein Base64");
-    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
-    const res = await call(
-      c,
-      body.app,
-      r,
-      priority,
-      "/audio/transcriptions",
-      () => {
-        const form = new FormData();
-        form.set("file", new Blob([audio], { type: body.mime }), body.filename);
-        form.set("model", r.model);
-        form.set("response_format", "json");
-        if (body.language) form.set("language", body.language);
-        return form;
-      },
-      false,
-    );
-    const data = (await res.json()) as { text?: unknown; usage?: unknown };
-    const text = String(data.text ?? "");
-    // Ohne Token-Angabe von mittwald zählen wir den erzeugten Text (Schätzung).
-    const u = usageOf(data.usage, 0, estimate(text.length));
-    const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
-    // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
-    return c.json(
-      withLabel(
-        { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
-        aiLabel(r.task),
-      ),
-      200,
-      { "x-gateway-task": "transcribe", ...AI_HEADERS },
-    );
+    const { priority, release } = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task, 0);
+    try {
+      const res = await call(
+        c,
+        body.app,
+        r,
+        priority,
+        "/audio/transcriptions",
+        () => {
+          const form = new FormData();
+          form.set("file", new Blob([audio], { type: body.mime }), body.filename);
+          form.set("model", r.model);
+          form.set("response_format", "json");
+          if (body.language) form.set("language", body.language);
+          return form;
+        },
+        false,
+      );
+      const data = await readJson<{ text?: unknown; usage?: unknown }>(c, r, res);
+      const text = String(data.text ?? "");
+      // Ohne Token-Angabe von mittwald zählen wir den erzeugten Text (Schätzung).
+      const u = usageOf(data.usage, 0, estimate(text.length));
+      const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
+      // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
+      return c.json(
+        withLabel(
+          { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+          aiLabel(r.task),
+        ),
+        200,
+        { "x-gateway-task": "transcribe", ...AI_HEADERS },
+      );
+    } finally {
+      release();
+    }
   });
 
   // --- POST /v1/ocr -------------------------------------------------------
@@ -569,31 +670,42 @@ export function createApp(deps: AppDeps): Hono<Env> {
     const started = Date.now();
     const body = await parse(c, ocrBody);
     const r = route("ocr", "ocr");
-    const priority = await admit(body.app, body.tenant_id, body.priority ?? r.priority, r.task);
-    const url = body.file.startsWith("data:") ? body.file : `data:${body.mime};base64,${body.file}`;
-    const messages = [
-      {
-        role: "user",
-        content: [
-          { type: "image_url", image_url: { url } },
-          { type: "text", text: body.prompt },
-        ],
-      },
-    ];
-    const res = await call(c, body.app, r, priority, "/chat/completions", () => JSON.stringify({ model: r.model, messages }));
-    const data = (await res.json()) as { usage?: unknown; choices?: { message?: { content?: unknown } }[] };
-    const text = String(data.choices?.[0]?.message?.content ?? "");
-    const u = usageOf(data.usage, estimate(body.prompt.length) + 1000, estimate(text.length));
-    const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
-    // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
-    return c.json(
-      withLabel(
-        { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
-        aiLabel(r.task),
-      ),
-      200,
-      { "x-gateway-task": "ocr", ...AI_HEADERS },
+    const promptReserve = estimate(body.prompt.length) + 1000;
+    const { priority, release } = await admit(
+      body.app,
+      body.tenant_id,
+      body.priority ?? r.priority,
+      r.task,
+      weightedTokens(promptReserve, RESERVE_COMPLETION_DEFAULT, r.factor),
     );
+    try {
+      const url = body.file.startsWith("data:") ? body.file : `data:${body.mime};base64,${body.file}`;
+      const messages = [
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url } },
+            { type: "text", text: body.prompt },
+          ],
+        },
+      ];
+      const res = await call(c, body.app, r, priority, "/chat/completions", () => JSON.stringify({ model: r.model, messages }));
+      const data = await readJson<{ usage?: unknown; choices?: { message?: { content?: unknown } }[] }>(c, r, res);
+      const text = String(data.choices?.[0]?.message?.content ?? "");
+      const u = usageOf(data.usage, promptReserve, estimate(text.length));
+      const weighted = await record(body.app, body.tenant_id, r, u.prompt, u.completion, started, { estimated: u.estimated });
+      // Erzeugter Text (Art. 50 Abs. 2 AI Act): gekennzeichnet wie Chat-Antworten.
+      return c.json(
+        withLabel(
+          { text, model: r.model, usage: { prompt_tokens: u.prompt, completion_tokens: u.completion, weighted_tokens: weighted } },
+          aiLabel(r.task),
+        ),
+        200,
+        { "x-gateway-task": "ocr", ...AI_HEADERS },
+      );
+    } finally {
+      release();
+    }
   });
 
   // --- Admin --------------------------------------------------------------

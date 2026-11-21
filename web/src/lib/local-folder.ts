@@ -59,7 +59,7 @@ export async function forgetFolder(scope: string) {
 }
 
 /** Schreibrecht sicherstellen – fragt den Browser nur bei einem Klick (Nutzergeste). */
-async function ensureWrite(h: DirHandle): Promise<boolean> {
+export async function ensureWrite(h: DirHandle): Promise<boolean> {
   if (!h.queryPermission) return true;
   if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true;
   return (await h.requestPermission?.({ mode: "readwrite" })) === "granted";

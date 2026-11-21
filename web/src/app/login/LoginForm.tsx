@@ -24,6 +24,7 @@ export function LoginForm({ next = "/" }: { next?: string }) {
     }
     if (res.code === "EMAIL_NOT_VERIFIED") setUnverified(email);
     else if (res.status === 429) setError("Zu viele Versuche. Bitte warte einen Moment.");
+    else if (res.status === 0) setError("Keine Verbindung zum Server. Bitte prüfe dein Netz und versuche es noch einmal.");
     else setError("E-Mail-Adresse oder Passwort stimmen nicht.");
   }
 

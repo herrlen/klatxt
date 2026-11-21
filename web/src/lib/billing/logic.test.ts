@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decide, isExpiredCancellation, type ProviderPayment, type SubRow } from "./logic";
-import { addInterval, amountValue, description, euro, PRICES, prorate, vatOf } from "./plans";
+import { addInterval, amountValue, currentPeriodStart, description, euro, PRICES, prorate, vatOf } from "./plans";
 
 const now = new Date("2026-11-09T10:00:00Z");
 const pay = (p: Partial<ProviderPayment>): ProviderPayment => ({
@@ -114,6 +114,17 @@ describe("Tarifwechsel (anteilig)", () => {
     const yEnd = new Date("2027-11-01T00:00:00Z");
     expect(prorate(PRICES.pro.year, PRICES.business.year, start, yEnd, new Date("2027-02-01T00:00:00Z"))).toBe(Math.round((80_000 * 273) / 365));
   });
+  it("Hochstufen nach Verlängerungen: Anteil am laufenden Zeitraum, nicht an der ganzen Abo-Dauer", () => {
+    // Abo seit 1.1., dritter Zeitraum 1.4.–1.5.; Wechsel am 16.4. = halber Monat
+    const aboStart = new Date("2026-01-01T00:00:00Z");
+    const periodEnd = new Date("2026-05-01T00:00:00Z");
+    const from = currentPeriodStart(aboStart, periodEnd, "month");
+    expect(from.toISOString()).toBe("2026-04-01T00:00:00.000Z");
+    expect(prorate(PRICES.pro.month, PRICES.max.month, from, periodEnd, new Date("2026-04-16T00:00:00Z"))).toBe(500);
+    // erster Zeitraum: Beginn bleibt der Abo-Beginn; jährlich ebenso
+    expect(currentPeriodStart(start, end, "month")).toEqual(start);
+    expect(currentPeriodStart(aboStart, new Date("2028-01-01T00:00:00Z"), "year").toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
   it("Herabstufen kostet nichts (gilt zum Ende des Zeitraums)", () => {
     expect(prorate(PRICES.business.month, PRICES.pro.month, start, end, new Date("2026-11-10T00:00:00Z"))).toBe(0);
   });
@@ -129,5 +140,15 @@ describe("Tarifwechsel (anteilig)", () => {
     expect(decide(upg({ chargedBackCents: 500 }), active, true, now, "upgrade").kind).toBe("terminate");
     // ohne Art: eine bezahlte Folgezahlung verlängert weiter
     expect(decide(upg({}), active, false, now).kind).toBe("renew");
+  });
+});
+
+describe("Prüfung 21.11.: Checkout", () => {
+  it("aktiviert auch einen aufgeräumten Checkout, wenn die Zahlung doch noch eingeht", () => {
+    const stale = sub({ status: "ended", periodEnd: null });
+    expect(decide(pay({}), stale, false, now).kind).toBe("activate");
+    // ein Abo, das schon einmal lief, wird durch eine alte erste Zahlung nicht wieder aktiv
+    expect(decide(pay({}), sub({ status: "ended", periodEnd: new Date("2026-10-01T00:00:00Z") }), false, now).kind).toBe("ignore");
+    expect(decide(pay({}), stale, true, now).kind).toBe("ignore");
   });
 });

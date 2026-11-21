@@ -240,7 +240,14 @@ export function PlanPicker({ enabled, current, sub = null }: { enabled: boolean;
                 <input type="checkbox" checked={sofort} onChange={(e) => setSofort(e.target.checked)} className="mt-0.5 size-4" />
                 <span>
                   Ich verlange ausdrücklich, dass der neue Tarif sofort beginnt. Mir ist bekannt, dass ich bei einem Widerruf innerhalb
-                  von 14 Tagen einen anteiligen Betrag für die bis dahin erbrachte Leistung zahle.
+                  von 14 Tagen einen anteiligen Betrag für die bis dahin erbrachte Leistung zahle.{" "}
+                  <a className="underline" href="https://klatxt.de/agb#widerruf" target="_blank" rel="noopener noreferrer">
+                    Widerrufsbelehrung
+                  </a>
+                  ,{" "}
+                  <a className="underline" href="https://klatxt.de/agb" target="_blank" rel="noopener noreferrer">
+                    AGB
+                  </a>
                 </span>
               </label>
               {error && <p role="alert" className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-warn">{error}</p>}
@@ -286,7 +293,13 @@ export function PlanPicker({ enabled, current, sub = null }: { enabled: boolean;
             <span>
               Ich verlange ausdrücklich, dass Klatxt sofort mit der Leistung beginnt. Mir ist bekannt, dass ich bei einem Widerruf
               innerhalb von 14 Tagen einen anteiligen Betrag für die bis dahin erbrachte Leistung zahle.{" "}
-              <mark className="rounded bg-wait-soft px-1 text-wait">[Link Widerrufsbelehrung, AGB]</mark>
+              <a className="underline" href="https://klatxt.de/agb#widerruf" target="_blank" rel="noopener noreferrer">
+                Widerrufsbelehrung
+              </a>
+              ,{" "}
+              <a className="underline" href="https://klatxt.de/agb" target="_blank" rel="noopener noreferrer">
+                AGB
+              </a>
             </span>
           </label>
           {error && (

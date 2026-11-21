@@ -4,7 +4,7 @@
 import { lookup } from "node:dns";
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 
 export type SearchResult = { title: string; url: string; snippet: string; content?: string };
 export type SearchFn = (query: string, opts: { fetch: number; language: string }) => Promise<SearchResult[]>;
@@ -17,28 +17,55 @@ const SEARCH_TIMEOUT_MS = 10_000;
 
 // --- Adressen ------------------------------------------------------------------------------
 
+const PRIVATE_V4: [string, number][] = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10], // CGNAT
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16], // link-local (Metadaten-Dienste)
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 16],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 3], // Multicast und reserviert
+];
+const PRIVATE_V6: [string, number][] = [
+  ["::", 128],
+  ["::1", 128],
+  ["::", 96], // IPv4-kompatibel (veraltet)
+  ["64:ff9b::", 96], // NAT64
+  ["64:ff9b:1::", 48],
+  ["2001:db8::", 32], // Dokumentation
+  ["2002::", 16], // 6to4 – trägt eine IPv4-Adresse
+  ["fc00::", 7], // ULA
+  ["fe80::", 10], // link-local
+  ["fec0::", 10], // site-local (veraltet)
+  ["ff00::", 8], // Multicast
+];
+const blocked = new BlockList();
+for (const [net, prefix] of PRIVATE_V4) blocked.addSubnet(net, prefix, "ipv4");
+for (const [net, prefix] of PRIVATE_V6) blocked.addSubnet(net, prefix, "ipv6");
+
+/** IPv4-Adresse aus einer IPv4-in-IPv6-Adresse (::ffff:…), in jeder Schreibweise; sonst undefined. */
+function mappedV4(ip: string): string | undefined {
+  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (dotted) return dotted[1];
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
+  if (!hex) return undefined;
+  const hi = parseInt(hex[1]!, 16);
+  const lo = parseInt(hex[2]!, 16);
+  return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+}
+
 /** true für Adressen im öffentlichen Internet (IPv4 und IPv6). */
 export function isPublicIp(ip: string): boolean {
   const v = isIP(ip);
-  if (v === 4) {
-    const [a, b] = ip.split(".").map(Number) as [number, number, number, number];
-    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
-    if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
-    if (a === 169 && b === 254) return false; // link-local (Metadaten-Dienste)
-    if (a === 172 && b >= 16 && b <= 31) return false;
-    if (a === 192 && b === 168) return false;
-    if (a === 192 && b === 0) return false;
-    if (a === 198 && (b === 18 || b === 19)) return false;
-    return true;
-  }
+  if (v === 4) return !blocked.check(ip, "ipv4");
   if (v === 6) {
-    const s = ip.toLowerCase();
-    if (s === "::" || s === "::1") return false;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s);
-    if (mapped) return isPublicIp(mapped[1]!);
-    if (/^(fc|fd|fe8|fe9|fea|feb|ff)/.test(s)) return false; // ULA, link-local, multicast
-    if (s.startsWith("64:ff9b:") || s.startsWith("2001:db8")) return false;
-    return true;
+    // „::ffff:7f00:1“ ist 127.0.0.1 – so schreibt die URL-Klasse „[::ffff:127.0.0.1]“ um.
+    const v4 = mappedV4(ip);
+    if (v4 !== undefined) return isPublicIp(v4);
+    return !blocked.check(ip, "ipv6");
   }
   return false;
 }
@@ -95,7 +122,7 @@ export function htmlToText(html: string, max = PAGE_CHARS): string {
 
 // --- Seiten holen ------------------------------------------------------------------------------
 
-function get(url: URL, timeoutMs: number): Promise<IncomingMessage> {
+function get(url: URL, timeoutMs: number, signal: AbortSignal): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(
       url,
@@ -108,6 +135,8 @@ function get(url: URL, timeoutMs: number): Promise<IncomingMessage> {
           "accept-language": "de,en;q=0.7",
         },
         timeout: timeoutMs,
+        // Harte Frist für Verbindung, Kopfzeilen und Inhalt – `timeout` allein misst nur Leerlauf.
+        signal,
       },
       resolve,
     );
@@ -126,13 +155,14 @@ export async function fetchPageText(raw: string, max = PAGE_CHARS): Promise<stri
     return null;
   }
   const deadline = Date.now() + PAGE_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(PAGE_TIMEOUT_MS);
   for (let hop = 0; hop <= 3; hop++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (url.username || url.password) return null;
     if (isIP(url.hostname.replace(/^\[|\]$/g, "")) && !isPublicIp(url.hostname.replace(/^\[|\]$/g, ""))) return null;
     let res: IncomingMessage;
     try {
-      res = await get(url, Math.max(500, deadline - Date.now()));
+      res = await get(url, Math.max(500, deadline - Date.now()), signal);
     } catch {
       return null;
     }

@@ -52,6 +52,41 @@ export function decide(usage: BudgetUsage, limits: BudgetLimits, priority: Prior
   return { allowed: true, globalRatio };
 }
 
+/**
+ * Geschätzter Verbrauch laufender Anfragen, der noch nicht in ai_usage steht.
+ * Ohne ihn sähen alle gleichzeitig eintreffenden Anfragen denselben Stand und
+ * kämen gemeinsam an einer fast erreichten Grenze vorbei.
+ */
+export class Pending {
+  private global = 0;
+  private readonly apps = new Map<string, number>();
+  private readonly tenants = new Map<string, number>();
+
+  usage(app: string, tenantKey: string): BudgetUsage {
+    return { global: this.global, app: this.apps.get(app) ?? 0, tenant: this.tenants.get(tenantKey) ?? 0 };
+  }
+
+  /** Reserviert `amount` und gibt die Freigabe zurück (mehrfacher Aufruf ist unschädlich). */
+  reserve(app: string, tenantKey: string, amount: number): () => void {
+    const add = (m: Map<string, number>, k: string, n: number) => {
+      const v = (m.get(k) ?? 0) + n;
+      if (v > 0) m.set(k, v);
+      else m.delete(k);
+    };
+    this.global += amount;
+    add(this.apps, app, amount);
+    add(this.tenants, tenantKey, amount);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.global = Math.max(0, this.global - amount);
+      add(this.apps, app, -amount);
+      add(this.tenants, tenantKey, -amount);
+    };
+  }
+}
+
 export type Notifier = (event: string, payload: Record<string, unknown>) => Promise<void>;
 
 export function webhookNotifier(url: string, log: Logger): Notifier {
@@ -76,10 +111,12 @@ export function webhookNotifier(url: string, log: Logger): Notifier {
  * das Erreichen von 80 % und 100 % einmal je Monat (je Prozess).
  *
  * Geprüft wird vor der Anfrage; die Anfrage, die eine Grenze überschreitet,
- * läuft noch durch. Die Überschreitung ist also höchstens eine Antwort groß.
+ * läuft noch durch. Laufende Anfragen zählen mit ihrer Schätzung mit (`pending`),
+ * damit gleichzeitige Anfragen eine Grenze nicht gemeinsam überspringen.
  */
 export class BudgetGuard {
   private readonly notified = new Set<string>();
+  private readonly pending = new Pending();
 
   constructor(
     private readonly store: UsageStore,
@@ -94,20 +131,30 @@ export class BudgetGuard {
    * `tenantQuota` ersetzt bei Apps mit Tarifen das Monatsbudget des Tenants
    * durch das Kontingent des Tarifs und dessen Zeitraum (Tag oder Abo-Monat);
    * `apps` = alle Apps, deren Verbrauch in dieses Kontingent zählt.
+   * Mit `reserve` wird eine erlaubte Anfrage mit ihrer Schätzung vorgemerkt, bis
+   * der Aufrufer `release` aufruft (auf jedem Weg, auch im Fehlerfall).
    */
   async check(
     app: string,
     tenant: string,
     priority: Priority,
     tenantQuota?: { limit: number; since: Date; apps?: string[] },
-  ): Promise<BudgetDecision & { usage: BudgetUsage; limits: BudgetLimits }> {
+    reserve?: { tenantKey: string; amount: number },
+  ): Promise<BudgetDecision & { usage: BudgetUsage; limits: BudgetLimits; release: () => void }> {
     const now = this.now();
     const limits = limitsFor(this.config, this.globalBudget, app, tenant);
     if (tenantQuota) limits.tenant = tenantQuota.limit;
     const usage = await this.store.totals(monthStart(now), app, tenant, tenantQuota?.since, tenantQuota?.apps);
-    const decision = decide(usage, limits, priority);
+    // Ab hier ohne await bis zur Vormerkung: zwei Anfragen können sich nicht überholen.
+    const open = reserve ? this.pending.usage(app, reserve.tenantKey) : { global: 0, app: 0, tenant: 0 };
+    const decision = decide(
+      { global: usage.global + open.global, app: usage.app + open.app, tenant: usage.tenant + open.tenant },
+      limits,
+      priority,
+    );
+    const release = reserve && decision.allowed ? this.pending.reserve(app, reserve.tenantKey, reserve.amount) : () => {};
     this.alert(now, usage.global, decision.globalRatio);
-    return { ...decision, usage, limits };
+    return { ...decision, usage, limits, release };
   }
 
   private alert(now: Date, used: number, ratio: number): void {

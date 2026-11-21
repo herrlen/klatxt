@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { createContext, memo, useContext, useRef, useState } from "react";
+import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { detectPath, extFor } from "@/lib/code-path";
@@ -13,36 +14,45 @@ type HastCode = { tagName?: string; properties?: { className?: unknown }; data?:
  * Links öffnen in neuem Tab ohne Referrer. Mit `onSave` (Code-Bereich) bekommt jeder Codeblock
  * „Speichern“ – in den lokalen Ordner bzw. als Download.
  */
-export function Markdown({ text, onSave }: { text: string; onSave?: Save }) {
+// Die Komponenten stehen fest am Modul: Neue Funktionen bei jedem Rendern wären für React jedes Mal
+// neue Elementtypen – alle Links und Codeblöcke würden dann bei jedem gestreamten Wort neu
+// eingehängt (Auswahl, Scrollposition und „Kopiert“-Hinweis gingen verloren). `onSave` kommt
+// deshalb über den Kontext.
+const SaveContext = createContext<Save | undefined>(undefined);
+const PLUGINS = [remarkGfm];
+const COMPONENTS: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+      {children}
+    </a>
+  ),
+  pre: ({ children, node }) => {
+    const code = (node?.children?.[0] ?? {}) as HastCode;
+    const cls = Array.isArray(code.properties?.className) ? (code.properties.className as string[]) : [];
+    const lang = cls.find((c) => c.startsWith("language-"))?.slice(9) ?? null;
+    return (
+      <CodeBlock lang={lang} meta={code.data?.meta ?? null}>
+        {children}
+      </CodeBlock>
+    );
+  },
+};
+
+/** memo: beim Streamen und Tippen wird nur die Nachricht neu gelesen, deren Text sich ändert. */
+export const Markdown = memo(function Markdown({ text, onSave }: { text: string; onSave?: Save }) {
   return (
     <div className="md break-words leading-relaxed">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-              {children}
-            </a>
-          ),
-          pre: ({ children, node }) => {
-            const code = (node?.children?.[0] ?? {}) as HastCode;
-            const cls = Array.isArray(code.properties?.className) ? (code.properties.className as string[]) : [];
-            const lang = cls.find((c) => c.startsWith("language-"))?.slice(9) ?? null;
-            return (
-              <CodeBlock lang={lang} meta={code.data?.meta ?? null} onSave={onSave}>
-                {children}
-              </CodeBlock>
-            );
-          },
-        }}
-      >
-        {text}
-      </ReactMarkdown>
+      <SaveContext.Provider value={onSave}>
+        <ReactMarkdown remarkPlugins={PLUGINS} components={COMPONENTS}>
+          {text}
+        </ReactMarkdown>
+      </SaveContext.Provider>
     </div>
   );
-}
+});
 
-function CodeBlock({ children, lang, meta, onSave }: { children: React.ReactNode; lang: string | null; meta: string | null; onSave?: Save }) {
+function CodeBlock({ children, lang, meta }: { children: React.ReactNode; lang: string | null; meta: string | null }) {
+  const onSave = useContext(SaveContext);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const pre = useRef<HTMLPreElement | null>(null);

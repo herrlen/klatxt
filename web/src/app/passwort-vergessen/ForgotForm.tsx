@@ -17,6 +17,7 @@ export function ForgotForm() {
     const res = await authPost("/request-password-reset", { email, redirectTo: "/passwort-neu" });
     setBusy(false);
     if (res.status === 429) setError("Zu viele Anfragen. Bitte warte ein paar Minuten.");
+    else if (res.status === 0) setError("Keine Verbindung zum Server. Bitte prüfe dein Netz und versuche es noch einmal.");
     // Immer dieselbe Antwort – verrät nicht, ob es ein Konto gibt.
     else setSent(true);
   }

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import { connectWithCode, githubOAuthEnabled } from "@/lib/github";
@@ -29,7 +29,8 @@ export async function GET(req: Request) {
     code &&
     state.length === 32 &&
     given.length === 32 &&
-    timingSafeEqual(Buffer.from(state), Buffer.from(given))
+    // Hashes vergleichen: gleich lange Zeichenketten können verschieden viele Bytes haben (dann wirft timingSafeEqual).
+    timingSafeEqual(createHash("sha256").update(state).digest(), createHash("sha256").update(given).digest())
   ) {
     try {
       await connectWithCode(user.id, code, new URL("/api/github/callback", env().APP_URL).toString());

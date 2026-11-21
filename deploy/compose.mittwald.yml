@@ -9,7 +9,8 @@ services:
       PORT: "8080"
       MITTWALD_AI_BASE_URL: ${MITTWALD_AI_BASE_URL:-https://llm.aihosting.mittwald.de/v1}
       MITTWALD_AI_API_KEY: ${MITTWALD_AI_API_KEY:-}
-      AI_MOCK: ${AI_MOCK:-true}
+      # Ohne Angabe echt: Fehlt die Zeile in .env, soll der Start scheitern (kein Schlüssel) statt still Mock-Antworten zu liefern.
+      AI_MOCK: ${AI_MOCK:-false}
       GLOBAL_RPM_LIMIT: ${GLOBAL_RPM_LIMIT:-25}
       GLOBAL_RPM_BURST: ${GLOBAL_RPM_BURST:-3}
       MONTHLY_TOKEN_BUDGET: ${MONTHLY_TOKEN_BUDGET:-5000000}
@@ -28,6 +29,7 @@ services:
 
   # --- Websuche (nur intern, für das Gateway) ----------------------------------------------
   searxng:
+    # Fester Tag aus deploy/.env (SEARXNG_TAG) oder als drittes Argument von deploy.sh
     image: ghcr.io/herrlen/klatxt-searxng:${SEARXNG_TAG:-latest}
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET}

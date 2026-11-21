@@ -42,3 +42,11 @@ export class RateLimiter {
 // Zähler pro Prozess hat.
 const g = globalThis as typeof globalThis & { __klatxtChatLimiter?: RateLimiter };
 export const chatLimiter = (g.__klatxtChatLimiter ??= new RateLimiter(CHAT_LIMITS));
+
+/** Benannter Zähler je Prozess für weitere Routen (Schlüssel = Nutzer-ID). */
+export function limiter(name: string, windows: Window[]): RateLimiter {
+  const store = ((globalThis as typeof globalThis & { __klatxtLimiters?: Map<string, RateLimiter> }).__klatxtLimiters ??= new Map());
+  let l = store.get(name);
+  if (!l) store.set(name, (l = new RateLimiter(windows)));
+  return l;
+}

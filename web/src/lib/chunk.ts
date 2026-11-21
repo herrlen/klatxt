@@ -52,8 +52,11 @@ function chunkSheets(text: string): { label: string; text: string }[] {
     const lines = section.split("\n");
     const title = /^## Tabelle „(.*)“/.exec(lines[0] ?? "")?.[1];
     const body = title ? lines.slice(1) : lines;
-    const header = body[0] ?? "";
-    const rows = body.slice(1);
+    // Eine einzelne Zeile (oder Kopfzeile) darf keinen Abschnitt sprengen: zu lange Abschnitte nimmt
+    // das Einbettungsmodell nicht an, und ein solcher Abschnitt hielte das Einbetten aller übrigen auf.
+    const cut = (s: string) => (s.length > CHUNK_CHARS ? `${s.slice(0, CHUNK_CHARS)} …` : s);
+    const header = cut(body[0] ?? "");
+    const rows = body.slice(1).map(cut);
     if (rows.length === 0) {
       if (body.join("").trim()) out.push({ label: title ? `Tabelle „${title}“` : "Tabelle", text: section.trim() });
       continue;

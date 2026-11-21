@@ -155,7 +155,9 @@ async function semanticRanked(tenant: string, projectId: string, question: strin
   if (rows.length === 0) return [];
   let query: Float32Array;
   try {
-    const [v] = await embed({ tenant, input: [queryText(question)], dimensions: EMBED_DIM });
+    // Kurze Frist: Die Antwort wartet auf diese Suche. Dauert sie zu lange (Warteschlange voll),
+    // bleibt es bei der Volltextsuche, statt eine Minute lang nichts zu zeigen.
+    const [v] = await embed({ tenant, input: [queryText(question)], dimensions: EMBED_DIM, timeoutMs: 8_000 });
     query = normalize(v!);
   } catch (err) {
     console.error(JSON.stringify({ event: "project.embed_query_failed", error: (err as Error).name }));

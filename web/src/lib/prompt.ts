@@ -69,6 +69,14 @@ export function buildMessages(
   }
   // Ein Verlauf beginnt nie mit einer Antwort ohne Frage davor.
   while (picked[0]?.role === "assistant") picked.shift();
+  // Zwei Fragen (oder zwei Antworten) hintereinander – etwa nach einer gescheiterten Antwort –
+  // zusammenfassen: manche Modelle lehnen einen Verlauf ab, der nicht abwechselt.
+  for (let i = picked.length - 1; i > 0; i--) {
+    if (picked[i]!.role === picked[i - 1]!.role) {
+      picked[i - 1] = { role: picked[i]!.role, content: `${picked[i - 1]!.content}\n\n${picked[i]!.content}` };
+      picked.splice(i, 1);
+    }
+  }
   const system = extraSystem ? `${SYSTEM_PROMPT}\n\n${extraSystem}` : SYSTEM_PROMPT;
   return [{ role: "system", content: system }, ...picked];
 }

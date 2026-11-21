@@ -66,12 +66,12 @@ export async function chatStream(opts: {
 }
 
 /** Vektoren für die Bedeutungssuche (Reihenfolge wie `input`). */
-export async function embed(opts: { tenant: string; input: string[]; dimensions: number }): Promise<number[][]> {
+export async function embed(opts: { tenant: string; input: string[]; dimensions: number; timeoutMs?: number }): Promise<number[][]> {
   const res = await fetch(new URL("/v1/embed", env().GATEWAY_URL), {
     method: "POST",
     headers: headers(),
     body: JSON.stringify({ app: "klatxt", tenant_id: opts.tenant, input: opts.input, dimensions: opts.dimensions, priority: "low" }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
   });
   if (!res.ok) return fail(res);
   const data = (await res.json()) as { data?: { index: number; embedding: number[] }[] };

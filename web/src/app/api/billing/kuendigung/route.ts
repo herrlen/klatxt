@@ -1,10 +1,12 @@
+import { verifyAltcha } from "@/lib/altcha";
 import { cancellationSchema } from "@/lib/billing/cancellation-rules";
 import { receiveCancellation } from "@/lib/billing/cancellation";
 import { RateLimiter } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-// Bremse gegen Skripte: 10 Kündigungen je Stunde und IP
+// Bremse gegen Skripte: 10 Kündigungen je Stunde und IP, zusätzlich Captcha (ALTCHA, selbst gehostet,
+// für Menschen unsichtbar) – das Formular verschickt Mails und darf kein Massenversender werden.
 const limiter = new RateLimiter([{ limit: 10, ms: 3_600_000 }]);
 
 /** POST – Kündigung ohne Anmeldung (§ 312k BGB). */
@@ -12,6 +14,12 @@ export async function POST(req: Request) {
   const ip = (req.headers.get("x-forwarded-for")?.split(",")[0] ?? req.headers.get("x-real-ip") ?? "").trim();
   if (ip && !limiter.take(ip)) {
     return Response.json({ error: { message: "Zu viele Versuche. Bitte versuche es später noch einmal oder schreib an hello@klatxt.de." } }, { status: 429 });
+  }
+  if (!(await verifyAltcha(req.headers.get("x-captcha-response")))) {
+    return Response.json(
+      { error: { message: "Die Prüfung gegen Bots ist fehlgeschlagen. Bitte lade die Seite neu und versuch es noch einmal – oder schreib an hello@klatxt.de." } },
+      { status: 400 },
+    );
   }
   const parsed = cancellationSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

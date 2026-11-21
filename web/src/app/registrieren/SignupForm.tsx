@@ -38,6 +38,7 @@ export function SignupForm({ minPassword }: { minPassword: number }) {
       return;
     }
     if (res.status === 429) setError("Zu viele Versuche. Bitte warte ein paar Minuten.");
+    else if (res.status === 0) setError("Keine Verbindung zum Server. Bitte prüfe dein Netz und versuche es noch einmal.");
     else if (res.code === "INVALID_EMAIL") setError("Diese E-Mail-Adresse sieht nicht richtig aus.");
     else if (res.code === "PASSWORD_TOO_SHORT") setError(`Das Passwort braucht mindestens ${minPassword} Zeichen.`);
     else setError("Das hat nicht geklappt. Bitte versuche es noch einmal.");

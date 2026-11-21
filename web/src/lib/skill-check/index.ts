@@ -231,7 +231,8 @@ const BEISPIEL_DOMAIN = /@(example\.(com|org|net|de)|[\w.-]+\.(invalid|test|exam
 function g07(text: string): Eigen | null {
   const arten: string[] = [];
   let beleg = "";
-  const mails = [...text.matchAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g)].filter(
+  // Längen begrenzt (RFC: 64 vor dem @, 255 danach) – unbegrenzt wird die Suche bei „a-a-a-…“ quadratisch.
+  const mails = [...text.matchAll(/\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}\b/g)].filter(
     (m) => !BEISPIEL_DOMAIN.test(m[0]),
   );
   if (mails.length) {

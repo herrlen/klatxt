@@ -5,6 +5,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { mollie } from "./lib/billing/mollie";
 import { billingSweep } from "./lib/billing/sweep";
 import { PURGE_SQL } from "./lib/retention";
 import { setDbState } from "./lib/startup-state";
@@ -72,8 +73,14 @@ async function startJobs(sql: postgres.Sql) {
     const token = process.env.GATEWAY_TOKEN;
     if (!gw || !token) return;
     try {
-      const r = await billingSweep(sql, { url: gw, token });
-      if (r.ended > 0 || r.stale > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
+      // Zahlungsanbieter unter denselben Bedingungen wie in billing/service.ts (live nur mit Freigabe)
+      const key = process.env.MOLLIE_API_KEY ?? "";
+      const billingOn =
+        process.env.BILLING_ENABLED === "true" &&
+        (key.startsWith("test_") || (key.startsWith("live_") && process.env.BILLING_LIVE === "true"));
+      const provider = billingOn ? mollie(key, fetch, process.env.MOLLIE_API_URL || undefined) : null;
+      const r = await billingSweep(sql, { url: gw, token }, new Date(), provider);
+      if (r.ended > 0 || r.stale > 0 || r.overdue > 0 || r.failed > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
     } catch (err) {
       console.error(JSON.stringify({ event: "billing.sweep_failed", error: (err as Error).name, message: (err as Error).message.slice(0, 200) }));
     }

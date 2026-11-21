@@ -3,6 +3,7 @@ import { cancelBeforeAccountDeletion } from "@/lib/billing/service";
 import { deleteUser, passwordHashOf } from "@/lib/conversations";
 import { forgetTenant } from "@/lib/gateway";
 import { verifyPassword } from "@/lib/password";
+import { limiter } from "@/lib/rate-limit";
 import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,13 @@ export async function POST(req: Request) {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: { code: "invalid_request" } }, { status: 400 });
 
+  // Passwort raten mit einer gestohlenen Sitzung und Speicherlast durch viele Prüfungen begrenzen
+  if (!limiter("account-delete", [{ limit: 5, ms: 10 * 60_000 }]).take(user.id)) {
+    return Response.json(
+      { error: { code: "rate_limited", message: "Zu viele Versuche. Bitte warte ein paar Minuten." } },
+      { status: 429 },
+    );
+  }
   const hash = await passwordHashOf(user.id);
   if (!hash || !(await verifyPassword(hash, parsed.data.password))) {
     return Response.json(

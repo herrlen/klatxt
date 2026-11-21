@@ -109,4 +109,11 @@ describe("Mollie-Adapter", () => {
       }),
     ).toMatchObject({ amountCents: 1999, chargedBackCents: 1999, subscriptionId: "sub_1", sequenceType: "recurring" });
   });
+
+  it("Erstattung: Betrag und Idempotency-Key", async () => {
+    const { f, calls } = fakeFetch({ "POST /v2/payments/tr_9/refunds": { id: "re_1" } });
+    await mollie("test_abc", f).refundPayment("tr_9", 990, "klatxt-refund-tr_9");
+    expect(calls[0]!.body).toEqual({ amount: { currency: "EUR", value: "9.90" } });
+    expect(calls[0]!.headers["idempotency-key"]).toBe("klatxt-refund-tr_9");
+  });
 });

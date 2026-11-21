@@ -24,16 +24,20 @@ import { createSseParser, sse } from "@/lib/sse";
 export const dynamic = "force-dynamic";
 
 const MAX_TEXT = 20_000;
+/** Kommt vom KI-Dienst so lange nichts mehr (auch keine Überlegungen), gilt die Antwort als hängengeblieben. */
+const IDLE_MS = 120_000;
+/** NUL-Zeichen nimmt Postgres in Texten nicht an (sonst 500 beim Speichern). */
+const noNul = (s: string) => s.replace(/\u0000/g, "");
 
 const body = z.object({
   conversationId: z.uuid().optional(),
-  text: z.string().trim().min(1).max(MAX_TEXT).optional(),
+  text: z.string().transform(noNul).pipe(z.string().trim().min(1).max(MAX_TEXT)).optional(),
   model: z.enum(CHOICES as [Choice, ...Choice[]]),
   regenerate: z.boolean().optional(),
   /** Vergessen-Modus: nichts wird gespeichert; der Verlauf kommt vom Browser. */
   ephemeral: z.boolean().optional(),
   history: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TEXT) }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TEXT).transform(noNul) }))
     .max(200)
     .optional(),
   /** Projekt für eine neue (oder vergessene) Unterhaltung */
@@ -93,6 +97,7 @@ export async function POST(req: Request) {
   // Vergessen-Modus: keine Unterhaltung, keine Nachrichten, kein Titel in der Datenbank.
   const ephemeral = input.ephemeral === true;
   let conv: Awaited<ReturnType<typeof getConversation>> = null;
+  let replacedId: string | null = null;
   let history: { id: string; role: "user" | "assistant"; content: string }[];
   if (ephemeral) {
     history = (input.history ?? []).map((m, i) => ({ id: `e${i}`, ...m }));
@@ -124,7 +129,9 @@ export async function POST(req: Request) {
     if (input.regenerate) {
       const last = history.at(-1);
       if (last?.role === "assistant") {
-        await deleteMessage(last.id);
+        // Die alte Antwort wird erst gelöscht, wenn die neue gespeichert ist – scheitert das
+        // Erzeugen (Dienst weg, Kontingent leer, Abbruch vor dem ersten Wort), bleibt sie erhalten.
+        replacedId = last.id;
         history.pop();
       }
       if (history.at(-1)?.role !== "user") return json(400, "nothing_to_regenerate", "Es gibt nichts neu zu erzeugen.");
@@ -168,7 +175,8 @@ export async function POST(req: Request) {
   const upstream = new AbortController();
   req.signal.addEventListener("abort", () => upstream.abort(), { once: true });
   const encoder = new TextEncoder();
-  const isFirstExchange = conv !== null && !conv.title && history.filter((m) => m.role === "user").length === 1;
+  // Solange es keinen Titel gibt – auch wenn die erste Antwort gescheitert war.
+  const needsTitle = conv !== null && !conv.title;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -232,7 +240,18 @@ export async function POST(req: Request) {
       let thinking = false;
       let tokens: { prompt: number; completion: number } | null = null;
       let status: "done" | "stopped" | "error" = "done";
+      let idle = false;
+      let upstreamError = false;
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
+      const alive = () => {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => {
+          idle = true;
+          upstream.abort();
+        }, IDLE_MS);
+      };
       try {
+        alive();
         const body = await chatStream({ tenant: user.id, task, messages, signal: upstream.signal });
         const decoder = new TextDecoder();
         const parser = createSseParser((_event, data) => {
@@ -241,7 +260,10 @@ export async function POST(req: Request) {
             const chunk = JSON.parse(data) as {
               choices?: { delta?: { content?: string; reasoning_content?: string; reasoning?: string } }[];
               usage?: { prompt_tokens?: number; completion_tokens?: number };
+              error?: unknown;
             };
+            // Fehler mitten im Stream (der KI-Dienst meldet ihn als Datenzeile, nicht als Statuscode)
+            if (chunk.error) upstreamError = true;
             const d = chunk.choices?.[0]?.delta;
             // Denkende Modelle (Qwen, gpt-oss) liefern erst Überlegungen – die zeigen wir nicht,
             // melden aber einmal, dass das Modell nachdenkt, statt still zu warten.
@@ -266,16 +288,32 @@ export async function POST(req: Request) {
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
+          alive();
           parser.push(decoder.decode(value, { stream: true }));
         }
         parser.end();
+        // Ein Stream, der ohne ein Wort endet oder einen Fehler meldet, ist keine fertige Antwort.
+        if (upstreamError || !text.trim()) {
+          status = "error";
+          send("error", {
+            code: "empty_answer",
+            message: text.trim()
+              ? "Die Antwort wurde vom KI-Dienst abgebrochen. Du kannst sie neu erzeugen."
+              : "Der KI-Dienst hat keine Antwort geliefert. Bitte versuch es noch einmal.",
+          });
+        }
       } catch (err) {
-        if (upstream.signal.aborted) {
+        if (idle) {
+          status = "error";
+          send("error", { code: "timeout", message: "Der KI-Dienst antwortet gerade nicht. Bitte versuch es noch einmal." });
+        } else if (upstream.signal.aborted) {
           status = "stopped";
         } else {
           status = "error";
           send("error", userMessage(err));
         }
+      } finally {
+        clearTimeout(watchdog);
       }
 
       const t = tokens as { prompt: number; completion: number } | null;
@@ -293,10 +331,11 @@ export async function POST(req: Request) {
           status: status === "error" ? "stopped" : status,
         });
         answerId = saved.id;
+        if (replacedId) await deleteMessage(replacedId);
       }
       send("done", { messageId: answerId, credits, task, status, ...(text.trim() ? { kennzeichnung: aiLabel(task) } : {}) });
 
-      if (conv && isFirstExchange && status === "done" && open) {
+      if (conv && needsTitle && status === "done" && open) {
         try {
           const raw = await chatOnce({
             tenant: user.id,

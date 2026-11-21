@@ -75,6 +75,10 @@ export class Scheduler {
   acquire(priority: Priority, signal?: AbortSignal, app?: string): Promise<void> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     if (this.size() >= this.maxQueue) return Promise.reject(new QueueFullError());
+    // Eine App allein darf höchstens die halbe Schlange füllen – sonst sperrt ihr Rückstau alle anderen aus.
+    if (app !== undefined && this.waiting(app) >= Math.max(1, Math.ceil(this.maxQueue / 2))) {
+      return Promise.reject(new QueueFullError());
+    }
     return new Promise<void>((resolve, reject) => {
       const waiter: Waiter = { app, resolve, reject };
       if (signal) {
@@ -90,6 +94,12 @@ export class Scheduler {
       this.queues[priority].push(waiter);
       this.pump();
     });
+  }
+
+  private waiting(app: string): number {
+    let n = 0;
+    for (const q of [this.queues.high, this.queues.low]) for (const w of q) if (w.app === app) n++;
+    return n;
   }
 
   size(): number {

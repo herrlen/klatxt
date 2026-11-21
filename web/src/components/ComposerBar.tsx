@@ -15,6 +15,7 @@ import {
   pickFolder,
   writeFile,
   type DirHandle,
+  ensureWrite,
 } from "@/lib/local-folder";
 import type { Mode } from "@/lib/models";
 import { linkRepo, RepoPicker, type GithubState } from "./RepoPicker";
@@ -75,21 +76,33 @@ export function useLocalFolder(projectId: string | null): LocalFolder {
     setHandle(null);
   }, [scope]);
 
+  // Der gerade gültige Ordner – auch für Aufrufe aus einer älteren Darstellung („Alle Dateien
+  // speichern“ ruft save mehrfach nacheinander auf und soll nur einmal nach dem Ordner fragen).
+  const handleRef = useRef<DirHandle | null>(null);
+  useEffect(() => {
+    handleRef.current = handle;
+  }, [handle]);
+
   const save = useCallback(
     async (rawPath: string, code: string) => {
       const path = safeRelPath(rawPath);
       if (!path) return "Ungültiger Dateipfad.";
-      let h = handle;
+      let h = handleRef.current;
       if (!h && folderSupported()) {
         h = await pickFolder(scope);
-        if (h) setHandle(h);
-        else return "Kein Ordner gewählt.";
+        if (h) {
+          handleRef.current = h;
+          setHandle(h);
+        } else return "Kein Ordner gewählt.";
       }
       if (!h) {
         downloadFile(path, code);
         return `„${path.split("/").at(-1)}“ heruntergeladen.`;
       }
       try {
+        // Erst das Schreibrecht: Ohne es meldet der Browser jede Datei als „nicht vorhanden“ und
+        // die Frage vor dem Überschreiben fiele aus (z. B. beim ersten Speichern nach dem Neuladen).
+        if (!(await ensureWrite(h))) return "Der Browser hat den Schreibzugriff auf den Ordner nicht erlaubt.";
         if ((await fileExists(h, path)) && !window.confirm(`„${path}“ gibt es in „${h.name}“ schon. Überschreiben?`)) return "Nicht überschrieben.";
         await writeFile(h, path, code);
         return `Gespeichert: ${h.name}/${path}`;
@@ -97,7 +110,7 @@ export function useLocalFolder(projectId: string | null): LocalFolder {
         return (err as Error).message || "Konnte nicht speichern.";
       }
     },
-    [handle, scope],
+    [scope],
   );
 
   return { supported, name: handle?.name ?? null, choose, forget, save };

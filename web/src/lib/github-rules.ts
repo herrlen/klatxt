@@ -52,7 +52,8 @@ export function parseTar(buf: Buffer): TarEntry[] {
     if (type === "g") continue;
     const path = longName ?? (prefix ? `${prefix}/${name}` : name);
     longName = null;
-    if (type === "0" || type === "\0" || type === "7") out.push({ path, data: Buffer.from(data) });
+    // Ausschnitt statt Kopie: sonst läge das entpackte Repo doppelt im Speicher.
+    if (type === "0" || type === "\0" || type === "7") out.push({ path, data });
   }
   return out;
 }
@@ -134,7 +135,8 @@ export function bundleRepo(entries: TarEntry[], budget = REPO_MAX_CHARS): RepoBu
     all.push(path);
     if (!isTextPath(path)) continue;
     if (e.data.subarray(0, 8000).includes(0)) continue;
-    const text = e.data.toString("utf8").replace(/\r\n/g, "\n");
+    // NUL-Zeichen weiter hinten in der Datei nimmt Postgres nicht an (der Import bräche mit 500 ab).
+    const text = e.data.toString("utf8").replace(/\r\n/g, "\n").replace(/\u0000/g, "");
     if (text.length > REPO_FILE_MAX_CHARS || !text.trim()) {
       skipped++;
       continue;
