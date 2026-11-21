@@ -37,8 +37,10 @@ export function tapSse(
     if (!data || data === "[DONE]") return line;
     try {
       const chunk = JSON.parse(data);
-      if (chunk.usage && typeof chunk.usage.prompt_tokens === "number") {
-        usage = { prompt_tokens: chunk.usage.prompt_tokens, completion_tokens: chunk.usage.completion_tokens ?? 0 };
+      const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined);
+      const prompt = count(chunk.usage?.prompt_tokens);
+      if (prompt !== undefined) {
+        usage = { prompt_tokens: prompt, completion_tokens: count(chunk.usage.completion_tokens) ?? 0 };
       }
       for (const choice of chunk.choices ?? []) {
         const d = choice?.delta;

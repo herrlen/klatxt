@@ -67,7 +67,8 @@ export function periodWindow(period: Period, now: Date, opts: { timeZone: string
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     return { start, end: addMonths(start, 1) };
   }
-  if (anchor > now) return { start: now, end: addMonths(anchor, 1) };
+  // Auch ein Anker in der Zukunft ergibt ein festes Fenster (den Monat davor) – ein Fenster
+  // „ab jetzt“ hätte immer den Verbrauch 0 und damit kein Kontingent.
   let k = (now.getUTCFullYear() - anchor.getUTCFullYear()) * 12 + (now.getUTCMonth() - anchor.getUTCMonth());
   if (addMonths(anchor, k) > now) k -= 1;
   return { start: addMonths(anchor, k), end: addMonths(anchor, k + 1) };
