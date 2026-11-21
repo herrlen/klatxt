@@ -29,6 +29,7 @@ services:
 
   # --- Websuche (nur intern, für das Gateway) ----------------------------------------------
   searxng:
+    # Fester Tag aus deploy/.env (SEARXNG_TAG) oder als drittes Argument von deploy.sh
     image: ghcr.io/herrlen/klatxt-searxng:${SEARXNG_TAG:-latest}
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET}
