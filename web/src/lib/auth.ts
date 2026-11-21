@@ -10,6 +10,23 @@ import { appLogin } from "@/lib/app-login-plugin";
 import { env } from "@/lib/env";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { hashPassword, MAX_PASSWORD, MIN_PASSWORD, verifyPassword } from "@/lib/password";
+import { eq } from "drizzle-orm";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+
+/**
+ * Aufrufe von Better Auth aus dem eigenen Server (Verwaltung: Bestätigungsmail, Passwort-Link)
+ * haben kein Captcha. Sie weisen sich mit diesem Wert aus – er entsteht beim Start, liegt nur im
+ * Arbeitsspeicher und verlässt den Prozess nie.
+ */
+const internal = ((globalThis as typeof globalThis & { __klatxtInternalAuth?: string }).__klatxtInternalAuth ??=
+  randomBytes(32).toString("hex"));
+export const INTERNAL_HEADER = "x-klatxt-internal";
+export const internalHeaders = () => new Headers({ [INTERNAL_HEADER]: internal });
+const isInternal = (value: string | null | undefined) =>
+  !!value && value.length === internal.length && timingSafeEqual(Buffer.from(value), Buffer.from(internal));
+
+/** Fehler, wenn ein gesperrtes Konto eine Sitzung bekommen soll (Anmeldung, Bestätigungslink, App-Login). */
+export const BANNED_CODE = "ACCOUNT_BANNED";
 
 /** Fassung der Nutzungsbedingungen, der bei der Registrierung zugestimmt wird. */
 /** Endpunkte mit Captcha-Pflicht */
@@ -39,6 +56,8 @@ function create() {
         // Nur der Server setzt sie (databaseHooks) – nie aus der Anfrage.
         termsAcceptedAt: { type: "date", required: false, input: false },
         termsVersion: { type: "string", required: false, input: false },
+        // Gesperrt (Verwaltung) – nur der Server setzt es
+        bannedAt: { type: "date", required: false, input: false },
       },
     },
     emailAndPassword: {
@@ -100,7 +119,7 @@ function create() {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // Captcha (ALTCHA, selbst gehostet) für alles, was Bots lohnt
-        if (CAPTCHA_PATHS.has(ctx.path)) {
+        if (CAPTCHA_PATHS.has(ctx.path) && !isInternal(ctx.headers?.get(INTERNAL_HEADER))) {
           const ok = await verifyAltcha(ctx.request?.headers.get("x-captcha-response") ?? ctx.headers?.get("x-captcha-response"));
           if (!ok) {
             throw new APIError("BAD_REQUEST", {
@@ -119,6 +138,20 @@ function create() {
       }),
     },
     databaseHooks: {
+      // Erst nach geprüftem Passwort: Wer das Passwort nicht kennt, erfährt nicht, dass das Konto gesperrt ist.
+      session: {
+        create: {
+          before: async (s) => {
+            const [u] = await db().select({ bannedAt: schema.user.bannedAt }).from(schema.user).where(eq(schema.user.id, s.userId)).limit(1);
+            if (u?.bannedAt) {
+              throw new APIError("FORBIDDEN", {
+                code: BANNED_CODE,
+                message: "Dein Konto ist gesperrt. Fragen dazu an hello@klatxt.de.",
+              });
+            }
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => ({

@@ -16,9 +16,29 @@ export const user = pgTable("user", {
   /** Zustimmung zu den Nutzungsbedingungen bei der Registrierung (null bei Konten per CLI) */
   termsAcceptedAt: ts(),
   termsVersion: varchar({ length: 32 }),
+  /** Gesperrt (Verwaltung): keine Anmeldung, keine KI – auch nicht über verbundene Apps */
+  bannedAt: ts(),
+  bannedReason: varchar({ length: 500 }),
   createdAt: ts().notNull().defaultNow(),
   updatedAt: ts().notNull().defaultNow(),
 });
+
+/**
+ * Was in der Verwaltung getan wurde (sperren, entsperren, Mails, Tarif). Ohne Fremdschlüssel: Der
+ * Eintrag bleibt, wenn das Konto gelöscht wird – er trägt dann nur noch die zufällige ID.
+ */
+export const adminLog = pgTable(
+  "admin_log",
+  {
+    id: id().primaryKey(),
+    adminId: id().notNull(),
+    targetUserId: id(),
+    action: varchar({ length: 32 }).notNull(),
+    detail: varchar({ length: 500 }),
+    createdAt: ts().notNull().defaultNow(),
+  },
+  (t) => [index("admin_log_target_idx").on(t.targetUserId, t.createdAt)],
+);
 
 export const session = pgTable(
   "session",

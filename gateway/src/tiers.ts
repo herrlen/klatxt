@@ -54,5 +54,11 @@ export async function resolveTier(
     timeZone: tc.time_zone,
     anchor: known ? (assigned.anchor ?? undefined) : undefined,
   });
-  return { name, group, window, messages: tc.messages, pool: tierPool(config, owner) };
+  const own = group.messages ?? {};
+  const messages = {
+    ...tc.messages,
+    ...(own.task_not_in_tier ? { task_not_in_tier: own.task_not_in_tier } : {}),
+    ...(own.quota_exhausted ? { quota_exhausted: own.quota_exhausted } : {}),
+  };
+  return { name, group, window, messages, pool: tierPool(config, owner) };
 }

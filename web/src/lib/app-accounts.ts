@@ -88,13 +88,20 @@ export async function ensureAccount(input: {
  * Einmal-Anmeldelink für ein Konto, das diese App verknüpft hat (nie für fremde Konten).
  * Gespeichert ist nur der Hash; der Link gilt 5 Minuten und einmal.
  */
-export async function issueLoginLink(app: AccountApp, accountId: string, next: string | null | undefined): Promise<string | null> {
+export async function issueLoginLink(
+  app: AccountApp,
+  accountId: string,
+  next: string | null | undefined,
+): Promise<string | null | "banned"> {
   const [linked] = await db()
-    .select({ userId: appAccount.userId })
+    .select({ userId: appAccount.userId, bannedAt: user.bannedAt })
     .from(appAccount)
+    .innerJoin(user, eq(user.id, appAccount.userId))
     .where(and(eq(appAccount.app, app), eq(appAccount.userId, accountId)))
     .limit(1);
   if (!linked) return null;
+  // Gesperrte Konten bekommen keinen Anmeldelink (die Anmeldung selbst würde ohnehin abgelehnt)
+  if (linked.bannedAt) return "banned";
   const token = randomBytes(32).toString("base64url");
   await db().delete(appLoginToken).where(lt(appLoginToken.expiresAt, new Date()));
   await db()

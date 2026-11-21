@@ -56,9 +56,14 @@ const configSchema = z.object({
           z.string(),
           z.object({
             period: z.enum(["day", "month"]),
-            budget: z.number().positive(),
-            tasks: z.array(z.string()).min(1),
+            // 0 und keine Tasks = gesperrt (z. B. Konto in der App gesperrt)
+            budget: z.number().nonnegative(),
+            tasks: z.array(z.string()),
             priority: z.enum(["high", "low"]).default("high"),
+            /** Eigene Meldungen dieses Tarifs statt der gemeinsamen (z. B. „Konto gesperrt“) */
+            messages: z
+              .object({ task_not_in_tier: z.string().optional(), quota_exhausted: z.string().optional() })
+              .optional(),
           }),
         ),
         messages: z

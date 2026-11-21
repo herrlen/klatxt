@@ -20,5 +20,6 @@ export async function POST(req: Request) {
   if (!sameSecret(bearer(req), accountAppSettings(app).secret)) return err(401, "invalid_client", "App nicht bekannt.");
   const url = await issueLoginLink(app, account_id, next);
   if (!url) return err(404, "unknown_account", "Das Konto ist mit dieser App nicht verknüpft.");
+  if (url === "banned") return err(403, "account_banned", "Dieses Klatxt-Konto ist gesperrt.");
   return Response.json({ url }, { headers: { "cache-control": "no-store" } });
 }
