@@ -41,7 +41,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
         { status: 422 },
       );
     }
-    const next = `${(set.instructions ?? p.instructions).trimEnd()}${p.instructions.trim() ? "\n" : ""}- ${line}`;
+    const base = (set.instructions ?? p.instructions).trimEnd();
+    const next = `${base}${base ? "\n" : ""}- ${line}`;
     if (next.length > MAX_INSTRUCTIONS) {
       return Response.json(
         { error: { code: "too_long", message: `Die Projektanweisungen wären länger als ${MAX_INSTRUCTIONS} Zeichen.` } },

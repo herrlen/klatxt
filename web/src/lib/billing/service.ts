@@ -8,7 +8,7 @@ import { forgetTenant, setTier } from "@/lib/gateway";
 import { buttonMail, sendMail } from "@/lib/mail";
 import { decide, type SubRow } from "./logic";
 import { mollie } from "./mollie";
-import { description, euro, PLAN_LABEL, PLAN_RANK, PRICES, prorate, type Interval, type Plan } from "./plans";
+import { currentPeriodStart, description, euro, PLAN_LABEL, PLAN_RANK, PRICES, prorate, type Interval, type Plan } from "./plans";
 import { recipientText } from "./profile-rules";
 import type { BillingProvider } from "./provider";
 
@@ -171,7 +171,8 @@ export async function processPayment(paymentId: string): Promise<string> {
           subscriptionId: s.id,
           provider: provider.name,
           kind: "recurring",
-          description: description(s.plan, s.interval),
+          // Eine vorgemerkte Herabstufung gilt ab dieser Zahlung – die Rechnung nennt den neuen Tarif.
+          description: description(s.nextPlan ?? s.plan, s.interval),
           amountCents: p.amountCents,
           status: "open",
         })
@@ -291,7 +292,9 @@ export async function previewPlanChange(userId: string, to: Plan, now = new Date
   if (open) return { kind: "error", status: 409, message: "Ein Wechsel ist schon unterwegs – sobald die Zahlung bestätigt ist, gilt der neue Tarif." };
   const newPriceCents = PRICES[to][s.interval];
   if (PLAN_RANK[to] > PLAN_RANK[s.plan]) {
-    const amountCents = prorate(PRICES[s.plan][s.interval], newPriceCents, s.periodStart, s.periodEnd, now);
+    // Anteil am laufenden Zeitraum – nicht an der ganzen Abo-Dauer (periodStart ist der Abo-Beginn).
+    const from = currentPeriodStart(s.periodStart, s.periodEnd, s.interval);
+    const amountCents = prorate(PRICES[s.plan][s.interval], newPriceCents, from, s.periodEnd, now);
     return { kind: "upgrade", from: s.plan, to, amountCents, until: s.periodEnd, newPriceCents, interval: s.interval };
   }
   return { kind: "downgrade", from: s.plan, to, at: s.periodEnd, newPriceCents, interval: s.interval };
@@ -402,12 +405,14 @@ export async function resumeSubscription(userId: string): Promise<{ ok: true; ne
   if (!cust || !(await provider.hasCustomer(cust.customerId))) {
     return { ok: false, message: "Dein Abo lässt sich nicht fortsetzen. Buch nach dem Ende des Zeitraums einfach neu." };
   }
+  // Eine vorgemerkte Herabstufung bleibt bestehen: abgebucht wird ab dem nächsten Zeitraum ihr Preis.
+  const nextPlan = s.nextPlan ?? s.plan;
   const providerSubscriptionId = await provider.createSubscription({
     customerId: cust.customerId,
-    amountCents: PRICES[s.plan][s.interval],
+    amountCents: PRICES[nextPlan][s.interval],
     interval: s.interval,
     startDate: ymd(s.periodEnd),
-    description: `${description(s.plan, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
+    description: `${description(nextPlan, s.interval)} – seit ${ymd(s.periodStart ?? now)}`,
     webhookUrl: webhookUrl(),
     metadata: { userId, subscriptionId: s.id },
     idempotencyKey: `klatxt-resume-${s.id}-${(s.canceledAt ?? now).getTime()}`,

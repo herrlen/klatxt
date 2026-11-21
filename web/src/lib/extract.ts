@@ -76,10 +76,11 @@ export async function extractText(name: string, data: Buffer): Promise<{ kind: F
   } catch {
     throw new ExtractError("Die Datei ließ sich nicht lesen. Ist sie beschädigt oder passwortgeschützt?");
   }
-  // Steuerzeichen entfernen, Leerzeilen zusammenfassen
+  // Steuerzeichen entfernen, Leerzeilen zusammenfassen. Der Seitenvorschub (\f) bleibt bei PDFs
+  // stehen – an ihm erkennt die Dateisuche die Seiten („Seite 3“ als Quelle).
   const text = raw
     .replace(/\r\n?/g, "\n")
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .replace(kind === "pdf" ? /[\u0000-\u0008\u000b\u000e-\u001f\u007f]/g : /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

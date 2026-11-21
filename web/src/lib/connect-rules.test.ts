@@ -21,6 +21,9 @@ describe("Server-zu-Server-Regeln", () => {
     expect(safeNext("/\\evil.de")).toBe("/");
     expect(safeNext("https://evil.de")).toBe("/");
     expect(safeNext(null)).toBe("/");
+    // Browser streichen Tab und Zeilenumbruch: „/\t/evil.de“ wird zu „//evil.de“.
+    for (const bad of ["/\t/evil.de", "/\n/evil.de", "/\r/evil.de", "/ /evil.de", "/a\\b", "/\u0000x"]) expect(safeNext(bad)).toBe("/");
+    expect(safeNext("/tarife?abo=1#x")).toBe("/tarife?abo=1#x");
   });
 
   it("hasht stabil", () => {

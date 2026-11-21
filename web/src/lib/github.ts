@@ -1,5 +1,6 @@
 import "server-only";
-import { gunzipSync } from "node:zlib";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { githubConnection, project, projectFile } from "@/db/schema";
@@ -12,7 +13,31 @@ import { deriveKey, open, seal } from "@/lib/secret-box";
 const API = "https://api.github.com";
 /** Gepacktes Repo höchstens so groß herunterladen bzw. entpacken */
 const MAX_TARBALL = 40 * 1024 * 1024;
-const MAX_UNPACKED = 250 * 1024 * 1024;
+// Entpackt liegt das Repo ganz im Arbeitsspeicher; der Container hat 384 MB.
+const MAX_UNPACKED = 120 * 1024 * 1024;
+const gunzipAsync = promisify(gunzip);
+
+/** Antwort lesen, aber nach `max` Bytes abbrechen – auch ohne content-length. */
+async function readCapped(res: Response, max: number): Promise<Buffer | null> {
+  if (!res.body) return Buffer.alloc(0);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+// Ein Import zugleich je Prozess: jeder hält bis zu 160 MB (gepackt + entpackt).
+const importGate = ((globalThis as typeof globalThis & { __klatxtRepoImport?: { busy: boolean } }).__klatxtRepoImport ??= { busy: false });
 
 export class GithubError extends Error {
   constructor(
@@ -155,6 +180,18 @@ const notFoundText = (repo: string, token: string | null) =>
  * Ohne Änderung seit dem letzten Einlesen passiert nichts (spart das Neu-Einbetten).
  */
 export async function importRepo(userId: string, projectId: string, repo: string, ref?: string | null): Promise<ImportResult> {
+  if (importGate.busy) {
+    throw new GithubError(429, "busy", "Gerade wird schon ein Repo eingelesen. Bitte versuch es in einer Minute noch einmal.");
+  }
+  importGate.busy = true;
+  try {
+    return await importRepoNow(userId, projectId, repo, ref);
+  } finally {
+    importGate.busy = false;
+  }
+}
+
+async function importRepoNow(userId: string, projectId: string, repo: string, ref?: string | null): Promise<ImportResult> {
   const token = await userToken(userId);
   const info = await gh(`/repos/${repo}`, token);
   if (!info.ok) fail(info, notFoundText(repo, token));
@@ -189,11 +226,12 @@ export async function importRepo(userId: string, projectId: string, repo: string
   const tar = await gh(`/repos/${meta.full_name}/tarball/${sha}`, token, { signal: AbortSignal.timeout(120_000) });
   if (!tar.ok) fail(tar, notFoundText(meta.full_name, token));
   if (Number(tar.headers.get("content-length") ?? 0) > MAX_TARBALL) throw tooBig();
-  const packed = Buffer.from(await tar.arrayBuffer());
-  if (packed.length > MAX_TARBALL) throw tooBig();
+  const packed = await readCapped(tar, MAX_TARBALL);
+  if (!packed) throw tooBig();
   let entries;
   try {
-    entries = parseTar(gunzipSync(packed, { maxOutputLength: MAX_UNPACKED }));
+    // Asynchron: das Entpacken hält sonst alle anderen Anfragen (auch laufende Antworten) an.
+    entries = parseTar(await gunzipAsync(packed, { maxOutputLength: MAX_UNPACKED }));
   } catch {
     throw tooBig();
   }

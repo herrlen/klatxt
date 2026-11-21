@@ -73,7 +73,7 @@ async function startJobs(sql: postgres.Sql) {
     if (!gw || !token) return;
     try {
       const r = await billingSweep(sql, { url: gw, token });
-      if (r.ended > 0 || r.stale > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
+      if (r.ended > 0 || r.stale > 0 || r.failed > 0) console.log(JSON.stringify({ event: "billing.sweep", ...r }));
     } catch (err) {
       console.error(JSON.stringify({ event: "billing.sweep_failed", error: (err as Error).name, message: (err as Error).message.slice(0, 200) }));
     }

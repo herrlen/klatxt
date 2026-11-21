@@ -55,3 +55,12 @@ describe("secret-box", () => {
     expect(open(key, "kaputt")).toBeNull();
   });
 });
+
+describe("safeRelPath: Systemordner", () => {
+  it("sperrt .git und Ähnliches in jeder Schreibweise", () => {
+    for (const bad of [".GIT/hooks/pre-commit", ".git./config", "a/.Git /x", ".github/workflows/x.yml", ".husky/pre-commit", ".vscode/tasks.json", ".envrc", ".npmrc", "sub/.ssh/authorized_keys", "datei."]) {
+      expect(safeRelPath(bad), bad).toBeNull();
+    }
+    for (const ok of [".gitignore", ".env.example", "src/.eslintrc.json", ".prettierrc"]) expect(safeRelPath(ok), ok).toBe(ok);
+  });
+});

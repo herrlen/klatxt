@@ -47,6 +47,21 @@ export function addInterval(start: Date, interval: Interval): Date {
   return d;
 }
 
+/**
+ * Beginn des laufenden bezahlten Zeitraums. `start` ist der Abo-Beginn und bleibt über alle
+ * Verlängerungen stehen (er ist der Anker fürs Monatskontingent); `end` rückt mit jeder Zahlung
+ * weiter. Der laufende Zeitraum ist also der letzte Schritt vor `end`.
+ */
+export function currentPeriodStart(start: Date, end: Date, interval: Interval): Date {
+  let cur = start;
+  for (let i = 0; i < 1200; i++) {
+    const next = addInterval(cur, interval);
+    if (next >= end) break;
+    cur = next;
+  }
+  return cur;
+}
+
 /** Rang zum Vergleichen (höher = größerer Tarif) */
 export const PLAN_RANK: Record<Plan, number> = { pro: 1, max: 2, business: 3 };
 

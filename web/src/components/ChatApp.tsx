@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { CHOICES, labelOf, MODELS, type Choice, type Mode } from "@/lib/models";
 import { MEMORY_MAX_CHARS, normalizeMemory, pruefeEintrag } from "@/lib/memory-rules";
 import { TIER_LABEL } from "@/lib/billing/plans";
@@ -102,6 +102,10 @@ export function ChatApp(props: Props) {
     props.conversation ? props.conversation.retentionDays : props.defaultRetention,
   );
   const abortRef = useRef<AbortController | null>(null);
+  const convIdRef = useRef(convId);
+  useEffect(() => {
+    convIdRef.current = convId;
+  }, [convId]);
   const endRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const folder = useLocalFolder(props.project?.id ?? null);
@@ -119,9 +123,31 @@ export function ChatApp(props: Props) {
     }
   }, []);
 
+  // Mitlaufen nur, solange die Person am Ende steht. Wer beim Streamen nach oben scrollt, um etwas
+  // nachzulesen, wird nicht bei jedem Wort wieder nach unten gezogen.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const stickRef = useRef(true);
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  };
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: streaming ? "auto" : "smooth", block: "end" });
+    if (stickRef.current) endRef.current?.scrollIntoView({ behavior: streaming ? "auto" : "smooth", block: "end" });
   }, [messages, notice, streaming]);
+
+  // „Zurück“ im Browser: Die Adresse wechselt ohne Neuladen (pushState/replaceState unten) – ohne
+  // diesen Abgleich stünde eine andere Unterhaltung in der Adresszeile als auf dem Bildschirm.
+  useEffect(() => {
+    const onPop = () => {
+      const shown = convIdRef.current ? `/c/${convIdRef.current}` : null;
+      const path = window.location.pathname;
+      // Nur Chat-Adressen; andere Seiten (Konto, Tarife) lädt der Router selbst.
+      const mismatch = path.startsWith("/c/") ? path !== shown : path === "/" && shown !== null;
+      if (mismatch) window.location.reload();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     document.title = title ? `${title} – Klatxt` : "Klatxt – KI, betrieben in Deutschland";
@@ -247,6 +273,10 @@ export function ChatApp(props: Props) {
     const placeholder: UiMessage = { id: `pending-${Date.now()}`, role: "assistant", content: "", status: "streaming" };
     const localQuestion: UiMessage = { id: `local-${Date.now()}`, role: "user", content: text ?? "" };
     const before = messages;
+    // Neu erzeugen: Der Server löscht die alte Antwort erst, wenn die neue gespeichert ist.
+    // Kommt keine, zeigen wir die alte wieder.
+    const replaced = opts.regenerate && before.at(-1)?.role === "assistant" ? before.at(-1)! : null;
+    stickRef.current = true;
     setMessages((list) => {
       let next = list;
       if (opts.regenerate && next.at(-1)?.role === "assistant") next = next.slice(0, -1);
@@ -257,7 +287,11 @@ export function ChatApp(props: Props) {
 
     const patch = (fn: (m: UiMessage) => UiMessage) =>
       setMessages((list) => list.map((m) => (m.id === placeholder.id ? fn(m) : m)));
-    const drop = () => setMessages((list) => list.filter((m) => m.id !== placeholder.id));
+    const drop = () =>
+      setMessages((list) => {
+        const rest = list.filter((m) => m.id !== placeholder.id);
+        return replaced && !rest.some((m) => m.id === replaced.id) ? [...rest, replaced] : rest;
+      });
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -356,16 +390,16 @@ export function ChatApp(props: Props) {
       }
       parser.end();
     } catch (err) {
-      if ((err as Error).name === "AbortError") {
-        setMessages((list) =>
-          list
-            .map((m) => (m.id === placeholder.id ? { ...m, status: "stopped" as const } : m))
-            .filter((m) => !(m.id === placeholder.id && !m.content)),
-        );
-      } else {
-        setNotice({ code: "error", message: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal." });
-        drop();
-      }
+      const aborted = (err as Error).name === "AbortError";
+      if (!aborted) setNotice({ code: "error", message: "Die Verbindung ist abgebrochen. Bitte versuche es noch einmal." });
+      // Was schon angekommen ist, bleibt stehen (der Server speichert es als abgebrochen);
+      // ohne ein Wort verschwindet der Platzhalter.
+      setMessages((list) => {
+        const got = list.find((m) => m.id === placeholder.id)?.content;
+        if (got) return list.map((m) => (m.id === placeholder.id ? { ...m, status: "stopped" as const } : m));
+        const rest = list.filter((m) => m.id !== placeholder.id);
+        return replaced && !rest.some((m) => m.id === replaced.id) ? [...rest, replaced] : rest;
+      });
     } finally {
       abortRef.current = null;
       setStreaming(false);
@@ -542,7 +576,7 @@ export function ChatApp(props: Props) {
           <Quota usage={usage} />
         </header>
 
-        <div className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
             {messages.length === 0 && (
               <div className="mt-[12vh] flex flex-col items-center gap-6 text-center">
@@ -641,11 +675,7 @@ export function ChatApp(props: Props) {
                       <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(m.content)}>
                         Kopieren
                       </button>
-                      {mode === "code" && codeFiles(m.content).length > 1 && (
-                        <button type="button" className="underline" onClick={() => void saveAll(m.content)}>
-                          Alle {codeFiles(m.content).length} Dateien speichern
-                        </button>
-                      )}
+                      {mode === "code" && <SaveAllButton text={m.content} onSave={saveAll} />}
                       {!ephemeral && (
                         <button type="button" className="underline" onClick={() => startMerken(m)}>
                           Merken
@@ -772,3 +802,13 @@ function Quota({ usage }: { usage: UiUsage }) {
   );
 }
 
+/** „Alle n Dateien speichern“ – die Codeblöcke werden nur gezählt, wenn sich der Text ändert. */
+const SaveAllButton = memo(function SaveAllButton({ text, onSave }: { text: string; onSave: (markdown: string) => Promise<void> }) {
+  const count = useMemo(() => codeFiles(text).length, [text]);
+  if (count < 2) return null;
+  return (
+    <button type="button" className="underline" onClick={() => void onSave(text)}>
+      Alle {count} Dateien speichern
+    </button>
+  );
+});

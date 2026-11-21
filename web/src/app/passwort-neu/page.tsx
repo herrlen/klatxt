@@ -28,7 +28,9 @@ export default function NewPasswordPage() {
     setError(
       res.code === "INVALID_TOKEN"
         ? "Der Link ist ungültig oder abgelaufen. Fordere bitte einen neuen an."
-        : "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+        : res.status === 0
+          ? "Keine Verbindung zum Server. Bitte prüfe dein Netz und versuche es noch einmal."
+          : "Das hat nicht geklappt. Bitte versuche es noch einmal.",
     );
   }
 

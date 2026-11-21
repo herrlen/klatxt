@@ -1,13 +1,25 @@
 // Code-Bereich: Dateipfad eines Codeblocks erkennen und prüfen, bevor er in den lokalen Ordner geht.
 // Rein, ohne Browser – damit testbar.
 
-/** Relativer Pfad ohne „..“, ohne absolute Teile und ohne versteckte Systemordner wie .git. */
+/**
+ * Ordner und Dateien, die Werkzeuge von selbst ausführen oder die Zugangsdaten tragen: ein Codeblock
+ * aus einer Antwort (und damit womöglich aus einer Webseite oder einem Repo) darf dort nichts ablegen.
+ */
+const BLOCKED = new Set([
+  ".git", ".github", ".gitlab", ".husky", ".vscode", ".idea", ".devcontainer", ".ssh", ".aws", ".gnupg",
+  ".envrc", ".npmrc", ".yarnrc", ".yarnrc.yml", ".pnpmfile.cjs", ".netrc", ".gitconfig", ".gitmodules",
+]);
+
+/** Relativer Pfad ohne „..“, ohne absolute Teile und ohne Systemordner wie .git (in jeder Schreibweise). */
 export function safeRelPath(input: string): string | null {
   const p = input.trim().replace(/\\/g, "/").replace(/^\.\//, "");
   if (!p || p.length > 300 || p.startsWith("/") || /^[a-z]:/i.test(p)) return null;
   const parts = p.split("/");
   for (const s of parts) {
-    if (!s || s === "." || s === ".." || s === ".git" || /[\u0000-\u001f<>:"|?*]/.test(s)) return null;
+    if (!s || s === "." || s === ".." || /[\u0000-\u001f<>:"|?*]/.test(s)) return null;
+    // macOS und Windows unterscheiden keine Groß-/Kleinschreibung; Windows streicht Punkte und Leerzeichen am Ende.
+    if (BLOCKED.has(s.toLowerCase().replace(/[. ]+$/, ""))) return null;
+    if (/[. ]$/.test(s)) return null;
   }
   return parts.join("/");
 }

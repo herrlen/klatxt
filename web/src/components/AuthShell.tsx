@@ -57,11 +57,17 @@ export function Alert({ kind = "warn", children }: { kind?: "warn" | "ok"; child
 export async function authPost(path: string, body: unknown): Promise<{ ok: boolean; status: number; code?: string }> {
   const { solveAltcha } = await import("@/lib/altcha-client");
   const token = await solveAltcha().catch(() => null);
-  const res = await fetch(`/api/auth${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    // Ohne Netz bliebe der Knopf sonst für immer auf „… lädt“ stehen.
+    return { ok: false, status: 0, code: "NETWORK" };
+  }
   if (res.ok) return { ok: true, status: res.status };
   const data = (await res.json().catch(() => ({}))) as { code?: string };
   return { ok: false, status: res.status, code: data.code };
