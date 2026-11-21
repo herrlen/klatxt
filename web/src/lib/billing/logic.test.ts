@@ -142,3 +142,13 @@ describe("Tarifwechsel (anteilig)", () => {
     expect(decide(upg({}), active, false, now).kind).toBe("renew");
   });
 });
+
+describe("Prüfung 21.11.: Checkout", () => {
+  it("aktiviert auch einen aufgeräumten Checkout, wenn die Zahlung doch noch eingeht", () => {
+    const stale = sub({ status: "ended", periodEnd: null });
+    expect(decide(pay({}), stale, false, now).kind).toBe("activate");
+    // ein Abo, das schon einmal lief, wird durch eine alte erste Zahlung nicht wieder aktiv
+    expect(decide(pay({}), sub({ status: "ended", periodEnd: new Date("2026-10-01T00:00:00Z") }), false, now).kind).toBe("ignore");
+    expect(decide(pay({}), stale, true, now).kind).toBe("ignore");
+  });
+});

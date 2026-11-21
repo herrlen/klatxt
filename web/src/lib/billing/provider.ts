@@ -45,6 +45,8 @@ export interface BillingProvider {
   }): Promise<{ id: string }>;
   /** Betrag und Beschreibung eines laufenden Abos ändern (gilt ab der nächsten Abbuchung) */
   updateSubscription(customerId: string, subscriptionId: string, opts: { amountCents: number; description: string }): Promise<void>;
+  /** Zahlung erstatten (z. B. doppelt bezahlter Checkout); gleicher Schlüssel → keine zweite Erstattung */
+  refundPayment(paymentId: string, amountCents: number, idempotencyKey: string): Promise<void>;
   /** Abo beenden; schon beendet → kein Fehler */
   cancelSubscription(customerId: string, subscriptionId: string): Promise<void>;
 }

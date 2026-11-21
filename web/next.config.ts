@@ -31,6 +31,9 @@ const csp = base
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Obergrenze für jeden Anfrage-Body (greift durch src/proxy.ts): 10 MB Datei plus Formular-Rahmen.
+  // Größeres wird abgeschnitten und von der Route abgelehnt – auch ohne content-length.
+  experimental: { proxyClientMaxBodySize: "11mb" },
   async headers() {
     const others = [
       { key: "X-Content-Type-Options", value: "nosniff" },

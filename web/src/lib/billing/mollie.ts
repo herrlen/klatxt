@@ -138,6 +138,9 @@ export function mollie(apiKey: string, fetchImpl: typeof fetch = fetch, apiUrl =
         description: o.description,
       });
     },
+    async refundPayment(paymentId, amountCents, idempotencyKey) {
+      await call("POST", `/payments/${encodeURIComponent(paymentId)}/refunds`, { amount: eur(amountCents) }, idempotencyKey);
+    },
     async cancelSubscription(customerId, subscriptionId) {
       try {
         await call("DELETE", `/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`);

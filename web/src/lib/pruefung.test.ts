@@ -55,3 +55,36 @@ describe("RateLimiter", () => {
     expect([l.take("a"), l.take("a"), l.take("a"), l.take("b")]).toEqual([true, true, false, true]);
   });
 });
+
+describe("Zip-Prüfung vor dem Entpacken", () => {
+  // Kleinstes Zip von Hand: ein Verzeichniseintrag mit angegebener Größe, dann das Verzeichnisende.
+  const zip = (declared: number, entries = 1) => {
+    const central = Buffer.alloc(46 + 1);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt32LE(declared, 24);
+    central.writeUInt16LE(1, 28);
+    const all = Buffer.concat(Array.from({ length: entries }, () => central));
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(entries, 10);
+    end.writeUInt32LE(all.length, 12);
+    end.writeUInt32LE(0, 16);
+    return Buffer.concat([all, end]);
+  };
+  it("liest echte Dateien und lehnt Bomben ab", async () => {
+    const { unzippedSize, zipIsSafe, MAX_UNZIPPED_BYTES } = await import("./zip-check");
+    for (const f of ["produkt.docx", "lager.xlsx"]) {
+      const buf = readFileSync(`test/fixtures/${f}`);
+      expect(unzippedSize(buf), f).toBeGreaterThan(buf.length / 2);
+      expect(zipIsSafe(buf), f).toBe(true);
+    }
+    expect(unzippedSize(zip(1000, 3))).toBe(3000);
+    expect(zipIsSafe(zip(MAX_UNZIPPED_BYTES + 1))).toBe(false);
+    expect(zipIsSafe(zip(0xffffffff))).toBe(false); // Zip64
+    expect(zipIsSafe(zip(40 * 1024 * 1024, 2))).toBe(false);
+    expect(zipIsSafe(Buffer.from("kein zip"))).toBe(false);
+  });
+  it("weist eine zu große Word-Datei mit verständlicher Meldung ab", async () => {
+    await expect(extractText("bombe.docx", zip(500 * 1024 * 1024))).rejects.toThrow(/entpackt zu groß/);
+  });
+});

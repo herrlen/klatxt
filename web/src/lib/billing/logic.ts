@@ -36,6 +36,8 @@ export type Action =
   | { kind: "ignore"; reason: string }
   /** Erste Zahlung bezahlt: Abo beim Anbieter anlegen (Start = Ende des ersten Zeitraums), Tarif freischalten */
   | { kind: "activate"; periodStart: Date; periodEnd: Date }
+  /** Erste Zahlung bezahlt, obwohl schon ein anderes Abo läuft (zweiter Checkout): nichts buchen, Geld zurück */
+  | { kind: "duplicate" }
   /** Erste Zahlung abgebrochen, abgelaufen oder fehlgeschlagen: Buchungsversuch beenden, nichts gebucht */
   | { kind: "abort" }
   /** Folgezahlung bezahlt: bezahlten Zeitraum verlängern */
@@ -80,7 +82,10 @@ export function decide(
       return sub.status === "pending" ? { kind: "abort" } : { kind: "ignore", reason: `erste Zahlung ${payment.status}` };
     }
     if (payment.status !== "paid") return { kind: "ignore", reason: `erste Zahlung ${payment.status}` };
-    if (alreadyPaid || sub.status !== "pending") return { kind: "ignore", reason: "schon aktiviert" };
+    // Auch ein aufgeräumter Checkout (ended, nie aktiv gewesen) wird aktiviert, wenn die Zahlung
+    // doch noch eingeht – etwa eine Überweisung nach mehr als 24 Stunden. Sonst wäre bezahlt, aber nichts gebucht.
+    const neverActive = sub.status === "pending" || (sub.status === "ended" && sub.periodEnd === null);
+    if (alreadyPaid || !neverActive) return { kind: "ignore", reason: "schon aktiviert" };
     const start = payment.paidAt ?? now;
     return { kind: "activate", periodStart: start, periodEnd: addInterval(start, sub.interval) };
   }

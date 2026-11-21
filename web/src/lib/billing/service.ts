@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { billingCustomer, billingPayment, billingProfile, billingSubscription, invoiceSeq } from "@/db/schema";
 import { env } from "@/lib/env";
@@ -99,6 +99,20 @@ export async function startCheckout(
       message: "Du hast schon ein Abo. Ein Wechsel geht, wenn das laufende Abo endet – kündige es dafür unter „Tarif & Abo“.",
     };
   }
+  // Ein früherer Buchungsversuch darf nicht neben einem neuen offen bleiben – sonst kann beides
+  // bezahlt werden und es liefen zwei Abos.
+  const open = await settlePendingCheckouts(provider, user.id);
+  if (open === "active") {
+    return { ok: false, status: 409, code: "has_subscription", message: "Deine Zahlung ist eingegangen – dein Abo läuft schon." };
+  }
+  if (open === "in_flight") {
+    return {
+      ok: false,
+      status: 409,
+      code: "payment_pending",
+      message: "Deine Zahlung von eben ist noch unterwegs. Sobald sie bestätigt ist, gilt dein Tarif – bitte buche nicht noch einmal.",
+    };
+  }
   let [cust] = await db().select().from(billingCustomer).where(eq(billingCustomer.userId, user.id)).limit(1);
   // Kunde aus dem Testmodus kennt Mollie live nicht (und umgekehrt): dann neu anlegen
   if (cust && !(await provider.hasCustomer(cust.customerId))) {
@@ -134,6 +148,38 @@ export async function startCheckout(
   });
   console.log(JSON.stringify({ event: "billing.checkout", plan, interval, test: provider.testMode }));
   return { ok: true, checkoutUrl: pay.checkoutUrl };
+}
+
+/**
+ * Offene Buchungsversuche (pending) vor einem neuen Checkout klären: bezahlt → aktivieren;
+ * Zahlung unterwegs → warten; sonst den Versuch beenden. Geht eine beendete Zahlung später doch
+ * noch ein, entscheidet processPayment (aktivieren oder – wenn schon ein Abo läuft – erstatten).
+ */
+async function settlePendingCheckouts(provider: BillingProvider, userId: string): Promise<"none" | "active" | "in_flight"> {
+  const pending = await db()
+    .select({ id: billingSubscription.id })
+    .from(billingSubscription)
+    .where(and(eq(billingSubscription.userId, userId), eq(billingSubscription.status, "pending")));
+  for (const sub of pending) {
+    const [pay] = await db()
+      .select({ id: billingPayment.id })
+      .from(billingPayment)
+      .where(and(eq(billingPayment.subscriptionId, sub.id), eq(billingPayment.kind, "first")))
+      .limit(1);
+    const status = pay ? (await provider.getPayment(pay.id)).status : "expired";
+    if (status === "paid") {
+      await processPayment(pay!.id);
+      if (await currentSubscription(userId)) return "active";
+      continue;
+    }
+    if (status === "pending" || status === "authorized") return "in_flight";
+    const now = new Date();
+    await db()
+      .update(billingSubscription)
+      .set({ status: "ended", endedAt: now, updatedAt: now })
+      .where(and(eq(billingSubscription.id, sub.id), eq(billingSubscription.status, "pending")));
+  }
+  return "none";
 }
 
 const nextInvoiceNumber = async (tx: Pick<ReturnType<typeof db>, "execute">, paidAt: Date) => {
@@ -181,15 +227,34 @@ export async function processPayment(paymentId: string): Promise<string> {
     }
     if (!row) return "unbekannte Zahlung";
 
+    // Eine Zahlung nach der anderen je Konto: Zwei erste Zahlungen (zwei Checkouts) sähen sonst
+    // gleichzeitig „noch kein Abo“ und würden beide aktiviert.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${row.userId}))`);
     const [s] = await tx.select().from(billingSubscription).where(eq(billingSubscription.id, row.subscriptionId)).for("update").limit(1);
     const sub: SubRow | null = s
       ? { id: s.id, userId: s.userId, plan: s.plan, interval: s.interval, status: s.status, providerSubscriptionId: s.providerSubscriptionId, periodEnd: s.periodEnd }
       : null;
     const now = new Date();
-    const action = decide(p, sub, row.status === "paid", now, row.kind);
+    let action = decide(p, sub, row.status === "paid", now, row.kind);
+    if (action.kind === "activate" && s) {
+      const [other] = await tx
+        .select({ id: billingSubscription.id })
+        .from(billingSubscription)
+        .where(
+          and(
+            eq(billingSubscription.userId, s.userId),
+            ne(billingSubscription.id, s.id),
+            inArray(billingSubscription.status, ["active", "canceled"]),
+            sql`(${billingSubscription.periodEnd} is null or ${billingSubscription.periodEnd} > now())`,
+          ),
+        )
+        .limit(1);
+      if (other) action = { kind: "duplicate" };
+    }
 
     // Zahlungszeile immer auf den Stand des Anbieters bringen; Rechnung beim ersten „bezahlt“
-    const newInvoice = p.status === "paid" && !row.invoiceNumber;
+    // Keine Rechnung für eine Zahlung, die gleich erstattet wird
+    const newInvoice = p.status === "paid" && !row.invoiceNumber && action.kind !== "duplicate";
     const invoiceNumber = newInvoice ? await nextInvoiceNumber(tx, p.paidAt ?? now) : row.invoiceNumber;
     // Firmendaten zum Zeitpunkt der Rechnung festhalten – spätere Änderungen ändern die Rechnung nicht
     let recipient = row.recipient;
@@ -223,6 +288,19 @@ export async function processPayment(paymentId: string): Promise<string> {
       after.push(() => setTier(s.userId, s.plan, action.periodStart));
       after.push(() => mailActivated(s.userId, s.plan, s.interval, action.periodEnd, invoiceNumber));
       return "aktiviert";
+    }
+    if (action.kind === "duplicate") {
+      await tx.update(billingSubscription).set({ status: "ended", endedAt: now, updatedAt: now }).where(eq(billingSubscription.id, s.id));
+      // Erstattung nach der Transaktion; scheitert sie, steht das laut im Log (dann von Hand bei Mollie).
+      after.push(async () => {
+        try {
+          await provider.refundPayment(p.id, p.amountCents, `klatxt-refund-${p.id}`);
+          console.log(JSON.stringify({ event: "billing.duplicate_refunded", payment: p.id }));
+        } catch (err) {
+          console.error(JSON.stringify({ event: "billing.refund_failed", payment: p.id, error: (err as Error).name }));
+        }
+      });
+      return "doppelt bezahlt – erstattet";
     }
     if (action.kind === "abort") {
       await tx.update(billingSubscription).set({ status: "ended", endedAt: now, updatedAt: now }).where(eq(billingSubscription.id, s.id));

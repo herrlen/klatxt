@@ -1,4 +1,5 @@
 import "server-only";
+import { zipIsSafe } from "@/lib/zip-check";
 import mammoth from "mammoth";
 import readXlsxFile from "read-excel-file/node";
 import { extractText as extractPdfText } from "unpdf";
@@ -67,14 +68,23 @@ export async function extractText(name: string, data: Buffer): Promise<{ kind: F
   if (data.length === 0) throw new ExtractError("Die Datei ist leer.");
   if (data.length > MAX_FILE_BYTES) throw new ExtractError("Die Datei ist größer als 10 MB.");
 
+  if ((kind === "docx" || kind === "xlsx") && !zipIsSafe(data)) {
+    throw new ExtractError("Die Datei ist entpackt zu groß oder beschädigt. Bitte speichere sie neu oder teile sie auf.");
+  }
+
   let raw: string;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     raw = await Promise.race([
       parse(kind, data),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS);
+      }),
     ]);
   } catch {
     throw new ExtractError("Die Datei ließ sich nicht lesen. Ist sie beschädigt oder passwortgeschützt?");
+  } finally {
+    clearTimeout(timer);
   }
   // Steuerzeichen entfernen, Leerzeilen zusammenfassen. Der Seitenvorschub (\f) bleibt bei PDFs
   // stehen – an ihm erkennt die Dateisuche die Seiten („Seite 3“ als Quelle).
