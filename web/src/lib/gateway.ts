@@ -2,6 +2,9 @@ import "server-only";
 import type { WebResult } from "@/lib/web-search";
 import { env } from "@/lib/env";
 import type { ChatMessage } from "@/lib/prompt";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { user } from "@/db/schema";
 
 /** Antwort des Gateways auf GET /v1/tenants/:id/usage */
 export type Usage = {
@@ -131,8 +134,24 @@ export async function usage(tenant: string): Promise<Usage> {
   return (await res.json()) as Usage;
 }
 
-/** Tarif setzen (Abo gebucht). anchor = Beginn des Abo-Monats für das Monatskontingent. */
+/** Tarif im Gateway für gesperrte Konten (gateway.yaml): nichts geht, auch nicht über emuchat */
+export const BANNED_TIER = "gesperrt";
+
+async function isBanned(tenant: string): Promise<boolean> {
+  const [u] = await db().select({ bannedAt: user.bannedAt }).from(user).where(eq(user.id, tenant)).limit(1);
+  return !!u?.bannedAt;
+}
+
+/**
+ * Tarif setzen (Abo gebucht). anchor = Beginn des Abo-Monats für das Monatskontingent.
+ * Ist das Konto gesperrt, bleibt es gesperrt – egal, was die Abrechnung gerade setzen will.
+ */
 export async function setTier(tenant: string, tier: string, anchor?: Date): Promise<void> {
+  if (tier !== BANNED_TIER && (await isBanned(tenant))) return putTier(tenant, BANNED_TIER);
+  return putTier(tenant, tier, anchor);
+}
+
+async function putTier(tenant: string, tier: string, anchor?: Date): Promise<void> {
   const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, env().GATEWAY_URL), {
     method: "PUT",
     headers: { ...headers(), "content-type": "application/json" },
@@ -142,8 +161,9 @@ export async function setTier(tenant: string, tier: string, anchor?: Date): Prom
   if (!res.ok) return fail(res);
 }
 
-/** Tarifzuordnung beim Gateway entfernen (Konto gelöscht oder Abo beendet → Free). */
+/** Tarifzuordnung beim Gateway entfernen (Konto gelöscht oder Abo beendet → Free). Gesperrt bleibt gesperrt. */
 export async function forgetTenant(tenant: string): Promise<void> {
+  if (await isBanned(tenant)) return putTier(tenant, BANNED_TIER);
   const res = await fetch(new URL(`/v1/tenants/${encodeURIComponent(tenant)}/tier`, env().GATEWAY_URL), {
     method: "DELETE",
     headers: headers(),

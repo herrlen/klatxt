@@ -10,6 +10,7 @@ import { ConnectionsPanel } from "./ConnectionsPanel";
 import { GithubPanel } from "./GithubPanel";
 import { env } from "@/lib/env";
 import { requireUser } from "@/lib/session";
+import { isAdminUser } from "@/lib/admin";
 import { AccountPanel } from "./AccountPanel";
 import { MemoryPanel } from "./MemoryPanel";
 import { BillingProfilePanel } from "./BillingProfilePanel";
@@ -41,6 +42,13 @@ export default async function KontoPage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
 
       <h1 className="text-2xl font-semibold">Konto &amp; Daten</h1>
+
+      {isAdminUser(user) && (
+        <Link href="/verwaltung" className="rounded-2xl border border-line bg-bubble p-5 hover:border-brand">
+          <span className="font-semibold">Verwaltung</span>
+          <span className="block text-sm text-muted">Konten, Anmeldungen, Abos – sperren und helfen</span>
+        </Link>
+      )}
 
       <section className="rounded-2xl border border-line bg-bubble p-5">
         <h2 className="font-semibold">Dein Konto</h2>

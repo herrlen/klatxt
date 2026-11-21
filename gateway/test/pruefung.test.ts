@@ -147,3 +147,20 @@ describe("SSE: usage", () => {
     expect(await read({ prompt_tokens: 7, completion_tokens: 3 })).toEqual({ prompt_tokens: 7, completion_tokens: 3 });
   });
 });
+
+describe("Tarif „gesperrt“", () => {
+  it("sperrt alles mit eigener Meldung, auch für Apps mit gemeinsamem Tarif", async () => {
+    const { klatxt, setTier, post } = setup();
+    expect((await setTier("bann", "gesperrt")).status).toBe(200);
+    const res = await klatxt("bann", { model: "fast", messages: [{ role: "user", content: "Hallo" }] });
+    expect(res.headers.get("x-gateway-blocked")).toBe("task_not_in_tier");
+    expect(JSON.stringify(await res.json())).toContain("gesperrt");
+    const emu = await post("/v1/chat", chat({ app: "emuchat", tenant_id: "bann", task: "fast" }), TOKENS.emuchat);
+    expect(emu.status).toBe(403);
+    expect((await emu.json()).error.message).toContain("gesperrt");
+    // Modelle der App bleiben die der anderen Tarife
+    const { app } = setup();
+    const models = await app.request("/openai/v1/models", { headers: { authorization: `Bearer ${TOKENS.klatxt}` } });
+    expect((await models.json()).data.length).toBeGreaterThan(0);
+  });
+});

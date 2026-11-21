@@ -64,6 +64,8 @@ services:
       GATEWAY_TOKEN: ${KLATXT_GATEWAY_TOKEN}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
       LEGAL_PAGES_LIVE: ${LEGAL_PAGES_LIVE:-false}
+      # Verwaltung (/verwaltung): E-Mail-Adressen mit Zugriff, kommagetrennt; leer = aus
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       # Verbundene Apps (docs/VERBUNDENE-APPS.md): emuchat; Geheimnis = KLATXT_CLIENT_SECRET in emuchat
       CONNECT_EMUCHAT_SECRET: ${CONNECT_EMUCHAT_SECRET:-}
       # Variante C: „Zurück zu emuchat“ nach dem Tarifwechsel (/tarife), Konten per /api/v1/apps/*

@@ -68,6 +68,15 @@ tiers:
       pro:      { period: month, budget: 5000000,   priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
       max:      { period: month, budget: 20000000,  priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
       business: { period: month, budget: 100000000, priority: high, tasks: [fast, assistant, german, quality, classify, embed, ocr, transcribe] }
+      # Von Len in der Verwaltung gesperrt: nichts geht, auch nicht über emuchat
+      gesperrt:
+        period: month
+        budget: 0
+        priority: low
+        tasks: []
+        messages:
+          task_not_in_tier: "Dein Klatxt-Konto ist gesperrt. Fragen dazu an hello@klatxt.de."
+          quota_exhausted: "Dein Klatxt-Konto ist gesperrt. Fragen dazu an hello@klatxt.de."
     messages:
       task_not_in_tier: "Dieses Modell ist in Klatxt Free nicht enthalten. Ab Klatxt Pro kannst du alle Modelle nutzen – oder wechsle zu „Klatxt Schnell“."
       quota_exhausted: "Dein Kontingent für diesen Monat ist aufgebraucht. Unter „Tarif & Abo“ bekommst du sofort mehr."

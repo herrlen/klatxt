@@ -39,6 +39,8 @@ const schema = z.object({
   SMTP_USER: z.string().default(""),
   SMTP_PASSWORD: z.string().default(""),
   MAIL_FROM: z.string().default("Klatxt <noreply@klatxt.de>"),
+  /** Verwaltung (/verwaltung): E-Mail-Adressen mit Zugriff, kommagetrennt. Leer = Verwaltung aus. */
+  ADMIN_EMAILS: z.string().default(""),
 });
 
 let cached: z.output<typeof schema> | undefined;
