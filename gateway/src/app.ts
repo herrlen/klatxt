@@ -6,7 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { renderAdmin, usageReport } from "./admin.js";
 import { BudgetGuard, limitsFor } from "./budget.js";
-import { monthStart } from "./month.js";
+import { monthKey, monthStart } from "./month.js";
 import { addMonths } from "./period.js";
 import { ResponseCache } from "./cache.js";
 import type { GatewayConfig, Kind, Priority } from "./config.js";
@@ -496,6 +496,25 @@ export function createApp(deps: AppDeps): Hono<Env> {
     if (!tenant || tenant.length > 200) throw new HttpError(400, "invalid_request", "Tenant fehlt oder ist zu lang");
     return tenant;
   };
+
+  /**
+   * Der laufende Monat für den Betreiber der App: Verbrauch aller Apps zusammen gegen
+   * MONTHLY_TOKEN_BUDGET und der Verbrauch der anfragenden App gegen ihr Monatsbudget (gewichtete
+   * Token). emuchat zeigt das in der Betreiber-Übersicht und warnt Owner, bevor das Gesamtbudget leer ist.
+   */
+  app.get("/v1/usage", async (c) => {
+    const appName = c.get("app");
+    const at = now();
+    const start = monthStart(at);
+    const usage = await deps.store.totals(start, appName, "", start, []);
+    const limits = limitsFor(deps.config, deps.globalBudget, appName, "");
+    return c.json({
+      month: monthKey(at),
+      resets_at: addMonths(start, 1).toISOString(),
+      global: { used: usage.global, budget: limits.global, exhausted: usage.global >= limits.global },
+      app: { used: usage.app, budget: limits.app ?? null },
+    });
+  });
 
   app.get("/v1/tenants/:tenant/usage", async (c) => {
     const appName = c.get("app");
