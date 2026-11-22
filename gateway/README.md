@@ -28,6 +28,7 @@ Hintergrundjob), sonst gilt der Standard des Tasks aus der Config.
 | `POST /v1/embed` | `{ app, tenant_id, input: string[] }` | OpenAI `embeddings` |
 | `POST /v1/transcribe` | `{ app, tenant_id, audio: base64, filename?, mime?, language? }` | `{ text, model, usage }` |
 | `POST /v1/ocr` | `{ app, tenant_id, file: base64, mime?, prompt? }` | `{ text, model, usage }` |
+| `GET /v1/usage` | – | laufender Monat (UTC): Verbrauch aller Apps gegen `MONTHLY_TOKEN_BUDGET`, Verbrauch der eigenen App gegen ihr Budget |
 | `GET /v1/tenants/:id/usage` | – | Tarif, Zeitraum, Verbrauch, Budget, Rest |
 | `PUT /v1/tenants/:id/tier` | `{ tier, anchor? }` | setzt den Tarif (nur Apps mit `tiers`, z. B. vom Billing-Dienst) |
 | `POST /openai/v1/chat/completions` | OpenAI-Format, `model` = Task, Header `x-tenant-id` | wie OpenAI, für LibreChat & Co. |
