@@ -1,7 +1,7 @@
 # ai-gateway
 
 Gemeinsamer Zugang zu **mittwald AI Hosting** für wawisys, emuchat, inhouseticket,
-wytboard und Klatxt. Die Apps sprechen nur mit dem Gateway, der mittwald-Schlüssel liegt
+wytboard, wanalyse und Klatxt. Die Apps sprechen nur mit dem Gateway, der mittwald-Schlüssel liegt
 nur hier. Das Gateway wählt das Modell nach `task`, hält das RPM-Limit für alle Apps
 gemeinsam ein, zählt den Verbrauch und setzt Budgets durch.
 
