@@ -1,0 +1,6 @@
+# chat.klatxt.de – RFC 9116. Gleicher Kontakt wie klatxt.de (deploy/website/.well-known/security.txt). Ablauf jährlich erneuern.
+Contact: mailto:hello@klatxt.de
+Expires: 2027-11-17T23:00:00Z
+Preferred-Languages: de, en
+Canonical: https://chat.klatxt.de/.well-known/security.txt
+# Policy: https://chat.klatxt.de/sicherheit  – eintragen, sobald /sicherheit nach Anwaltsfreigabe live ist (LEGAL_PAGES_LIVE)

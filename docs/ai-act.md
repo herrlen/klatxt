@@ -1,6 +1,6 @@
 # klatxt – Nachweis nach EU AI Act (K11)
 
-**Letzte Prüfung:** 15.11.2026 · **Geprüft von:** Len (Studio Luy UG) mit Claude Code ·
+**Letzte Prüfung:** 17.12.2026 (davor 15.11.2026) · **Geprüft von:** Len (Studio Luy UG) mit Claude Code ·
 **Grundlage:** `AI-ACT-PRUEFUNG.md` (Einordnung, Prüfmatrix, Entscheidungen) · **Keine Rechtsberatung** – Arbeitsstand für den Anwalt.
 
 Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Ausgabe** aktualisieren
@@ -56,9 +56,10 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 | K8 | Modell-Transparenz | ✅ (Entwurf) | E2: Basismodelle auf `/sicherheit` (`web/src/lib/transparenz.ts`), Oberfläche mit Klatxt-Namen |
 | K9 | Barrierefreiheit der Hinweise | ✅ | siehe K1; echter Text, keine Bilder |
 | K10 | Verbotene Nutzung in AGB | ✅ | Nutzungsbedingungen klatxt.de § 6 und emuchat-AGB § 5 (15.11.), Liste auf `/sicherheit` |
-| K12 | [Wortlaut aus AI-ACT-DATENSCHUTZ-CHECK – Dokument liegt nicht vor] | – | – |
-| K13 | [Wortlaut aus AI-ACT-DATENSCHUTZ-CHECK – Dokument liegt nicht vor] | – | – |
-| K11 | Dokumentation | ✅ | diese Datei |
+| K11 | Dokumentation | ✅ | diese Datei; Grundlagen und Quellen in Abschnitt 7 (17.12.) |
+| K12 | Erklären, woran man KI-Inhalte erkennt | ✅ (Entwurf) | `/sicherheit` „Woran du KI-Inhalte erkennst“: Header, Feld `kennzeichnung`/`klatxt.ai_generated`, Felder in JSON- und Markdown-Export (17.12., `web/src/app/sicherheit/page.tsx`); emuchat ebenso auf emuchat.de/sicherheit |
+| K13 | Einordnung Gegenrede-Modus | ✅ | Abschnitt 8 (17.12.) |
+| K14 | Vorsorge Altersprüfung | 🟡 Vorschlag | Abschnitt 9 (17.12.), kein Code |
 
 ### Angrenzend
 
@@ -90,7 +91,69 @@ Link auf die Nutzungsbedingungen, letzte Prüfung 15.11.2026). `security.txt`: h
 
 Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 18.11.2026: alles erfüllt – R1 (Meldeformular) live, E4 (Gegenrede) gebaut, E5 bestätigt am 15.11.2026.
 
-## 7. Quellen (nur verlinkt)
+## 7. Grundlagen und Quellen (nur verlinkt)
 
 - Leitlinien der Kommission zu Art. 50 KI-VO, C(2026) 7702 final vom 05.11.2026 (nicht bindend): https://digital-strategy.ec.europa.eu/en/news/commission-publishes-guidelines-transparency-obligations-providers-and-deployers-certain-ai-systems
-- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (10.06.2026): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
+- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (10.06.2026; am 08.07.2026 von der Kommission als angemessen bewertet): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
+- Leitlinien zu KI-Agenten (28.10.2026): zu prüfen, keine Primärquelle – [Link]
+
+Stützende Stellen in den Leitlinien zu Art. 50 (Nummern aus dem Dokument nachtragen, nicht geschätzt):
+
+| Punkt | Stelle in C(2026) 7702 final |
+|---|---|
+| K1 KI erkennbar (Art. 50 Abs. 1) | [Abschnitt nachtragen] |
+| K2 maschinenlesbare Kennzeichnung (Art. 50 Abs. 2) | [Abschnitt nachtragen] |
+| K4 veröffentlichte KI-Texte (Art. 50 Abs. 4) | Punkt 138 |
+| K12 Erklärung, woran man KI-Inhalte erkennt | [Abschnitt nachtragen] |
+
+**Verhaltenskodex nicht unterzeichnet.** Klatxt hat den Verhaltenskodex nicht unterzeichnet. Der Kodex ist freiwillig;
+die Pflicht aus Art. 50 Abs. 2 – Ausgaben maschinenlesbar und als KI-erzeugt erkennbar zu kennzeichnen – erfüllt Klatxt
+mit eigenen Mitteln: Header `X-AI-Generated`/`X-AI-Source-Type`, Feld `klatxt` bzw. `kennzeichnung` in jeder Antwort
+(auch beim Streaming) und Kennzeichnung in allen Exporten, jeweils mit dem IPTC-Wert `trainedAlgorithmicMedia` und ohne
+unsichtbare Zeichen im Text (K2). Ob das dem Stand der Technik nach dem Kodex genügt, ist der offene Abgleich unter K2.
+[Bewertung durch den Anwalt]
+
+## 8. Einordnung Gegenrede-Modus (Agent mit Websuche)
+
+Stand 17.12.2026, geprüft am Code (`web/src/app/api/chat/route.ts`, `web/src/lib/prompt.ts`, `web/src/lib/web-search.ts`).
+
+- **KI-System nach Art. 3 Nr. 1 KI-VO**, wie der übrige Chat. Die Gegenrede ist ein Modus desselben Systems (anderer
+  System-Prompt `GEGENREDE_PROMPT`: These, was stimmt, 3–5 Gegenargumente, Fazit), kein eigenes Modell.
+- **Begrenztes Risiko:** Transparenzpflichten nach Art. 50; kein Anwendungsfall aus Anhang III, keine verbotene Praxis
+  nach Art. 5 (keine Gegenrede gegen Privatpersonen, keine Dringlichkeit, keine Ausnutzung).
+- **Kein GPAI-Anbieter:** Klatxt nutzt fremde offene Modelle über mittwald AI Hosting und trainiert oder verändert keine
+  Modelle; Klatxt ist Anbieter des KI-Systems, nicht des Modells.
+- **Werkzeuge:** nur Suchaufrufe über das Gateway (`POST /v1/search`, eigene SearXNG-Instanz, Fireball und Qwant).
+  Genau genommen entscheidet nicht das Modell über die Suche, sondern die App – mit dem Schalter „Web“ oder bei Fragen
+  nach aktuellen Daten (`needsWebSearch`), höchstens eine Suche je Nachricht, keine Werkzeugschleife. Ein Hilfsmodell
+  (Task `classify`) formuliert bei längeren Unterhaltungen nur die Suchanfrage. Der Modus schreibt nichts, verschickt
+  nichts und handelt nicht außerhalb des Chats. Die Gegenrede schaltet die Suche nicht selbst ein; ohne Treffer nennt
+  das Modell keine Quellen (Prompt).
+- **Transparenz:** K1 (Hinweis im Chat, zusätzlich „kennzeichne ihn als ‚mit KI erstellt‘“, solange der Modus an ist),
+  K2 (Kennzeichnung der Antworten), K5 (keine Manipulation).
+- Leitlinien zu KI-Agenten (28.10.2026): zu prüfen, keine Primärquelle.
+
+## 9. Vorsorge KIDS Act (Vorschlag, frühestens 2028)
+
+Nur Bericht, kein Code. Stand 17.12.2026.
+
+**Heute:**
+- **klatxt:** Selbstauskunft bei der Registrierung – Checkbox „Ich bin mindestens 16 Jahre alt.“
+  (`web/src/app/registrieren/SignupForm.tsx:89`), serverseitig erzwungen im Auth-Hook vor `/sign-up/email`
+  (`web/src/lib/auth.ts`, `confirmAge`). Gespeichert wird kein Geburtsdatum.
+- **emuchat:** keine Abfrage im Code. „AI Chat darfst du ab 16“ steht nur in den AGB (`apps/web/src/app/agb/page.tsx`).
+  Das Klatxt-Konto für die KI legt emuchat beim Login automatisch an – ohne die Bestätigung, die klatxt bei der eigenen
+  Registrierung verlangt. [Entscheidung Len: Bestätigung „mindestens 16“ auch in emuchat abfragen, z. B. beim ersten
+  Öffnen von AI Chat?]
+
+**Wo sich später eine datensparsame Altersprüfung einhängen ließe:**
+- **Eine Stelle für beide:** Alle KI-Nutzung läuft über das Klatxt-Konto. Ein Merkmal „Alter geprüft“ am Klatxt-Konto
+  (z. B. `age_verified_at` und `age_method`, ohne Geburtsdatum) gälte damit auch für emuchat und andere angebundene Apps.
+- **klatxt:** im selben Auth-Hook, der heute `confirmAge` prüft – die Checkbox würde durch einen Nachweis ersetzt.
+- **Bestehende Konten:** beim nächsten Login bzw. beim ersten KI-Aufruf (Web: `/api/chat`; Gateway: Tarifprüfung vor
+  jeder Anfrage).
+- **Nachweis:** z. B. die EUDI-Wallet mit einem Altersnachweis „über 16“ bzw. „über 18“, der nur dieses eine Merkmal
+  offenlegt; gespeichert würde nur Ergebnis, Methode und Datum. [Technik und Verfügbarkeit prüfen, sobald die Wallet
+  in Deutschland ausgegeben wird]
+- Kein neuer Drittdienst ohne Lens Entscheidung.
+
