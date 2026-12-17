@@ -1,6 +1,6 @@
 # klatxt – Nachweis nach EU AI Act (K11)
 
-**Letzte Prüfung:** 15.11.2026 · **Geprüft von:** Len (Studio Luy UG) mit Claude Code ·
+**Letzte Prüfung:** 17.12.2026 (davor 15.11.2026) · **Geprüft von:** Len (Studio Luy UG) mit Claude Code ·
 **Grundlage:** `AI-ACT-PRUEFUNG.md` (Einordnung, Prüfmatrix, Entscheidungen) · **Keine Rechtsberatung** – Arbeitsstand für den Anwalt.
 
 Diese Datei bei **jedem neuen Modell, neuen Modus oder neuer Funktion mit KI-Ausgabe** aktualisieren
@@ -90,7 +90,24 @@ Link auf die Nutzungsbedingungen, letzte Prüfung 15.11.2026). `security.txt`: h
 
 Go nur, wenn K1, K2, K4, K10, R1–R4 ✅ und E1–E5 entschieden. Stand 18.11.2026: alles erfüllt – R1 (Meldeformular) live, E4 (Gegenrede) gebaut, E5 bestätigt am 15.11.2026.
 
-## 7. Quellen (nur verlinkt)
+## 7. Grundlagen und Quellen (nur verlinkt)
 
 - Leitlinien der Kommission zu Art. 50 KI-VO, C(2026) 7702 final vom 05.11.2026 (nicht bindend): https://digital-strategy.ec.europa.eu/en/news/commission-publishes-guidelines-transparency-obligations-providers-and-deployers-certain-ai-systems
-- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (10.06.2026): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
+- Verhaltenskodex zur Kennzeichnung KI-erzeugter Inhalte (10.06.2026; am 08.07.2026 von der Kommission als angemessen bewertet): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
+- Leitlinien zu KI-Agenten (28.10.2026): zu prüfen, keine Primärquelle – [Link]
+
+Stützende Stellen in den Leitlinien zu Art. 50 (Nummern aus dem Dokument nachtragen, nicht geschätzt):
+
+| Punkt | Stelle in C(2026) 7702 final |
+|---|---|
+| K1 KI erkennbar (Art. 50 Abs. 1) | [Abschnitt nachtragen] |
+| K2 maschinenlesbare Kennzeichnung (Art. 50 Abs. 2) | [Abschnitt nachtragen] |
+| K4 veröffentlichte KI-Texte (Art. 50 Abs. 4) | Punkt 138 |
+| K12 Erklärung, woran man KI-Inhalte erkennt | [Abschnitt nachtragen] |
+
+**Verhaltenskodex nicht unterzeichnet.** Klatxt hat den Verhaltenskodex nicht unterzeichnet. Der Kodex ist freiwillig;
+die Pflicht aus Art. 50 Abs. 2 – Ausgaben maschinenlesbar und als KI-erzeugt erkennbar zu kennzeichnen – erfüllt Klatxt
+mit eigenen Mitteln: Header `X-AI-Generated`/`X-AI-Source-Type`, Feld `klatxt` bzw. `kennzeichnung` in jeder Antwort
+(auch beim Streaming) und Kennzeichnung in allen Exporten, jeweils mit dem IPTC-Wert `trainedAlgorithmicMedia` und ohne
+unsichtbare Zeichen im Text (K2). Ob das dem Stand der Technik nach dem Kodex genügt, ist der offene Abgleich unter K2.
+[Bewertung durch den Anwalt]
