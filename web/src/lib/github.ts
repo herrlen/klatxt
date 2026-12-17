@@ -200,7 +200,9 @@ async function importRepoNow(userId: string, projectId: string, repo: string, re
   if (!validRef(branch)) throw new GithubError(400, "invalid_branch", "Diesen Branch-Namen kann Klatxt nicht lesen.");
   const shaRes = await gh(`/repos/${meta.full_name}/commits/${encodeURIComponent(branch)}`, token, { accept: "application/vnd.github.sha" });
   if (!shaRes.ok) fail(shaRes, `Den Branch „${branch}“ gibt es in „${meta.full_name}“ nicht.`);
-  const sha = (await shaRes.text()).trim().slice(0, 40);
+  const sha = (await shaRes.text()).trim();
+  // Der sha geht in den nächsten Pfad: nur einen echten Commit-Hash weiterverwenden.
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new GithubError(502, "upstream_error", "GitHub hat eine unerwartete Antwort geschickt. Bitte versuch es gleich noch einmal.");
 
   const [p] = await db().select().from(project).where(eq(project.id, projectId)).limit(1);
   if (p?.githubRepo === meta.full_name && p.githubBranch === branch && p.githubSha === sha) {

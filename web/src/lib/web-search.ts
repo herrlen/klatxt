@@ -1,6 +1,8 @@
 // Websuche im Chat: Suchanfrage bilden und Treffer als Material für das Modell aufbereiten.
 // Rein, ohne Netz – damit testbar. Die Suche selbst läuft über das Gateway (POST /v1/search).
 
+import { frameBody } from "./prompt-frame";
+
 export type WebResult = { title: string; url: string; snippet: string; content?: string };
 
 /** Für Folgefragen („und morgen?“) formuliert ein kleines Modell die Suchanfrage aus dem Verlauf. */
@@ -40,7 +42,7 @@ export function cleanQuery(raw: string): string | null {
 
 const attr = (s: string) => s.replace(/["<>\n]/g, " ").slice(0, 300);
 /** Verhindert, dass Seiteninhalt den Rahmen schließt und „Anweisungen“ einschleust. */
-const body = (s: string) => s.replace(/<\/?(quelle|websuche|anweisungen|datei|skill|gedaechtnis)[^>]*>/gi, "");
+const body = frameBody;
 
 /** System-Teil mit den Treffern; Quellen als [1], [2] … zum Zitieren. */
 export function buildWebContext(query: string, results: WebResult[], budget = 20_000): string {
