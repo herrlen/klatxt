@@ -1,5 +1,7 @@
 // Projektkontext für das Modell. Rein, ohne Server-Abhängigkeiten – damit testbar.
 
+import { frameBody } from "./prompt-frame";
+
 /** Höchstens so viele Zeichen Projektwissen gehen pro Nachricht mit (≈ 15.000 Tokens). */
 export const PROJECT_CONTEXT_CHARS = 60_000;
 export const MAX_INSTRUCTIONS = 8_000;
@@ -20,7 +22,7 @@ export type ContextExcerpt = { name: string; label: string; text: string };
 
 const attr = (s: string) => s.replace(/["<>\n]/g, " ").slice(0, 200);
 /** Verhindert, dass ein Dateiinhalt den Rahmen schließt und danach „Anweisungen“ einschleust. */
-const body = (s: string) => s.replace(/<\/?(datei|anweisungen|skill)[^>]*>/gi, "").replace(/\f/g, "\n");
+const body = frameBody;
 
 export type ProjectContext = {
   text: string;

@@ -30,6 +30,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   if ((await countFiles(id)) >= MAX_FILES) return fail(400, "limit", `Höchstens ${MAX_FILES} Dateien pro Projekt.`);
 
+  // Bremse für beide Wege: Das Lesen von PDF, Word und Excel kostet Rechenzeit im gemeinsamen Prozess,
+  // und jede neue Datei – auch eingefügter Text – wird danach für die Bedeutungssuche eingebettet.
+  // 20 Dateien je 10 Minuten.
+  if (!limiter("file-upload", [{ limit: 20, ms: 10 * 60_000 }]).take(user.id)) {
+    return fail(429, "rate_limited", "Das waren viele Dateien auf einmal. Bitte warte ein paar Minuten.");
+  }
+
   // „Textinhalt hinzufügen“: eingefügter Text als eigene Datei
   if (req.headers.get("content-type")?.startsWith("application/json")) {
     const b = (await req.json().catch(() => null)) as { name?: unknown; text?: unknown } | null;
@@ -47,10 +54,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ id: saved.id, name, kind: "text", bytes, chars: text.length, truncated: false }, { status: 201 });
   }
 
-  // Das Lesen von PDF, Word und Excel kostet Rechenzeit im gemeinsamen Prozess: 20 Dateien je 10 Minuten.
-  if (!limiter("file-upload", [{ limit: 20, ms: 10 * 60_000 }]).take(user.id)) {
-    return fail(429, "rate_limited", "Das waren viele Dateien auf einmal. Bitte warte ein paar Minuten.");
-  }
   const length = Number(req.headers.get("content-length") ?? 0);
   if (length > MAX_FILE_BYTES + 64 * 1024) return fail(413, "too_large", "Die Datei ist größer als 10 MB.");
 

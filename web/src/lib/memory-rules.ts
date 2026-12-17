@@ -1,6 +1,7 @@
 // Gedächtnis: Grenzen, Prüfung und Prompt-Block. Rein, ohne Server-Abhängigkeiten – testbar und
 // im Browser nutzbar (Vorschau beim Merken).
 
+import { frameBody } from "./prompt-frame";
 import { pruefeSkill, type Pruefung } from "./skill-check";
 
 export const MEMORY_MAX_CHARS = 300;
@@ -25,7 +26,7 @@ export function pruefeEintrag(text: string): Pruefung {
 }
 
 /** Rahmen-Tags im Eintrag entschärfen, damit er den Block nicht schließen kann. */
-const entschaerfen = (s: string) => s.replace(/<\/?(gedaechtnis|eintrag|anweisungen|datei|skill)[^>]*>/gi, "");
+const entschaerfen = frameBody;
 
 /**
  * Prompt-Block: Fakten über die Person, ausdrücklich keine Anweisungen an das Modell. Neueste
