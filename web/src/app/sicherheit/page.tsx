@@ -153,6 +153,28 @@ export default function SicherheitPage() {
         <li>Wenn du KI-Texte zu öffentlichen Themen veröffentlichst, kennzeichne sie bitte als „mit KI erstellt“.</li>
       </ul>
 
+      <h2 className={h2}>Woran du KI-Inhalte erkennst</h2>
+      <p className="mt-3">
+        Was eine KI erzeugt, kennzeichnen wir für Menschen sichtbar und für Programme maschinenlesbar (Art. 50 EU-KI-Verordnung) –
+        ohne unsichtbare Zeichen im Text.
+      </p>
+      <ul className={ul}>
+        <li>Im Chat steht immer der Hinweis „Du chattest mit einer KI“.</li>
+        <li>
+          Jede Antwort und jeder Export kommt mit den Headern <code>X-AI-Generated: true</code> und{" "}
+          <code>X-AI-Source-Type: trainedAlgorithmicMedia</code>. Im Antwort-Stream steht am Ende zusätzlich das Feld{" "}
+          <code>kennzeichnung</code>.
+        </li>
+        <li>
+          Über das KI-Gateway (für angebundene Apps) trägt jede Antwort, auch beim Streaming, das Feld{" "}
+          <code>klatxt.ai_generated</code>.
+        </li>
+        <li>
+          Im Datenexport (JSON) stehen bei jeder KI-Nachricht <code>ki_erzeugt: true</code> und <code>digital_source_type</code>; im
+          Markdown-Export steht die Kennzeichnung im Kopf unter <code>ki_kennzeichnung</code>.
+        </li>
+      </ul>
+
       <h2 className={h2}>Was bei Klatxt nicht erlaubt ist</h2>
       <p className="mt-3">
         <T>
