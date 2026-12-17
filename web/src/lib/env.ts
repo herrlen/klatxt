@@ -22,7 +22,7 @@ const schema = z.object({
   MOLLIE_API_KEY: z.string().default(""),
   /** Nur für lokale Tests gegen einen Nachbau; Live-Schlüssel nutzen immer api.mollie.com */
   MOLLIE_API_URL: z.string().default("https://api.mollie.com/v2"),
-  // Rechtstexte im Entwurf (/sicherheit, security.txt): erst nach Anwaltsfreigabe auf true
+  // Rechtstexte im Entwurf (/sicherheit): erst nach Anwaltsfreigabe auf true
   LEGAL_PAGES_LIVE: flag,
   // MATOMO_URL / MATOMO_SITE_ID liest src/lib/matomo.ts selbst (auch beim Bauen)
   // emuchat (Variante C, /api/v1/apps/*): gemeinsames Geheimnis (≥ 32 Zeichen); leer = kein Abgleich.

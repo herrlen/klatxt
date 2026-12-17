@@ -82,7 +82,8 @@ Legende: ✅ erfüllt · 🟡 teilweise/geplant · 🔴 fehlt · ⚠️ Entschei
 
 ## 5. Rechtstexte im Entwurf
 
-`/sicherheit` und `/.well-known/security.txt` sind in Produktion **aus** (`LEGAL_PAGES_LIVE=false` → 404).
+`/sicherheit` ist in Produktion **aus** (`LEGAL_PAGES_LIVE=false` → 404). `/.well-known/security.txt` ist eine statische Datei
+(`web/public/.well-known/security.txt`) und seit 17.12.2026 live; die Policy-Zeile darin bleibt auskommentiert, bis `/sicherheit` live ist.
 Erst nach Anwaltsfreigabe und gefüllten Platzhaltern einschalten. Offene Platzhalter auf `/sicherheit`:
 keine mehr (gefüllt 18.11.2026: mittwald 15.11.2026, Kontakt hello@klatxt.de, Formular `/melden`, Antwort 72 Std., DSA-Prüfung 7 Tage,
 Link auf die Nutzungsbedingungen, letzte Prüfung 15.11.2026). `security.txt`: hello@klatxt.de, läuft am 17.11.2027 ab – vorher erneuern.
