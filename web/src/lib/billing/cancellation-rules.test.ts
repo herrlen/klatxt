@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoCancel, cancellationSchema } from "./cancellation-rules";
+import { autoCancel, cancellationSchema, cancellationStatus, CONFIRM_TTL_MS, sameAddress } from "./cancellation-rules";
 
 const ok = { name: "Erika Muster", email: "erika@example.de", contract: "", kind: "ordinary", reason: "", when: "next", date: "" };
 
@@ -21,5 +21,23 @@ describe("Kündigung ohne Anmeldung", () => {
     expect(autoCancel({ kind: "ordinary", when: "next" })).toBe(true);
     expect(autoCancel({ kind: "ordinary", when: "date" })).toBe(false);
     expect(autoCancel({ kind: "extraordinary", when: "next" })).toBe(false);
+  });
+});
+
+describe("Bestätigungslink", () => {
+  const now = new Date("2026-12-19T12:00:00Z");
+  it("vergleicht Adressen ohne Groß-/Kleinschreibung und Leerzeichen", () => {
+    expect(sameAddress(" Erika@Example.de ", "erika@example.de")).toBe(true);
+    expect(sameAddress("erika@example.de", "erik@example.de")).toBe(false);
+  });
+  it("gilt 72 Stunden", () => {
+    expect(CONFIRM_TTL_MS).toBe(72 * 60 * 60 * 1000);
+  });
+  it("zeigt offene Bestätigungen, nach Ablauf aber „prüfen“ statt still zu verfallen", () => {
+    expect(cancellationStatus({ result: "bestaetigen", confirmBy: new Date(now.getTime() + 1000) }, now)).toBe("bestaetigen");
+    expect(cancellationStatus({ result: "bestaetigen", confirmBy: new Date(now.getTime() - 1000) }, now)).toBe("pruefen");
+    expect(cancellationStatus({ result: "bestaetigen", confirmBy: null }, now)).toBe("pruefen");
+    expect(cancellationStatus({ result: "gekuendigt", confirmBy: null }, now)).toBe("gekuendigt");
+    expect(cancellationStatus({ result: "pruefen", confirmBy: null }, now)).toBe("pruefen");
   });
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { listUsers, overview, requireAdmin } from "@/lib/admin";
 import { PAGE_SIZE, pageOf } from "@/lib/admin-rules";
+import { cancellationStatus } from "@/lib/billing/cancellation-rules";
 import { INTERVAL_LABEL, TIER_LABEL } from "@/lib/billing/plans";
 import { loadShell } from "@/lib/shell";
 
@@ -20,6 +21,7 @@ export default async function VerwaltungPage({ searchParams }: Props) {
   const q = (sp.q ?? "").slice(0, 100);
   const page = pageOf(sp.seite);
   const [shell, stats, list] = await Promise.all([loadShell(), overview(), listUsers(q, page)]);
+  const now = new Date();
   const pages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const maxDay = Math.max(1, ...stats.days.map((d) => d.n));
   const link = (p: number) => `/verwaltung?${new URLSearchParams({ ...(q ? { q } : {}), ...(p > 1 ? { seite: String(p) } : {}) })}`;
@@ -182,7 +184,13 @@ export default async function VerwaltungPage({ searchParams }: Props) {
                   </div>
                   <div className="mt-1 text-xs text-muted">
                     {c.kind === "extraordinary" ? "außerordentlich" : "ordentlich"} ·{" "}
-                    {c.result === "gekuendigt" ? "automatisch gekündigt" : "von Hand prüfen"}
+                    {
+                      {
+                        gekuendigt: "automatisch gekündigt",
+                        bestaetigen: `wartet auf Bestätigung bis ${dateTime.format(c.confirmBy!)}`,
+                        pruefen: c.result === "bestaetigen" ? "nicht bestätigt – von Hand prüfen" : "von Hand prüfen",
+                      }[cancellationStatus(c, now)]
+                    }
                     {c.userId && (
                       <>
                         {" · "}

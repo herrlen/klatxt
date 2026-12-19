@@ -22,3 +22,24 @@ export type CancellationInput = z.output<typeof cancellationSchema>;
 
 /** Sofort wirksam nur bei ordentlicher Kündigung zum nächstmöglichen Zeitpunkt – alles andere prüft Klatxt. */
 export const autoCancel = (v: Pick<CancellationInput, "kind" | "when">) => v.kind === "ordinary" && v.when === "next";
+
+/**
+ * Ohne Anmeldung kündigt das Formular ein laufendes Abo erst, wenn der Link aus der Eingangsmail
+ * bestätigt ist – sonst könnte jeder, der eine Adresse kennt, fremde Abos beenden. So lange gilt der Link.
+ */
+export const CONFIRM_TTL_MS = 72 * 60 * 60 * 1000;
+
+/** Dieselbe Adresse (Groß-/Kleinschreibung und Leerzeichen egal) */
+export const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export type CancellationResult = "gekuendigt" | "bestaetigen" | "pruefen";
+
+/**
+ * Status für die Anzeige: Eine nicht bestätigte Kündigung ist nach Ablauf der Frist trotzdem
+ * eingegangen (§ 312k BGB) und muss von Hand geprüft werden, statt still zu verfallen.
+ */
+export function cancellationStatus(row: { result: string; confirmBy: Date | null }, now: Date): CancellationResult {
+  if (row.result === "gekuendigt") return "gekuendigt";
+  if (row.result === "bestaetigen" && row.confirmBy && row.confirmBy > now) return "bestaetigen";
+  return "pruefen";
+}

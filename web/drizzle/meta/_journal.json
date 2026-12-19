@@ -134,6 +134,13 @@
       "when": 1795289716171,
       "tag": "0018_verwaltung",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797675057559,
+      "tag": "0019_kuendigung_bestaetigung",
+      "breakpoints": true
     }
   ]
 }
