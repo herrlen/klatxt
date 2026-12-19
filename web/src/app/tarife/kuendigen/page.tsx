@@ -31,7 +31,8 @@ export default async function KuendigenPage() {
         <h1 className="text-2xl font-semibold">Verträge hier kündigen</h1>
         <p className="text-sm text-muted">
           Hier kündigst du deinen bezahlten Klatxt-Tarif – ohne Anmeldung. Nach dem Absenden siehst du deine Angaben mit Datum und
-          Uhrzeit des Eingangs und bekommst eine Bestätigung per Mail.
+          Uhrzeit des Eingangs und bekommst eine Bestätigung per Mail. Ein laufendes Abo endet, sobald du den Link in der Mail
+          bestätigst.
         </p>
         <CancelForm />
       </main>

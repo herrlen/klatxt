@@ -53,7 +53,8 @@ export function CancelForm() {
           <dd>{receipt.at}</dd>
         </dl>
         <p className="mt-3 text-muted">
-          Wir haben dir eine Bestätigung an diese Adresse geschickt. Darin steht auch, zu wann dein Vertrag endet. Speichere oder
+          Wir haben dir eine Eingangsbestätigung an diese Adresse geschickt. Gehört zu der Adresse ein laufendes Abo, bestätige die
+          Kündigung bitte über den Link in der Mail – erst dann beenden wir es, damit niemand fremde Abos kündigen kann. Speichere oder
           drucke diese Seite, wenn du einen Nachweis möchtest.
         </p>
       </section>

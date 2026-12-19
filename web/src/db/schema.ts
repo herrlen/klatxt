@@ -495,10 +495,14 @@ export const cancellationRequest = pgTable(
     effectiveDate: varchar({ length: 10 }),
     /** Zugeordnetes Konto (null = keins gefunden) */
     userId: id().references(() => user.id, { onDelete: "set null" }),
-    /** gekuendigt | pruefen */
+    /** gekuendigt | bestaetigen (wartet auf den Link aus der Mail) | pruefen */
     result: varchar({ length: 16 }).notNull(),
     endsAt: ts(),
+    /** sha256 des Bestätigungslinks; null, sobald eingelöst oder nicht nötig */
+    tokenHash: varchar({ length: 64 }),
+    /** Bis dahin gilt der Bestätigungslink */
+    confirmBy: ts(),
     receivedAt: ts().notNull().defaultNow(),
   },
-  (t) => [index("cancellation_request_email_idx").on(t.email)],
+  (t) => [index("cancellation_request_email_idx").on(t.email), uniqueIndex("cancellation_request_token_idx").on(t.tokenHash)],
 );
